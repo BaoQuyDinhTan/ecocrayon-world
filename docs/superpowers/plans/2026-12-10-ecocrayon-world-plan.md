@@ -463,7 +463,7 @@ git commit -m "feat: circle collision with wall sliding and bounds"
 - Consumes: `resolveMove` (T6).
 - Produces: `MAX_DT = 0.05`; `stepPlayer(prev: PlayerState, input: InputFrame, dt: number, colliders: Collider[], bounds: Bounds): PlayerState`; `readInput(keys: ReadonlySet<string>): InputFrame`; `shouldHandleGameKey(target: EventTarget | null, panelOpen: boolean): boolean`.
 
-- [ ] **Step 1: Write the failing tests (Review Focus #1)**
+- [x] **Step 1: Write the failing tests (Review Focus #1)**
 
 ```ts
 it('is frame-rate independent below the clamp', () => {
@@ -496,15 +496,15 @@ it('ignores game keys while typing or a panel is open', () => {
 })
 ```
 
-- [ ] **Step 2: Run to fail** — `npm run test -- tests/unit/engine/stepPlayer.test.ts`
+- [x] **Step 2: Run to fail** — `npm run test -- tests/unit/engine/stepPlayer.test.ts`
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 `MAX_DT = 0.05`; accelerate velocity toward `input * speed` at 20 or decelerate at 25; integrate with the trapezoidal average velocity, then `resolveMove`; yaw from velocity when speed > 0.1; zero velocity under 0.05. `readInput` maps both WASD and arrows. `shouldHandleGameKey` rejects input/textarea/contenteditable targets and any open panel; `Player.tsx` also ignores auto-repeat for the interact key.
 
-- [ ] **Step 4: Run to pass** — `npm run test -- tests/unit/engine`
+- [x] **Step 4: Run to pass** — `npm run test -- tests/unit/engine`
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/engine/player tests/unit/engine
