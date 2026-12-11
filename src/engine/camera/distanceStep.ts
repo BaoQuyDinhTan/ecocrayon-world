@@ -5,14 +5,9 @@ import { clampCamera } from './clampCamera'
 export const ZOOM_IN_TAU = 0.1
 export const ZOOM_OUT_TAU = 0.4
 
-export interface CameraDistanceState {
-  /** Damped user-controlled zoom distance. */
-  smoothedDesired: number
+export interface CameraDistanceStep {
   /** Rendered spring-arm length. */
   distance: number
-}
-
-export interface CameraDistanceStep extends CameraDistanceState {
   /** Ladder result for this frame; hides the avatar before the arm arrives. */
   ladder: CameraResult
 }
@@ -25,39 +20,35 @@ function damp(current: number, target: number, dt: number): number {
 }
 
 /**
- * Advance the two-stage camera distance by one frame.
+ * Advance the rendered camera distance by one frame.
  *
- * 1. The user's desired distance (wheel/keyboard) is smoothed itself, so a
- *    wheel zoom is a ~0.1 s pull-in or ~0.4 s push-out even when the ladder's
- *    own rung changes.
- * 2. The ladder target is computed from that smoothed desired distance and the
- *    raycast hit.
- * 3. The rendered distance is damped toward the ladder target with the same
- *    time constants.
+ * The ladder is computed directly from the user's desired distance and the
+ * raycast hit, then the rendered distance approaches that single target with
+ * the spec's ≈0.1 s inward / ≈0.4 s outward damping. Reduced motion snaps the
+ * rendered distance to the ladder target.
  *
- * The only hard cap is the actual raycast hit, never the ladder target: a
- * closing wall may shorten the arm faster than the damping, but the camera can
- * never pass the wall. Reduced motion snaps both stages to their targets.
+ * The only hard cap is the actual raycast hit, never the ladder target: it may
+ * stop the arm instantaneously so a closing wall cannot be penetrated, but it
+ * does not otherwise shorten a damped pull-in. An infinite hit means no cap;
+ * a non-finite/NaN hit uses the ladder's safe pivot result.
  */
 export function stepCameraDistance(
-  previous: CameraDistanceState,
+  previousDistance: number,
   desired: number,
   hit: number,
   dt: number,
   reducedMotion: boolean,
 ): CameraDistanceStep {
   const step = Number.isFinite(dt) && dt > 0 ? dt : 0
-  const smoothedDesired = reducedMotion
-    ? desired
-    : damp(previous.smoothedDesired, desired, step)
-  const ladder = clampCamera(smoothedDesired, hit)
-  const damped = reducedMotion
-    ? ladder.distance
-    : damp(previous.distance, ladder.distance, step)
-  const hitCap = Number.isFinite(hit) ? Math.max(0, hit) : Infinity
+  const ladder = clampCamera(desired, hit)
+  const damped = reducedMotion ? ladder.distance : damp(previousDistance, ladder.distance, step)
+  const hitCap = hit === Infinity
+    ? Infinity
+    : Number.isFinite(hit)
+      ? Math.max(0, hit)
+      : ladder.distance
 
   return {
-    smoothedDesired,
     distance: Math.min(damped, hitCap),
     ladder,
   }

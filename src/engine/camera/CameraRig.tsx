@@ -84,10 +84,10 @@ function clampDt(dt: number): number {
 /**
  * Third-person spring arm with the spec §6 obstruction ladder. One raycast per
  * frame from the head-height pivot toward the desired camera point; the
- * desired distance and the rendered arm are damped separately, and the only
- * hard cap is the actual raycast hit, so the camera can never enter geometry.
- * Manual drag orbits, the wheel and `-`/`=` zoom, and auto-align trails
- * movement after 0.5 s.
+ * rendered arm is damped once toward the ladder target, and the only hard cap
+ * is the actual raycast hit, so the camera can never enter geometry. Manual
+ * drag orbits, the wheel and `-`/`=` zoom, and auto-align trails movement after
+ * 0.5 s.
  */
 export function CameraRig() {
   const camera = useThree((state) => state.camera)
@@ -102,10 +102,7 @@ export function CameraRig() {
   const lookTarget = useMemo(() => new Vector3(), [])
 
   const desiredRef = useRef(DEFAULT_DISTANCE)
-  const distanceStateRef = useRef({
-    smoothedDesired: DEFAULT_DISTANCE,
-    distance: DEFAULT_DISTANCE,
-  })
+  const distanceRef = useRef(DEFAULT_DISTANCE)
   const orbitYawRef = useRef(INITIAL_ORBIT_YAW)
   const pitchRef = useRef(INITIAL_PITCH)
   const movedTimeRef = useRef(0)
@@ -280,14 +277,13 @@ export function CameraRig() {
     }
 
     const distanceStep = stepCameraDistance(
-      distanceStateRef.current,
+      distanceRef.current,
       desiredRef.current,
       hit,
       dt,
       reducedMotion,
     )
-    distanceStateRef.current.smoothedDesired = distanceStep.smoothedDesired
-    distanceStateRef.current.distance = distanceStep.distance
+    distanceRef.current = distanceStep.distance
     cameraState.hidePlayer = distanceStep.ladder.hidePlayer
     cameraState.mode = distanceStep.ladder.mode
 
