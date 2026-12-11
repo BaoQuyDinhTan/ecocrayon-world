@@ -1,0 +1,12 @@
+[
+  {
+    "id": "generated.fixture",
+    "file": "generated/fixture.json",
+    "source": "project:README.md",
+    "author": "ECOCRAYON WORLD",
+    "license": "PROJECT-OWNED-UNLICENSED",
+    "attributionRequired": false,
+    "retrieved": "2026-12-11",
+    "sha256": "f1824c54d8b2877d9596a39ef6ad2673218d735a23ae10ec845f5f1f2263d7d4"
+  }
+]

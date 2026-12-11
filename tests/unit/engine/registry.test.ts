@@ -67,10 +67,19 @@ it('rejects the project-owned designation on imported media', async () => {
   }
 })
 
+it('accepts a project-owned descriptor with a root-level repository source', async () => {
+  await expect(audit({ root: 'tests/fixtures/assets-project-source' })).resolves.toEqual({
+    ok: true, errors: [], warnings: [],
+  })
+})
+
 it.each([
-  ['source', 'https://example.invalid/descriptor'],
-  ['author', 'Synthetic third-party author'],
-] as const)('rejects a third-party %s on a project-owned descriptor', async (field, value) => {
+  ['third-party source', 'source', 'https://example.invalid/descriptor'],
+  ['third-party author', 'author', 'Synthetic third-party author'],
+  ['absolute project source', 'source', 'project:/README.md'],
+  ['project source with leading traversal', 'source', 'project:../README.md'],
+  ['project source with nested traversal', 'source', 'project:docs/../README.md'],
+] as const)('rejects a %s on a project-owned descriptor', async (_label, field, value) => {
   const root = await mkdtemp(join(tmpdir(), 'ecocrayon-generated-audit-'))
   try {
     const player = getAsset('generated.player')

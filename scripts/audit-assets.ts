@@ -7,7 +7,7 @@ const mediaDirectories = new Set(['models', 'textures', 'audio', 'fonts'])
 const importedLicences = new Set(['CC0-1.0', 'CC-BY-4.0'])
 // Internal designation for original project-authored generated assets.
 const projectOwned = 'PROJECT-OWNED-UNLICENSED'
-const projectSource = /^project:(?:[\w-]+\/)+[\w-]+(?:\.[\w-]+)*(?:#[\w-]+)?$/
+const projectSource = /^project:(?:[\w-]+\/)*[\w-]+(?:\.[\w-]+)*(?:#[\w-]+)?$/
 const maxGlbBytes = 1_500_000
 
 type AuditReport = { ok: boolean; errors: string[]; warnings: string[] }
