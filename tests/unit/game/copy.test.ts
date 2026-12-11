@@ -23,6 +23,20 @@ const textAttributes = new Set([
   'aria-braillelabel', 'aria-brailleroledescription',
   'children', 'label', 'description', 'heading', 'message', 'text',
 ])
+const buttonInputTypes = new Set(['submit', 'button', 'reset'])
+
+function isInputLabel(attribute: ts.JsxAttribute) {
+  const input = attribute.parent.parent
+  if (attribute.name.getText() !== 'value' || input.tagName.getText() !== 'input') return false
+
+  for (const property of input.attributes.properties) {
+    if (!ts.isJsxAttribute(property) || property.name.getText() !== 'type') continue
+    const initializer = property.initializer
+    const type = initializer && ts.isJsxExpression(initializer) ? initializer.expression : initializer
+    return type !== undefined && ts.isStringLiteralLike(type) && buttonInputTypes.has(type.text.toLowerCase())
+  }
+  return false
+}
 
 // Follow literals that supply a JSX value, not literals used as lookup keys,
 // conditions, or arguments to unrelated calls.
@@ -31,7 +45,7 @@ function copyContext(node: ts.Node): 'text' | 'technical' | undefined {
   const parent = node.parent
   if (!parent) return undefined
   if (ts.isJsxAttribute(parent)) {
-    return textAttributes.has(parent.name.getText()) ? 'text' : 'technical'
+    return textAttributes.has(parent.name.getText()) || isInputLabel(parent) ? 'text' : 'technical'
   }
   if (ts.isJsxExpression(parent)) {
     return ts.isJsxAttribute(parent.parent) ? copyContext(parent) : 'text'
@@ -95,6 +109,12 @@ it.each([
   ['<p>{`Diem: ${score}`}</p>', 'Diem:'],
   ['<button aria-label="Quay lai" />', 'Quay lai'],
   ['<input placeholder={"Ten cua em"} />', 'Ten cua em'],
+  ['<input type="submit" value="Bắt đầu" />', 'Bắt đầu'],
+  ['<input value="Bat dau" type="submit" />', 'Bat dau'],
+  ['<input type={"button"} value={"Quay lại"} />', 'Quay lại'],
+  ['<input type="BUTTON" value="Quay lai" />', 'Quay lai'],
+  ['<input type="reset" value="Thử lại" />', 'Thử lại'],
+  ['<input type="reset" value="Thu lai" />', 'Thu lai'],
   ['<img alt="Mat troi" />', 'Mat troi'],
   ['<p title="Ten cua em" />', 'Ten cua em'],
   ['const error = "Thử lại nhé!"', 'Thử lại nhé!'],
@@ -112,7 +132,11 @@ it('allows technical attributes, identifiers, graphic notation, and dynamic copy
       </button>
       <img alt="" src="/avatar.svg" />
       <Logo label={\`\${COPY["hud.avatar"]}: \${avatarLabels[preset]}\`} />
-      <input name="avatar-preset" type="radio" value="2" />
+      <input type="submit" value={COPY["avatar.enter"]} />
+      <input type="button" value={COPY["avatar.back"]} />
+      <input type="reset" value={COPY["error.retry"]} />
+      <input name="avatar-preset" type="radio" value="mầm-xanh" />
+      <button value="submit-action">{COPY["avatar.enter"]}</button>
       <svg viewBox="0 0 48 48"><path d="M0 0 L48 48" fill="var(--ink)" /></svg>
       <span aria-hidden="true">★ ✿ 0/2 · 42%</span>
     </main>
