@@ -270,7 +270,7 @@ git add src/game tests/unit/game && git commit -m "feat: version-1 validated sav
 **Interfaces:**
 - Produces: `getAsset(id: string): AssetEntry` (throws `UnknownAssetError`), `assetUrl(id): string` (uses `new URL(..., import.meta.url)`); audit CLI `node scripts/audit-assets.mjs` with exit code 1 on failure; `scripts/credits.mjs` regenerates `CREDITS.md`.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```ts
 import { audit } from '../../../scripts/audit-assets'
@@ -285,21 +285,21 @@ it('fails on an unknown licence', async () => {
 })
 ```
 
-- [ ] **Step 2: Run to fail**
+- [x] **Step 2: Run to fail**
 
 Run: `npm run test -- tests/unit/engine/registry.test.ts`
 Expected: FAIL.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 Registry entry shape per spec §11. `audit-assets.ts` walks `src/assets/models|textures|audio`, hashes with `node:crypto`, and returns `{ ok, errors, warnings }`; `audit-assets.mjs` is a thin CLI wrapper. `useRegisteredAsset` resolves in dev with a readable error. Add the palette/material-generated entries now (`generated.hero.*`, `generated.player`) so the registry is never empty and no character GLB is required. Fixture directories are created as real files.
 
-- [ ] **Step 4: Verify manually and by test**
+- [x] **Step 4: Verify manually and by test**
 
 Run: `npm run audit:assets && node scripts/credits.mjs && npm run test -- tests/unit/engine/registry.test.ts`
 Expected: `ok: 0 errors`, generated `CREDITS.md`, fixture tests pass.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/assets src/engine/assets scripts tests/unit/engine tests/fixtures

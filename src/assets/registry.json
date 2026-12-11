@@ -1,0 +1,62 @@
+[
+  {
+    "id": "generated.hero.school",
+    "file": "generated/hero-school.json",
+    "source": "ECOCRAYON WORLD implementation plan, Task 8 (procedural descriptor)",
+    "author": "ECOCRAYON WORLD",
+    "license": "PROJECT-OWNED-UNLICENSED",
+    "attributionRequired": false,
+    "retrieved": "2026-12-11",
+    "sha256": "d7d4927851d6e0e4bc795e59ddc8175914bce3da10aa832097527751936bb6af"
+  },
+  {
+    "id": "generated.hero.garden",
+    "file": "generated/hero-garden.json",
+    "source": "ECOCRAYON WORLD implementation plan, Task 8 (procedural descriptor)",
+    "author": "ECOCRAYON WORLD",
+    "license": "PROJECT-OWNED-UNLICENSED",
+    "attributionRequired": false,
+    "retrieved": "2026-12-11",
+    "sha256": "5f21bf3174309b43fbf3cb006acd20d06657c4dcba2787bd913cf5cd249a37cd"
+  },
+  {
+    "id": "generated.hero.factory",
+    "file": "generated/hero-factory.json",
+    "source": "ECOCRAYON WORLD implementation plan, Task 8 (procedural descriptor)",
+    "author": "ECOCRAYON WORLD",
+    "license": "PROJECT-OWNED-UNLICENSED",
+    "attributionRequired": false,
+    "retrieved": "2026-12-11",
+    "sha256": "fbe4013830c4bb710eaaa0dff742023fae5dd480b0c106b913a052c8a8d996c7"
+  },
+  {
+    "id": "generated.hero.studio",
+    "file": "generated/hero-studio.json",
+    "source": "ECOCRAYON WORLD implementation plan, Task 8 (procedural descriptor)",
+    "author": "ECOCRAYON WORLD",
+    "license": "PROJECT-OWNED-UNLICENSED",
+    "attributionRequired": false,
+    "retrieved": "2026-12-11",
+    "sha256": "8c68f1319db1eea3b7953fdad4cb738a22e4f78f5fa257552336556c05a8710a"
+  },
+  {
+    "id": "generated.hero.gallery",
+    "file": "generated/hero-gallery.json",
+    "source": "ECOCRAYON WORLD implementation plan, Task 8 (procedural descriptor)",
+    "author": "ECOCRAYON WORLD",
+    "license": "PROJECT-OWNED-UNLICENSED",
+    "attributionRequired": false,
+    "retrieved": "2026-12-11",
+    "sha256": "565cc367f37a6226ef05ac1369ffab7fdbfbbef606344c5b64b2d688b41a5e41"
+  },
+  {
+    "id": "generated.player",
+    "file": "generated/player.json",
+    "source": "ECOCRAYON WORLD implementation plan, Task 8 (procedural descriptor)",
+    "author": "ECOCRAYON WORLD",
+    "license": "PROJECT-OWNED-UNLICENSED",
+    "attributionRequired": false,
+    "retrieved": "2026-12-11",
+    "sha256": "a418962be19b3dbf8fed71680fab4c4f7b6fb98bb6e080d6388857bbcc97cccd"
+  }
+]

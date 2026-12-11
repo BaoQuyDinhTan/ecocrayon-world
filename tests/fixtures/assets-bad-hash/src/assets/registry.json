@@ -1,0 +1,12 @@
+[
+  {
+    "id": "fixture.model",
+    "file": "models/fixture.gltf",
+    "source": "Synthetic test fixture",
+    "author": "ECOCRAYON WORLD",
+    "license": "CC0-1.0",
+    "attributionRequired": false,
+    "retrieved": "2026-12-11",
+    "sha256": "280e0988cd86627e4d2fefa0eed4655f03253a9658e37c4e0777ff46cd41c87b"
+  }
+]

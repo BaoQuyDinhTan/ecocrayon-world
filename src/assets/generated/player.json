@@ -1,0 +1,7 @@
+{
+  "id": "generated.player",
+  "method": "palette-coloured primitives",
+  "presets": 3,
+  "parts": ["body", "head", "cap", "limbs"],
+  "animation": "limb bob"
+}
