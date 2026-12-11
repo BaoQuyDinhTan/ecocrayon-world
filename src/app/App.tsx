@@ -1,7 +1,15 @@
+import { ErrorBoundary } from './ErrorBoundary'
+import { PanelHost } from './PanelHost'
+import { Providers } from './providers'
+import { Screens } from './screens'
+
 export function App() {
   return (
-    <main>
-      <h1>ECOCRAYON WORLD</h1>
-    </main>
+    <Providers>
+      <ErrorBoundary>
+        <Screens />
+        <PanelHost />
+      </ErrorBoundary>
+    </Providers>
   )
 }

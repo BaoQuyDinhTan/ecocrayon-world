@@ -319,7 +319,7 @@ git commit -m "feat: asset registry, generated credits, licence and hash audit"
 - Produces: `validateProfile(name: string, preset: number): { ok: true; name: string; preset: 0|1|2 } | { ok: false; error: string }`; screen ids `'title' | 'avatar' | 'world'`; `copy.vi.ts` is the single source of player-facing Vietnamese strings and exports typed `COPY` keys. Avatar setup writes `player.name`/`player.preset` to the store before entering the world (not local-only state).
 - Produces: `Session` type and `useSession` (ephemeral, never persisted): `mode: 'quest' | 'practice'`, `panel: PanelId | null`, `frameloop: 'always' | 'never'`, `lockedAttempt: ZoneId | null`, `practice: SaveState | null`, `practiceZone: ZoneId | null`, `practicePrompt: ZoneId | null`, `practiceReturn: { sceneId: 'village' | 'factory'; position: Vec3 } | null`, and actions `openPanel`, `closePanel`, `setFrameloop`, `noteLockedAttempt`, `clearLockedAttempt`. T13A adds the practice prompt/return actions on the same type. `PanelHost` is mounted once in `App` and renders the registered panel for `session.panel`; the registry starts empty and each zone task adds its own panel. `ErrorBoundary` renders a child-safe recovery card.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```ts
 it('trims and accepts a normal name', () =>
@@ -344,21 +344,21 @@ it('keeps a locked attempt only in the session store', () => {
 it('starts in quest mode', () => expect(useSession.getState().mode).toBe('quest'))
 ```
 
-- [ ] **Step 2: Run to fail**
+- [x] **Step 2: Run to fail**
 
 Run: `npm run test -- tests/unit/app/profile.test.ts`
 Expected: FAIL.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 Title → avatar → world switch by local state. Avatar offers three presets and a name field and commits the profile to `SaveState`. HUD renders placeholder values from the store. `theme.ts` exports the palette and spacing tokens; CSS variables are generated from it at module load. Every string shown to the player is referenced from `COPY`; a test fails on empty keys, inline Vietnamese UI literals, and guide lines over 12 words. `PanelHost` and `useSession` land here, not with the first panel, so panel mounting and `frameloop` control are architectural from Stage 1. `ErrorBoundary` wraps the app shell.
 
-- [ ] **Step 4: Verify**
+- [x] **Step 4: Verify**
 
 Run: `npm run test -- tests/unit/app && npm run verify`
 Expected: pass; `npm run dev` shows title → avatar → HUD; no `three` import in any `ui/` file (`npm run lint`).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src && git commit -m "feat: app shell, title, avatar setup, HUD frame"
