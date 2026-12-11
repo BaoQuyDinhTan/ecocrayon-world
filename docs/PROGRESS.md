@@ -104,4 +104,10 @@
 - Added one GitHub Actions `verify` job: lockfile install on Node 22, then typecheck, lint, coverage, build, and asset audit in spec §12 order. It runs on push and pull request with read-only contents access and pinned checkout/setup actions. Reused Task 1 scripts as approved and added ignores for dependency, build, coverage, and browser artifacts.
 - On Node 22.23.5 / npm 12.2.3, `npm run verify && npm run audit:assets` passed: 10 suites, 148 tests, 100% configured coverage on all four metrics, production build, and `ok: 0 errors`. A fresh `npm ci` and the workflow's commands also passed with `CI=true` in a temporary copy. Local workflow validation with actionlint v1.7.11 passed.
 - Fresh `npm audit` found 12 moderate development-only findings in the lint dependency tree; `npm audit --omit=dev` reported zero. The lockfile was unchanged. Existing Three deprecation and bundle-size warnings remain.
-- Task 5 Steps 1–3 checked. Next: controller reviews the Task 5 checkpoint, runs the final Stage 1 checks, and completes Step 4 with the stage tag.
+- Task 5 checkpoint `eb38e1f` passed independent specification and code-quality review. Local validation covered the workflow syntax and all job commands; no hosted workflow was run.
+
+## 2026-12-11 — Stage 1 exit
+
+- The final cross-task review found no release blockers. The reviewer independently ran 30 app-shell and invariant tests, the asset audit, and the diff check.
+- The controller's Stage 1 gate passed: `npm run verify` (148 tests, 100% configured coverage, production build), `npm run audit:assets` (0 errors), and local `actionlint` validation. The built files total 327,131 bytes gzipped, and there are no GLB assets. Stage 1 has no committed Playwright specs; browser acceptance confirmed the empty village and HUD at both viewport sizes, profile recovery after reload, and keyboard focus.
+- Stage 1 ends at `stage-1` on `ecocrayon-stage-1`. The worktree remains unmerged; Stage 2 awaits approval.

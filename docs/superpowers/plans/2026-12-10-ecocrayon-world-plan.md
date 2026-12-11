@@ -385,7 +385,7 @@ Job: `verify` (typecheck, lint, test with coverage, build, `audit:assets`). The 
 Run: `npm run verify && npm run audit:assets`
 Expected: green.
 
-- [ ] **Step 4: Commit and tag**
+- [x] **Step 4: Commit and tag**
 
 ```bash
 git add .github .gitignore package.json
