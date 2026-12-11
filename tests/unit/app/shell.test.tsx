@@ -41,6 +41,23 @@ function find<ElementType extends HTMLElement>(selector: string): ElementType {
   return element
 }
 
+it('returns from avatar setup on Escape and restores focus to Start', async () => {
+  await renderApp()
+  await act(async () => find<HTMLButtonElement>('button').click())
+  const name = find<HTMLInputElement>('input[type="text"]')
+  expect(document.activeElement).toBe(name)
+
+  await act(async () => {
+    name.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+  })
+
+  expect(container.querySelector('input')).toBeNull()
+  const start = find<HTMLButtonElement>('button')
+  expect(start.textContent).toBe('Bắt đầu')
+  expect(document.activeElement).toBe(start)
+  expect(localStorage.getItem('ecocrayon-save')).toBeNull()
+})
+
 it('persists the chosen profile before displaying the HUD and resumes it after rehydration', async () => {
   await renderApp()
   const start = find<HTMLButtonElement>('button')

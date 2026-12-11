@@ -50,7 +50,14 @@ export function AvatarSetup({ onBack, onReady }: Props) {
   }
 
   return (
-    <main className="menu-screen">
+    <main
+      className="menu-screen"
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape' || event.defaultPrevented || event.nativeEvent.isComposing) return
+        event.preventDefault()
+        onBack()
+      }}
+    >
       <Card className="menu-card" aria-labelledby="avatar-heading">
         <h1 id="avatar-heading">{COPY['avatar.heading']}</h1>
         <form className="avatar-form" onSubmit={submit}>
