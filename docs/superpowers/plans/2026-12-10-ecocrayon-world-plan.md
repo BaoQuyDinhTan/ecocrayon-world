@@ -218,7 +218,7 @@ git add -A && git commit -m "chore: bootstrap vite react three starter and level
 - Consumes: `SaveState` from T1.
 - Produces: `initialSave(): SaveState`; `assertInvariants(state: SaveState): void` (throws `InvariantError`); `assertPracticeUntouched(before: SaveState, after: SaveState): void`; `sanitizeStoredSave(raw: string | null, version: number): SaveState | null`; `useGame` store with `state: SaveState`, `setSave(updater)`, `reset()`; persist `partialize: (s) => s.state` plus the matching `merge`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```ts
 // tests/unit/game/store.test.ts starts with `// @vitest-environment jsdom`
@@ -238,24 +238,24 @@ expect(useGame.getState().state).toEqual(initialSave())
 expect('player' in useGame.getState()).toBe(false)
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `npm run test -- tests/unit/game/invariants.test.ts tests/unit/game/persist.test.ts`
 Expected: FAIL, modules missing.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 - `initialSave()` returns the exact §7 shape with `version: 1`, chapter `intro`, `unlockedZones: ['plaza', 'school']`, empty arrays, `certificateAt: null`, and settings defaults.
 - `assertInvariants` checks INV1–INV11. INV10 uses a supplied durable snapshot through `assertPracticeUntouched`; INV11 ties `certificateAt` to `badge.master`.
 - `persist.ts` implements a custom `PersistStorage`: parse the `{ state, version }` envelope, reject unknown versions or failed shape validation with `null`, and never throw. `localStorage` access is try/catch with a memory fallback for private mode/quota. `createJSONStorage` is not used because it does not validate.
 - `store.ts` uses `create<Store>()(persist(...))` with `name: 'ecocrayon-save'`, `version: 1`, no `migrate`, and `partialize: (s) => s.state`, so the stored envelope is `{ state: SaveState, version: 1 }` (not a nested `{ state: { state } }`). It also supplies `merge: (persisted, current) => ({ ...current, state: persisted as SaveState })`; the default merge would spread `SaveState` fields directly onto the store. `setSave` wraps the updater in `assertInvariants` when `import.meta.env.DEV`. `reset()` clears storage and returns `initialSave()`.
 
-- [ ] **Step 4: Run tests**
+- [x] **Step 4: Run tests**
 
 Run: `npm run test -- tests/unit/game`
 Expected: all pass, including corrupt JSON, version mismatch, and a mocked `QuotaExceededError` write that does not throw to the caller.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/game tests/unit/game && git commit -m "feat: version-1 validated save store with invariants"
