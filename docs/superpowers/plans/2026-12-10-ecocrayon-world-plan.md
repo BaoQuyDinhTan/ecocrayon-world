@@ -407,7 +407,7 @@ git tag stage-1
 - Produces: `resolveMove(from: {x:number;z:number}, delta: {x:number;z:number}, colliders: Collider[], bounds: Bounds): {x:number;z:number}`; `distanceToCollider(p, c): number`.
 - `Bounds = { minX: number; maxX: number; minZ: number; maxZ: number }`; the village is 60 × 60, so `WORLD = { minX: -30, maxX: 30, minZ: -30, maxZ: 30 }`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```ts
 const WORLD = { minX: -30, maxX: 30, minZ: -30, maxZ: 30 }
@@ -438,15 +438,15 @@ it('never returns NaN', () => {
 })
 ```
 
-- [ ] **Step 2: Run to fail** — `npm run test -- tests/unit/engine/resolve.test.ts`
+- [x] **Step 2: Run to fail** — `npm run test -- tests/unit/engine/resolve.test.ts`
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 X-then-Z resolution with a second pass; circle–AABB and circle–circle push-out; epsilon `1e-4`; never returns NaN. Distance functions live in `colliders.ts` and are reused by the camera and tests. All tests start from non-overlapping positions.
 
-- [ ] **Step 4: Run to pass** — `npm run test -- tests/unit/engine/resolve.test.ts`
+- [x] **Step 4: Run to pass** — `npm run test -- tests/unit/engine/resolve.test.ts`
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/engine/collision tests/unit/engine/resolve.test.ts
