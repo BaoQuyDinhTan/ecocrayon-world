@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { EmptyVillage } from '../engine/EmptyVillage'
+import { World } from '../engine/World'
 import { COPY } from '../game/data/copy.vi'
 import { useSession } from '../game/session'
 import { useGame } from '../game/store'
@@ -20,7 +20,7 @@ function WorldScreen() {
   return (
     <main className="world-screen" aria-labelledby="world-heading">
       <div className="world-scene">
-        <EmptyVillage frameloop={frameloop} />
+        <World frameloop={frameloop} />
       </div>
       <h1 id="world-heading" className="hud-chip hud-location" tabIndex={-1} ref={heading}>
         {COPY['hud.plaza']}

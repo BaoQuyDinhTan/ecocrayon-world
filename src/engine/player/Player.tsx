@@ -1,0 +1,173 @@
+import { useFrame } from '@react-three/fiber'
+import { useEffect, useRef } from 'react'
+import type { Group } from 'three'
+import { useGame } from '../../game/store'
+import { useSession } from '../../game/session'
+import { palette } from '../../theme'
+import type { PlayerState } from '../../game/types'
+import { getAsset } from '../assets/registry'
+import { VILLAGE_COLLIDERS, WORLD_BOUNDS } from '../worldLayout'
+import { readInput, shouldHandleGameKey } from './input'
+import { requestInteract, setPlayerPose } from './pose'
+import { stepPlayer } from './stepPlayer'
+
+// The avatar is code-generated from `generated.player` (parts: body, head,
+// cap, limbs; animation: limb bob); preset colours mirror the HUD badge.
+getAsset('generated.player')
+
+const INTERACT_CODES = new Set(['KeyE'])
+const WALK_SPEED = 3.2
+const BOB_GAIN = 8 // how quickly the swing amplitude eases in/out
+const STEP_RATE = 4.6 // limb cycle base, rad/s, scaled up with speed
+
+const PRESET_COLORS = [palette.leaf, palette.sky, palette.sun] as const
+
+const SPAWN: PlayerState = {
+  position: { x: 0, y: 0, z: 0 },
+  velocity: { x: 0, z: 0 },
+  yaw: 0, // yaw 0 faces +Z, per the spawn convention in spec §6
+}
+
+/**
+ * The player avatar. Owns the authoritative `PlayerState` in a ref and steps
+ * it once per frame — movement, collision, bounds and yaw all come from the
+ * pure `stepPlayer`, and nothing here touches React state per frame.
+ */
+export function Player() {
+  const groupRef = useRef<Group>(null)
+  const armLeftRef = useRef<Group>(null)
+  const armRightRef = useRef<Group>(null)
+  const legLeftRef = useRef<Group>(null)
+  const legRightRef = useRef<Group>(null)
+  const stateRef = useRef<PlayerState>(SPAWN)
+  const keysRef = useRef<Set<string>>(new Set())
+  const swingRef = useRef({ phase: 0, amplitude: 0 })
+
+  const preset = useGame((store) => store.state.player.preset)
+  const reducedMotion = useGame((store) => store.state.settings.reducedMotion)
+
+  useEffect(() => {
+    const keys = keysRef.current
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      // Movement keys are ignored while a panel is open or focus sits in a
+      // text field; `getState()` keeps this fresh without re-rendering.
+      if (!shouldHandleGameKey(event.target, useSession.getState().panel !== null)) return
+      if (INTERACT_CODES.has(event.code)) {
+        // Interact is edge-triggered: auto-repeat must not spam it.
+        if (!event.repeat) requestInteract()
+        return
+      }
+      keys.add(event.code)
+    }
+    // Keyup always releases (fail open) so a key held across a panel toggle
+    // can never leave the player walking on its own afterwards.
+    const onKeyUp = (event: KeyboardEvent) => {
+      keys.delete(event.code)
+    }
+    const onBlur = () => {
+      keys.clear()
+    }
+
+    window.addEventListener('keydown', onKeyDown)
+    window.addEventListener('keyup', onKeyUp)
+    window.addEventListener('blur', onBlur)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('keyup', onKeyUp)
+      window.removeEventListener('blur', onBlur)
+      keys.clear()
+    }
+  }, [])
+
+  useFrame((_, dt) => {
+    const next = stepPlayer(
+      stateRef.current,
+      readInput(keysRef.current),
+      dt,
+      VILLAGE_COLLIDERS,
+      WORLD_BOUNDS,
+    )
+    stateRef.current = next
+
+    const group = groupRef.current
+    if (group) {
+      group.position.set(next.position.x, next.position.y, next.position.z)
+      group.rotation.y = next.yaw
+    }
+
+    // Simple limb bob, eased in with speed and disabled for reduced motion.
+    const speed = Math.hypot(next.velocity.x, next.velocity.z)
+    const swing = swingRef.current
+    const targetAmplitude = reducedMotion || speed < 0.05 ? 0 : Math.min(1, speed / WALK_SPEED) * 0.7
+    swing.amplitude += (targetAmplitude - swing.amplitude) * Math.min(1, dt * BOB_GAIN)
+    swing.phase += dt * (STEP_RATE + speed * 1.4)
+    const angle = Math.sin(swing.phase) * swing.amplitude
+    if (armLeftRef.current) armLeftRef.current.rotation.x = angle
+    if (armRightRef.current) armRightRef.current.rotation.x = -angle
+    if (legLeftRef.current) legLeftRef.current.rotation.x = -angle * 0.8
+    if (legRightRef.current) legRightRef.current.rotation.x = angle * 0.8
+
+    setPlayerPose({ x: next.position.x, z: next.position.z, yaw: next.yaw })
+  })
+
+  const color = PRESET_COLORS[preset]
+  const skin = palette.cream
+  const ink = palette.ink
+
+  return (
+    <group ref={groupRef} position={[SPAWN.position.x, SPAWN.position.y, SPAWN.position.z]}>
+      {/* legs pivot at the hip so the bob swings them like pendulums */}
+      <group ref={legLeftRef} position={[-0.16, 0.5, 0]}>
+        <mesh position={[0, -0.25, 0]}>
+          <boxGeometry args={[0.22, 0.5, 0.22]} />
+          <meshLambertMaterial color={ink} />
+        </mesh>
+      </group>
+      <group ref={legRightRef} position={[0.16, 0.5, 0]}>
+        <mesh position={[0, -0.25, 0]}>
+          <boxGeometry args={[0.22, 0.5, 0.22]} />
+          <meshLambertMaterial color={ink} />
+        </mesh>
+      </group>
+      {/* body in the preset colour, like the avatar badge */}
+      <mesh position={[0, 0.78, 0]}>
+        <boxGeometry args={[0.62, 0.56, 0.4]} />
+        <meshLambertMaterial color={color} />
+      </mesh>
+      <group ref={armLeftRef} position={[-0.4, 0.98, 0]}>
+        <mesh position={[0, -0.2, 0]}>
+          <boxGeometry args={[0.16, 0.44, 0.16]} />
+          <meshLambertMaterial color={color} />
+        </mesh>
+      </group>
+      <group ref={armRightRef} position={[0.4, 0.98, 0]}>
+        <mesh position={[0, -0.2, 0]}>
+          <boxGeometry args={[0.16, 0.44, 0.16]} />
+          <meshLambertMaterial color={color} />
+        </mesh>
+      </group>
+      {/* head, cap and a small ink brim facing +Z (the yaw-0 heading) */}
+      <mesh position={[0, 1.24, 0]}>
+        <boxGeometry args={[0.4, 0.36, 0.36]} />
+        <meshLambertMaterial color={skin} />
+      </mesh>
+      <mesh position={[0, 1.46, 0]} scale={[1, 0.55, 1]}>
+        <sphereGeometry args={[0.24, 12, 8]} />
+        <meshLambertMaterial color={color} />
+      </mesh>
+      <mesh position={[0, 1.38, 0.2]}>
+        <boxGeometry args={[0.34, 0.05, 0.18]} />
+        <meshLambertMaterial color={ink} />
+      </mesh>
+      <mesh position={[-0.09, 1.26, 0.19]}>
+        <sphereGeometry args={[0.032, 6, 6]} />
+        <meshLambertMaterial color={ink} />
+      </mesh>
+      <mesh position={[0.09, 1.26, 0.19]}>
+        <sphereGeometry args={[0.032, 6, 6]} />
+        <meshLambertMaterial color={ink} />
+      </mesh>
+    </group>
+  )
+}
