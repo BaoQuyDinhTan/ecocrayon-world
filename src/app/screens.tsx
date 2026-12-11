@@ -3,34 +3,65 @@ import { World } from '../engine/World'
 import { COPY } from '../game/data/copy.vi'
 import { useSession } from '../game/session'
 import { useGame } from '../game/store'
-import { GuideBubble } from '../ui/hud/GuideBubble'
+import { HudActions } from '../ui/hud/HudActions'
 import { InteractPrompt } from '../ui/hud/InteractPrompt'
+import { InventoryStrip } from '../ui/hud/InventoryStrip'
 import { MiniMap } from '../ui/hud/MiniMap'
 import { ObjectiveBar } from '../ui/hud/ObjectiveBar'
 import { StatsBar } from '../ui/hud/StatsBar'
+import { TutorialSequence } from '../ui/hud/TutorialSequence'
 import { AvatarSetup } from '../ui/screens/AvatarSetup'
+import { DevPanel, isDevPanelAvailable } from '../ui/screens/DevPanel'
 import { Title } from '../ui/screens/Title'
 
 export type ScreenId = 'title' | 'avatar' | 'world'
 
+// Keep the direct env comparison for dead-code elimination in the Vite build.
+const WorldDevPanel = import.meta.env.VITE_TEST_HOOKS === '1' && isDevPanelAvailable(import.meta.env)
+  ? DevPanel : null
+
 function WorldScreen() {
   const frameloop = useSession((session) => session.frameloop)
+  const worldEpoch = useSession((session) => session.worldEpoch)
+  const chapter = useGame((store) => store.state.quest.chapter)
+  const [tutorialDoneForEpoch, setTutorialDoneForEpoch] = useState<number | null>(null)
+  const [mapVisible, setMapVisible] = useState(true)
   const heading = useRef<HTMLHeadingElement>(null)
-  useEffect(() => heading.current?.focus(), [])
+
+  useEffect(() => {
+    heading.current?.focus()
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.repeat || event.key !== 'Escape') return
+      const session = useSession.getState()
+      event.preventDefault()
+      if (session.panel !== null) session.closePanel()
+      else if (session.frameloop === 'always') session.openPanel('pause')
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
 
   return (
     <main className="world-screen" aria-labelledby="world-heading">
       <div className="world-scene">
-        <World frameloop={frameloop} />
+        <World key={worldEpoch} frameloop={frameloop} />
       </div>
       <h1 id="world-heading" className="hud-chip hud-location" tabIndex={-1} ref={heading}>
         {COPY['hud.plaza']}
       </h1>
       <StatsBar />
-      <MiniMap />
-      <GuideBubble />
+      <InventoryStrip className="hud-chip hud-inventory inventory-strip" />
+      <HudActions mapVisible={mapVisible} onToggleMap={() => setMapVisible(!mapVisible)} />
+      {mapVisible && <MiniMap />}
       <InteractPrompt />
       <ObjectiveBar />
+      {chapter === 'intro' && tutorialDoneForEpoch !== worldEpoch && (
+        <TutorialSequence key={worldEpoch} onComplete={() => {
+          setTutorialDoneForEpoch(worldEpoch)
+          heading.current?.focus()
+        }} />
+      )}
+      {WorldDevPanel && <WorldDevPanel />}
     </main>
   )
 }

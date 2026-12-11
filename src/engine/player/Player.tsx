@@ -61,7 +61,9 @@ export function Player() {
     const onKeyDown = (event: KeyboardEvent) => {
       // Movement keys are ignored while a panel is open or focus sits in a
       // text field; `getState()` keeps this fresh without re-rendering.
-      if (!shouldHandleGameKey(event.target, useSession.getState().panel !== null)) return
+      const session = useSession.getState()
+      if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey) return
+      if (!shouldHandleGameKey(event.target, session.panel !== null || session.frameloop === 'never')) return
       if (INTERACT_CODES.has(event.code)) {
         // Interact is edge-triggered: auto-repeat must not spam it.
         if (!event.repeat) requestInteract()
@@ -77,11 +79,15 @@ export function Player() {
     const onBlur = () => {
       keys.clear()
     }
+    const unsubscribe = useSession.subscribe((next, previous) => {
+      if (next.panel !== previous.panel || next.frameloop !== previous.frameloop) keys.clear()
+    })
 
     window.addEventListener('keydown', onKeyDown)
     window.addEventListener('keyup', onKeyUp)
     window.addEventListener('blur', onBlur)
     return () => {
+      unsubscribe()
       window.removeEventListener('keydown', onKeyDown)
       window.removeEventListener('keyup', onKeyUp)
       window.removeEventListener('blur', onBlur)

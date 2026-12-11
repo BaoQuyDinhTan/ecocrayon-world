@@ -122,17 +122,21 @@ export function CameraRig() {
 
   useEffect(() => {
     const canvas = gl.domElement
+    const isFrozen = () => {
+      const session = useSession.getState()
+      return session.panel !== null || session.frameloop === 'never'
+    }
 
     const onWheel = (event: WheelEvent) => {
       // Ctrl/Cmd/Alt+wheel belongs to the browser (page or pinch zoom).
       if (event.ctrlKey || event.metaKey || event.altKey) return
-      if (useSession.getState().panel !== null) return
+      if (isFrozen()) return
       event.preventDefault()
       desiredRef.current = clampDistance(desiredRef.current + Math.sign(event.deltaY) * WHEEL_STEP)
     }
 
     const onPointerDown = (event: PointerEvent) => {
-      if (useSession.getState().panel !== null) return
+      if (isFrozen()) return
       if (event.pointerType === 'mouse' && event.button !== 0) return
       draggingRef.current = true
       pointerIdRef.current = event.pointerId
@@ -155,10 +159,17 @@ export function CameraRig() {
 
     const endDrag = (event: PointerEvent) => {
       if (event.pointerId !== pointerIdRef.current) return
+      cancelDrag()
+    }
+    function cancelDrag() {
+      const pointerId = pointerIdRef.current
       draggingRef.current = false
       pointerIdRef.current = null
-      if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId)
+      if (pointerId !== null && canvas.hasPointerCapture(pointerId)) canvas.releasePointerCapture(pointerId)
     }
+    const unsubscribe = useSession.subscribe(() => {
+      if (isFrozen()) cancelDrag()
+    })
 
     canvas.addEventListener('wheel', onWheel, { passive: false })
     canvas.addEventListener('pointerdown', onPointerDown)
@@ -167,23 +178,22 @@ export function CameraRig() {
     canvas.addEventListener('pointercancel', endDrag)
 
     return () => {
+      unsubscribe()
       canvas.removeEventListener('wheel', onWheel)
       canvas.removeEventListener('pointerdown', onPointerDown)
       canvas.removeEventListener('pointermove', onPointerMove)
       canvas.removeEventListener('pointerup', endDrag)
       canvas.removeEventListener('pointercancel', endDrag)
-      const pointerId = pointerIdRef.current
-      if (pointerId !== null && canvas.hasPointerCapture(pointerId)) canvas.releasePointerCapture(pointerId)
-      draggingRef.current = false
-      pointerIdRef.current = null
+      cancelDrag()
     }
   }, [gl])
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.repeat) return
+      if (event.defaultPrevented || event.repeat) return
       if (event.ctrlKey || event.metaKey || event.altKey) return
-      if (!shouldHandleGameKey(event.target, useSession.getState().panel !== null)) return
+      const session = useSession.getState()
+      if (!shouldHandleGameKey(event.target, session.panel !== null || session.frameloop === 'never')) return
       switch (event.code) {
         case 'Minus':
         case 'NumpadSubtract':
