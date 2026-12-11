@@ -4,14 +4,14 @@
 
 ## Project-generated assets
 
-`PROJECT-OWNED-UNLICENSED` is a reserved marker, not a public licence. These assets are authored in-project. The registry hashes the checked-in descriptors; geometry is generated in code.
+`PROJECT-OWNED-UNLICENSED` is internal to the registry and reserved for original project-authored generated assets. It grants no external permission and establishes no open-source project licence. The registry hashes the checked-in descriptors; geometry is generated in code.
 
-- **generated.hero.school** (`generated/hero-school.json`) — ECOCRAYON WORLD; source: ECOCRAYON WORLD implementation plan, Task 8 (procedural descriptor); PROJECT-OWNED-UNLICENSED; attribution not required; recorded 2026-12-11.
-- **generated.hero.garden** (`generated/hero-garden.json`) — ECOCRAYON WORLD; source: ECOCRAYON WORLD implementation plan, Task 8 (procedural descriptor); PROJECT-OWNED-UNLICENSED; attribution not required; recorded 2026-12-11.
-- **generated.hero.factory** (`generated/hero-factory.json`) — ECOCRAYON WORLD; source: ECOCRAYON WORLD implementation plan, Task 8 (procedural descriptor); PROJECT-OWNED-UNLICENSED; attribution not required; recorded 2026-12-11.
-- **generated.hero.studio** (`generated/hero-studio.json`) — ECOCRAYON WORLD; source: ECOCRAYON WORLD implementation plan, Task 8 (procedural descriptor); PROJECT-OWNED-UNLICENSED; attribution not required; recorded 2026-12-11.
-- **generated.hero.gallery** (`generated/hero-gallery.json`) — ECOCRAYON WORLD; source: ECOCRAYON WORLD implementation plan, Task 8 (procedural descriptor); PROJECT-OWNED-UNLICENSED; attribution not required; recorded 2026-12-11.
-- **generated.player** (`generated/player.json`) — ECOCRAYON WORLD; source: ECOCRAYON WORLD implementation plan, Task 8 (procedural descriptor); PROJECT-OWNED-UNLICENSED; attribution not required; recorded 2026-12-11.
+- **generated.hero.school** (`generated/hero-school.json`) — ECOCRAYON WORLD; source: project:docs/superpowers/plans/2026-12-10-ecocrayon-world-plan.md#task-8-village-scene-hero-buildings-player-in-the-world; PROJECT-OWNED-UNLICENSED; attribution not required; recorded 2026-12-11.
+- **generated.hero.garden** (`generated/hero-garden.json`) — ECOCRAYON WORLD; source: project:docs/superpowers/plans/2026-12-10-ecocrayon-world-plan.md#task-8-village-scene-hero-buildings-player-in-the-world; PROJECT-OWNED-UNLICENSED; attribution not required; recorded 2026-12-11.
+- **generated.hero.factory** (`generated/hero-factory.json`) — ECOCRAYON WORLD; source: project:docs/superpowers/plans/2026-12-10-ecocrayon-world-plan.md#task-8-village-scene-hero-buildings-player-in-the-world; PROJECT-OWNED-UNLICENSED; attribution not required; recorded 2026-12-11.
+- **generated.hero.studio** (`generated/hero-studio.json`) — ECOCRAYON WORLD; source: project:docs/superpowers/plans/2026-12-10-ecocrayon-world-plan.md#task-8-village-scene-hero-buildings-player-in-the-world; PROJECT-OWNED-UNLICENSED; attribution not required; recorded 2026-12-11.
+- **generated.hero.gallery** (`generated/hero-gallery.json`) — ECOCRAYON WORLD; source: project:docs/superpowers/plans/2026-12-10-ecocrayon-world-plan.md#task-8-village-scene-hero-buildings-player-in-the-world; PROJECT-OWNED-UNLICENSED; attribution not required; recorded 2026-12-11.
+- **generated.player** (`generated/player.json`) — ECOCRAYON WORLD; source: project:docs/superpowers/plans/2026-12-10-ecocrayon-world-plan.md#task-8-village-scene-hero-buildings-player-in-the-world; PROJECT-OWNED-UNLICENSED; attribution not required; recorded 2026-12-11.
 
 ## Imported assets
 

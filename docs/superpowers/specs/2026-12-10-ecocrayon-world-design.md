@@ -605,8 +605,14 @@ Quality toggles if a demo laptop struggles: shadows off, DPR 1.5.
 - `useRegisteredAsset(id)` resolves paths through the registry; typos fail in dev
   with a clear message. `assetUrl(id)` uses Vite `new URL(..., import.meta.url)`
   so paths survive hashing.
-- Hero buildings and the player character are code-generated; recorded as
-  `generated.*` under the project licence. No character GLB is required.
+- Hero buildings and the player character are code-generated and recorded as
+  `generated.*`; no character GLB is required. `PROJECT-OWNED-UNLICENSED` is
+  an internal registry designation reserved for original project-authored
+  generated assets. It grants no external permission and establishes no
+  open-source project licence. Record `ECOCRAYON WORLD` as the author, a
+  `project:`-prefixed repository-relative source, and the SHA-256 of the
+  checked-in descriptor. Third-party assets cannot use this designation;
+  they require a known licence, source, attribution metadata, and SHA-256.
 - Licence audit is a stage-8 exit criterion.
 
 ---

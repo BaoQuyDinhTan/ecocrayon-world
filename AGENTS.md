@@ -151,8 +151,13 @@ acceptance when a running app is available:
 
 ## 8. Assets, licensing, and performance
 
-- Every asset must be registered in `src/assets/registry.json` with a known
-  licence and hash. `src/assets/CREDITS.md` is generated; do not hand-edit it.
+- Every asset must be registered in `src/assets/registry.json` with source and
+  SHA-256. Third-party assets require a known licence and attribution metadata.
+  `PROJECT-OWNED-UNLICENSED` is an internal registry designation only for
+  original project-authored generated assets. Record `ECOCRAYON WORLD` as
+  author and a `project:`-prefixed repository-relative source. The designation
+  grants no external permission and establishes no open-source project licence.
+  `src/assets/CREDITS.md` is generated; do not hand-edit it.
 - Run `npm run audit:assets` whenever assets change and as a Stage 8 exit
   criterion. Missing registry entries, unknown licences, and hash mismatches are
   failures.

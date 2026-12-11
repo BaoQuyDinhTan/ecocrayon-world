@@ -290,16 +290,18 @@ it('fails on an unknown licence', async () => {
 Run: `npm run test -- tests/unit/engine/registry.test.ts`
 Expected: FAIL.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 Registry entry shape per spec §11. `audit-assets.ts` walks `src/assets/models|textures|audio`, hashes with `node:crypto`, and returns `{ ok, errors, warnings }`; `audit-assets.mjs` is a thin CLI wrapper. `useRegisteredAsset` resolves in dev with a readable error. Add the palette/material-generated entries now (`generated.hero.*`, `generated.player`) so the registry is never empty and no character GLB is required. Fixture directories are created as real files.
 
-- [ ] **Step 4: Verify manually and by test**
+For original project-authored generated entries only, use the internal `PROJECT-OWNED-UNLICENSED` designation per spec §11. It grants no external permission and establishes no open-source project licence; third-party assets still require their own licence and provenance.
+
+- [x] **Step 4: Verify manually and by test**
 
 Run: `npm run audit:assets && node scripts/credits.mjs && npm run test -- tests/unit/engine/registry.test.ts`
 Expected: `ok: 0 errors`, generated `CREDITS.md`, fixture tests pass.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/assets src/engine/assets scripts tests/unit/engine tests/fixtures

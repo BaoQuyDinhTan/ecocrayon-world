@@ -16,6 +16,7 @@ const failures = [
   ['bad-hash', /hash mismatch.*fixture\.gltf/],
 ] as const
 const fontFixtureRoot = 'tests/fixtures/assets-font'
+const projectOwned = 'PROJECT-OWNED-UNLICENSED'
 
 it.each(failures)('rejects the %s asset fixture', async (name, message) => {
   const root = `tests/fixtures/assets-${name}`
@@ -46,10 +47,49 @@ it('accepts a registered font with a matching hash', async () => {
   await expect(audit({ root: fontFixtureRoot })).resolves.toEqual({ ok: true, errors: [], warnings: [] })
 })
 
+it('rejects the project-owned designation on imported media', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'ecocrayon-imported-audit-'))
+  try {
+    await cp(join(fontFixtureRoot, 'src'), join(root, 'src'), { recursive: true })
+    const registryPath = join(root, 'src/assets/registry.json')
+    const [font] = JSON.parse(await readFile(registryPath, 'utf8')) as [AssetEntry]
+    await writeFile(registryPath, JSON.stringify([{
+      ...font,
+      author: 'Synthetic third-party author',
+      source: 'https://example.invalid/font',
+      license: projectOwned,
+    }]))
+    const report = await audit({ root })
+    expect(report.ok).toBe(false)
+    expect(report.errors).toEqual([`Asset fixture.font has unknown licence "${projectOwned}"`])
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+it.each([
+  ['source', 'https://example.invalid/descriptor'],
+  ['author', 'Synthetic third-party author'],
+] as const)('rejects a third-party %s on a project-owned descriptor', async (field, value) => {
+  const root = await mkdtemp(join(tmpdir(), 'ecocrayon-generated-audit-'))
+  try {
+    const player = getAsset('generated.player')
+    const assets = join(root, 'src/assets')
+    await mkdir(join(assets, 'generated'), { recursive: true })
+    await cp(join('src/assets', player.file), join(assets, player.file))
+    await writeFile(join(assets, 'registry.json'), JSON.stringify([{ ...player, [field]: value }]))
+    const report = await audit({ root })
+    expect(report.ok).toBe(false)
+    expect(report.errors).toEqual([`Asset generated.player may use ${projectOwned} only with an original project source and author`])
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
 it('verifies the project-owned descriptors in the production registry', async () => {
   await expect(audit()).resolves.toEqual({ ok: true, errors: [], warnings: [] })
   for (const id of ['player', 'hero.school', 'hero.garden', 'hero.factory', 'hero.studio', 'hero.gallery']) {
-    expect(getAsset(`generated.${id}`).license).toBe('PROJECT-OWNED-UNLICENSED')
+    expect(getAsset(`generated.${id}`).license).toBe(projectOwned)
   }
 })
 

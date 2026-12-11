@@ -5,8 +5,9 @@ import type { AssetEntry } from '../src/engine/assets/registry'
 
 const mediaDirectories = new Set(['models', 'textures', 'audio', 'fonts'])
 const importedLicences = new Set(['CC0-1.0', 'CC-BY-4.0'])
-// Reserved for project-authored descriptors until the project publishes a licence.
+// Internal designation for original project-authored generated assets.
 const projectOwned = 'PROJECT-OWNED-UNLICENSED'
+const projectSource = /^project:(?:[\w-]+\/)+[\w-]+(?:\.[\w-]+)*(?:#[\w-]+)?$/
 const maxGlbBytes = 1_500_000
 
 type AuditReport = { ok: boolean; errors: string[]; warnings: string[] }
@@ -78,6 +79,8 @@ export async function audit({ root = '.' }: { root?: string } = {}): Promise<Aud
       const generated = entry.id.startsWith('generated.')
       if (!(generated ? entry.license === projectOwned : importedLicences.has(entry.license))) {
         errors.push(`Asset ${entry.id} has unknown licence "${entry.license}"`)
+      } else if (generated && (entry.author !== 'ECOCRAYON WORLD' || !projectSource.test(entry.source))) {
+        errors.push(`Asset ${entry.id} may use ${projectOwned} only with an original project source and author`)
       } else if (entry.attributionRequired !== (entry.license === 'CC-BY-4.0')) {
         errors.push(`Asset ${entry.id} has incorrect attributionRequired for ${entry.license}`)
       }
