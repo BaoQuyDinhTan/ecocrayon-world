@@ -560,7 +560,7 @@ git commit -m "feat: village scene, hero buildings, player controller wiring"
 **Interfaces:**
 - Produces: `clampCamera(desired: number, hit: number): CameraResult` with `{ distance, hidePlayer, mode }` exactly per spec §6 ladder; `clampCameraHeight(y: number): number` (`y ≥ 0.4`, pure); `CameraRig` consuming both with one raycast per frame.
 
-- [ ] **Step 1: Write the failing tests (Review Focus #3)**
+- [x] **Step 1: Write the failing tests (Review Focus #3)**
 
 ```ts
 it.each([
@@ -593,15 +593,15 @@ it('clamps camera height to the ground floor', () => {
 })
 ```
 
-- [ ] **Step 2: Run to fail; Step 3: implement the ladder exactly**
+- [x] **Step 2: Run to fail; Step 3: implement the ladder exactly**
 
 Rig: pivot at y 1.4, raycaster against `cameraBlockers` (buildings, machines, fences), damped in 0.1 s / out 0.4 s, pitch clamp, auto-align after 0.5 s of movement, wheel distance, `clampCameraHeight` on the final camera y, vignette swap on `mode === 'first'`.
 
-- [ ] **Step 4: Visual acceptance**
+- [x] **Step 4: Visual acceptance**
 
 Stand with the back to the school wall and walk backwards: the camera tightens, hides the avatar, and never shows the inside of the building. Drag to orbit while walking: auto-align resumes after 0.5 s.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/engine/camera tests/unit/engine/clampCamera.test.ts
