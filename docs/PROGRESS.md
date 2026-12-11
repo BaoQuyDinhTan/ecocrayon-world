@@ -44,3 +44,10 @@
 - Pending writes and removals now retry on storage access. Memory-only changes still cannot survive closing/reloading the tab before a retry succeeds.
 - Regression red: the three affected suites produced 9 failures and 72 passes; green: 81/81 before the final production-mode and sparse-array cases. The sparse-array case separately failed before the validator rejected holes. Final game and full unit suites passed 89/89 each; standalone typecheck, lint, and `npm run verify` passed with 100% game coverage in all four metrics. Context7 also returned `ECONNREFUSED` for Vitest; verified `vi.stubEnv` in the official reference and installed Vitest types.
 - Next: controller reviews the Task 2 fix checkpoint.
+
+## 2026-12-11 — Stage 1 Task 2 review fixes, round 2
+
+- Validate the actual serialized v1 envelope before publishing its decoded plain-data state or writing to browser storage. A prototype `toJSON` can no longer add image data to the save. Rejected and unchanged updates leave live state and storage alone.
+- Retry pending writes/removals only if readable browser bytes still match the last confirmed bytes. A changed value or external deletion takes precedence; if reads are blocked, keep the same-tab fallback. A previously unobservable key retries only when first read as empty.
+- Focused red: 6 failures, 57 passes. Focused green: 63/63. Final game and full unit suites passed 96/96 each. Typecheck, lint, and `npm run verify` passed; game coverage was 100% statements/functions/lines and 99.30% branches.
+- Next: controller reviews the round 2 fix checkpoint.

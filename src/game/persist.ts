@@ -1,4 +1,4 @@
-import type { PersistStorage } from 'zustand/middleware'
+import type { PersistStorage, StorageValue } from 'zustand/middleware'
 import { assertDurableInvariants, CHAPTER_ORDER, FACTORY_STEP_ORDER } from './invariants'
 import type { BadgeId, LessonId, SaveState, ZoneId } from './types'
 
@@ -73,17 +73,23 @@ const saveShape = record({
 })
 const envelopeShape = record({ state: saveShape, version: oneOf([SAVE_VERSION]) })
 
-export function assertSaveShape(state: SaveState): void {
-  if (!saveShape(state)) throw new Error('Invalid save shape')
+function decodeStoredSave(raw: string): SaveState {
+  const envelope: unknown = JSON.parse(raw)
+  if (!envelopeShape(envelope)) throw new Error('Invalid save shape')
+  return (envelope as { state: SaveState }).state
+}
+
+export function encodeStoredSave(value: StorageValue<SaveState>): { raw: string; state: SaveState } {
+  if (!envelopeShape(value)) throw new Error('Invalid save shape')
+  const raw = JSON.stringify(value)
+  // Validate the serialized envelope too: a prototype serializer can change the shape.
+  return { raw, state: decodeStoredSave(raw) }
 }
 
 export function sanitizeStoredSave(raw: string | null, version: number): SaveState | null {
   if (raw === null || version !== SAVE_VERSION) return null
   try {
-    const envelope: unknown = JSON.parse(raw)
-    if (!envelopeShape(envelope)) return null
-    // Every field was checked by the schema above; gameplay invariants are separate.
-    const { state } = envelope as { state: SaveState }
+    const state = decodeStoredSave(raw)
     assertDurableInvariants(state)
     return state
   } catch {
@@ -91,39 +97,55 @@ export function sanitizeStoredSave(raw: string | null, version: number): SaveSta
   }
 }
 
-// Keep the last known value for unreadable storage. Failed writes/removals also
-// take precedence over readable but stale browser data.
-const memory = new Map<string, { raw: string | null; pending: boolean }>()
+// Null is a confirmed missing key (or pending removal). Undefined means no
+// browser value was confirmed (or no operation is pending).
+const confirmedValues = new Map<string, string | null>()
+const pendingValues = new Map<string, string | null>()
 
 function writeBrowser(name: string, raw: string | null): void {
   try {
     if (raw === null) localStorage.removeItem(name)
     else localStorage.setItem(name, raw)
-    memory.set(name, { raw, pending: false })
+    confirmedValues.set(name, raw)
+    pendingValues.delete(name)
   } catch {
-    memory.set(name, { raw, pending: true })
+    pendingValues.set(name, raw)
   }
+}
+
+function readBrowser(name: string): string | null | undefined {
+  try {
+    return localStorage.getItem(name)
+  } catch {
+    return undefined
+  }
+}
+
+function readWithFallback(name: string): string | null {
+  const browser = readBrowser(name)
+  const confirmed = confirmedValues.get(name)
+  const pending = pendingValues.get(name)
+  if (browser === undefined) return pending !== undefined ? pending : confirmed ?? null
+
+  // With no baseline, preserve an existing browser value and only retry against an empty key.
+  if (pending !== undefined && browser === (confirmed ?? null)) {
+    writeBrowser(name, pending)
+    return pending
+  }
+  confirmedValues.set(name, browser)
+  pendingValues.delete(name)
+  return browser
 }
 
 export const saveStorage: PersistStorage<SaveState, void> = {
   getItem(name) {
-    const cached = memory.get(name)
-    let raw = cached?.raw ?? null
-    if (cached?.pending) {
-      writeBrowser(name, cached.raw)
-    } else {
-      try {
-        raw = localStorage.getItem(name)
-        memory.set(name, { raw, pending: false })
-      } catch {
-        // Keep the in-memory copy when browser storage is unreadable.
-      }
-    }
-    const state = sanitizeStoredSave(raw, SAVE_VERSION)
+    const state = sanitizeStoredSave(readWithFallback(name), SAVE_VERSION)
     return state === null ? null : { state, version: SAVE_VERSION }
   },
   setItem(name, value) {
-    writeBrowser(name, JSON.stringify(value))
+    const { raw, state } = encodeStoredSave(value)
+    assertDurableInvariants(state)
+    writeBrowser(name, raw)
   },
   removeItem(name) {
     writeBrowser(name, null)

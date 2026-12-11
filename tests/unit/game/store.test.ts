@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { initialSave } from '../../../src/game/initial'
+import { saveStorage } from '../../../src/game/persist'
 import { useGame } from '../../../src/game/store'
 import type { PaintingMeta } from '../../../src/game/types'
 
@@ -83,6 +84,48 @@ it('rejects a sparse metadata array that would serialize a hole as null', () => 
   }))).toThrow(/save shape/i)
   expect(useGame.getState().state).toBe(before)
   expect(localStorage.getItem(key)).toBeNull()
+})
+
+it('rejects image data added by a prototype serializer before changing the save', () => {
+  class PaintingWithSerializer implements PaintingMeta {
+    id = 'art'
+    title = ''
+    createdAt = 1
+
+    toJSON() {
+      return { ...this, image: 'data:image/webp;base64,AA==' }
+    }
+  }
+  rename('An')
+  const before = useGame.getState().state
+  const raw = localStorage.getItem(key)
+  const painting: PaintingMeta = new PaintingWithSerializer()
+  expect(() => useGame.getState().setSave((state) => ({
+    ...state, paintings: [painting],
+  }))).toThrow(/save shape/i)
+  expect(useGame.getState().state).toBe(before)
+  expect(localStorage.getItem(key)).toBe(raw)
+  expect(() => saveStorage.setItem(key, {
+    state: { ...before, paintings: [painting] }, version: 1,
+  })).toThrow(/save shape/i)
+  expect(localStorage.getItem(key)).toBe(raw)
+})
+
+it('publishes detached plain metadata that matches the validated envelope', async () => {
+  class Painting implements PaintingMeta {
+    id = 'art'
+    title = 'Original'
+    createdAt = 1
+  }
+  const painting = new Painting()
+  useGame.getState().setSave((state) => ({ ...state, paintings: [painting] }))
+  const published = useGame.getState().state.paintings[0]
+  expect(published).toEqual({ id: 'art', title: 'Original', createdAt: 1 })
+  expect(Object.getPrototypeOf(published)).toBe(Object.prototype)
+  painting.title = 'Changed after commit'
+  expect(published?.title).toBe('Original')
+  await useGame.persist.rehydrate()
+  expect(useGame.getState().state.paintings[0]).toEqual(published)
 })
 
 it('isolates rejected or throwing updater mutations from live and persisted state', () => {
@@ -231,4 +274,76 @@ it('flushes the pending deletion on access after storage recovers', async () => 
   localStorage.setItem(key, JSON.stringify({ state: replacement, version: 1 }))
   await useGame.persist.rehydrate()
   expect(useGame.getState().state).toEqual(replacement)
+})
+
+it('does not resurrect a pending save after an external deletion', async () => {
+  rename('browser baseline')
+  const write = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw new DOMException('Full', 'QuotaExceededError')
+  })
+  rename('pending')
+  localStorage.removeItem(key)
+  write.mockRestore()
+  await useGame.persist.rehydrate()
+  expect(localStorage.getItem(key)).toBeNull()
+  expect(useGame.getState().state).toEqual(initialSave())
+})
+
+it('does not flush a pending deletion over a separately updated save', async () => {
+  rename('browser baseline')
+  const remove = vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {
+    throw new DOMException('Blocked', 'SecurityError')
+  })
+  useGame.getState().reset()
+  const replacement = initialSave()
+  replacement.player.name = 'external update'
+  const raw = JSON.stringify({ state: replacement, version: 1 })
+  localStorage.setItem(key, raw)
+  remove.mockRestore()
+  await useGame.persist.rehydrate()
+  expect(localStorage.getItem(key)).toBe(raw)
+  expect(useGame.getState().state).toEqual(replacement)
+})
+
+it('keeps a pending value in memory while the browser baseline cannot be read', async () => {
+  rename('browser baseline')
+  const raw = localStorage.getItem(key)
+  const write = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw new DOMException('Full', 'QuotaExceededError')
+  })
+  rename('pending')
+  write.mockRestore()
+  const read = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+    throw new DOMException('Blocked', 'SecurityError')
+  })
+  await useGame.persist.rehydrate()
+  expect(useGame.getState().state.player.name).toBe('pending')
+  read.mockRestore()
+  expect(localStorage.getItem(key)).toBe(raw)
+  await useGame.persist.rehydrate()
+  expect(JSON.parse(localStorage.getItem(key) ?? '{}').state.player.name).toBe('pending')
+})
+
+it.each([null, 'existing'])('recovers a previously unreadable key with browser value %j', (browserName) => {
+  const unopenedKey = `previously-unreadable-${browserName}`
+  const pending = initialSave()
+  pending.player.name = 'pending'
+  const write = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw new DOMException('Blocked', 'SecurityError')
+  })
+  try {
+    saveStorage.setItem(unopenedKey, { state: pending, version: 1 })
+    write.mockRestore()
+    if (browserName !== null) {
+      const existing = initialSave()
+      existing.player.name = browserName
+      localStorage.setItem(unopenedKey, JSON.stringify({ state: existing, version: 1 }))
+    }
+    expect(saveStorage.getItem(unopenedKey)).toMatchObject({
+      state: { player: { name: browserName ?? 'pending' } }, version: 1,
+    })
+    expect(JSON.parse(localStorage.getItem(unopenedKey) ?? '{}').state.player.name).toBe(browserName ?? 'pending')
+  } finally {
+    saveStorage.removeItem(unopenedKey)
+  }
 })

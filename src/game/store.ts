@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { initialSave } from './initial'
 import { assertDurableInvariants, assertSaveTransition } from './invariants'
-import { assertSaveShape, SAVE_VERSION, saveStorage } from './persist'
+import { encodeStoredSave, SAVE_VERSION, saveStorage } from './persist'
 import type { SaveState } from './types'
 
 interface Store {
@@ -17,11 +17,11 @@ export const useGame = create<Store>()(
       state: initialSave(),
       setSave: (updater) => {
         const { state } = get()
-        const next = updater(structuredClone(state))
-        assertSaveShape(next)
+        const updated = updater(structuredClone(state))
+        const { raw, state: next } = encodeStoredSave({ state: updated, version: SAVE_VERSION })
         if (import.meta.env.DEV) assertSaveTransition(state, next)
         else assertDurableInvariants(next)
-        if (JSON.stringify(next) !== JSON.stringify(state)) set({ state: next })
+        if (raw !== JSON.stringify({ state, version: SAVE_VERSION })) set({ state: next })
       },
       reset: () => {
         set({ state: initialSave() })
