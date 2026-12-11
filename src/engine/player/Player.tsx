@@ -5,6 +5,7 @@ import { useGame } from '../../game/store'
 import { useSession } from '../../game/session'
 import { palette } from '../../theme'
 import type { PlayerState } from '../../game/types'
+import { cameraState } from '../camera/cameraState'
 import { getAsset } from '../assets/registry'
 import { VILLAGE_COLLIDERS, WORLD_BOUNDS } from '../worldLayout'
 import { readInput, shouldHandleGameKey } from './input'
@@ -92,6 +93,7 @@ export function Player() {
 
     const group = groupRef.current
     if (group) {
+      group.visible = !cameraState.hidePlayer
       group.position.set(next.position.x, next.position.y, next.position.z)
       group.rotation.y = next.yaw
     }
