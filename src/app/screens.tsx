@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { World } from '../engine/World'
+import { requestInteract } from '../engine/player/pose'
 import { COPY } from '../game/data/copy.vi'
 import { useSession } from '../game/session'
 import { useGame } from '../game/store'
+import { isWorldEnter } from '../lib/worldEnter'
 import { HudActions } from '../ui/hud/HudActions'
 import { InteractPrompt } from '../ui/hud/InteractPrompt'
 import { InventoryStrip } from '../ui/hud/InventoryStrip'
@@ -20,6 +22,14 @@ export type ScreenId = 'title' | 'avatar' | 'world'
 const WorldDevPanel = import.meta.env.VITE_TEST_HOOKS === '1' && isDevPanelAvailable(import.meta.env)
   ? DevPanel : null
 
+// Both handlers consult the same claim: the tutorial never depends on
+// the world listener running first and canceling the event.
+function zoneClaimsEnter() {
+  const { nearbyZone, panel, frameloop, mode } = useSession.getState()
+  return nearbyZone !== null && panel === null && frameloop === 'always' && mode === 'quest' &&
+    useGame.getState().state.world.sceneId === 'village'
+}
+
 function WorldScreen() {
   const frameloop = useSession((session) => session.frameloop)
   const worldEpoch = useSession((session) => session.worldEpoch)
@@ -31,6 +41,11 @@ function WorldScreen() {
   useEffect(() => {
     heading.current?.focus()
     const onKeyDown = (event: KeyboardEvent) => {
+      if (isWorldEnter(event) && zoneClaimsEnter()) {
+        event.preventDefault()
+        requestInteract()
+        return
+      }
       if (event.defaultPrevented || event.repeat || event.key !== 'Escape') return
       const session = useSession.getState()
       event.preventDefault()
@@ -56,7 +71,7 @@ function WorldScreen() {
       <InteractPrompt />
       <ObjectiveBar />
       {chapter === 'intro' && tutorialDoneForEpoch !== worldEpoch && (
-        <TutorialSequence key={worldEpoch} onComplete={() => {
+        <TutorialSequence key={worldEpoch} zoneClaimsEnter={zoneClaimsEnter} onComplete={() => {
           setTutorialDoneForEpoch(worldEpoch)
           heading.current?.focus()
         }} />

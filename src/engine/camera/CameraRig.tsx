@@ -8,7 +8,6 @@ import {
   GARDEN_GATE_PILLARS,
   HERO_FOOTPRINTS,
 } from '../worldLayout'
-import { useGame } from '../../game/store'
 import { useSession } from '../../game/session'
 import { shouldHandleGameKey } from '../player/input'
 import { getPlayerPose } from '../player/pose'
@@ -89,10 +88,9 @@ function clampDt(dt: number): number {
  * drag orbits, the wheel and `-`/`=` zoom, and auto-align trails movement after
  * 0.5 s.
  */
-export function CameraRig() {
+export function CameraRig({ reducedMotion }: { reducedMotion: boolean }) {
   const camera = useThree((state) => state.camera)
   const gl = useThree((state) => state.gl)
-  const reducedMotion = useGame((store) => store.state.settings.reducedMotion)
 
   const blockersRef = useRef<Group>(null)
   const raycaster = useMemo(() => new Raycaster(), [])

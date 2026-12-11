@@ -35,7 +35,7 @@ const SPAWN: PlayerState = {
  * it once per frame — movement, collision, bounds and yaw all come from the
  * pure `stepPlayer`, and nothing here touches React state per frame.
  */
-export function Player() {
+export function Player({ reducedMotion }: { reducedMotion: boolean }) {
   const groupRef = useRef<Group>(null)
   const armLeftRef = useRef<Group>(null)
   const armRightRef = useRef<Group>(null)
@@ -46,7 +46,6 @@ export function Player() {
   const swingRef = useRef({ phase: 0, amplitude: 0 })
 
   const preset = useGame((store) => store.state.player.preset)
-  const reducedMotion = useGame((store) => store.state.settings.reducedMotion)
   const gardenUnlocked = useGame((store) => isUnlocked(store.state, 'garden'))
   // The closed garden gate is a physical barrier only while the garden is
   // locked; unlocking adds no write and removes the collider on the next render.

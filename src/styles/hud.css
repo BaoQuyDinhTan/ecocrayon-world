@@ -60,7 +60,6 @@
   flex-wrap: wrap;
   gap: var(--space-small) var(--space-medium);
   margin: 0;
-  position: relative;
 }
 
 .hud-stats div {
@@ -68,6 +67,10 @@
 }
 
 .hud-stats dd {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   margin: 0;
   font-weight: 750;
 }
@@ -221,27 +224,26 @@
 }
 
 .star-burst {
-  position: absolute;
-  top: 0;
-  left: 0;
-  display: flex;
+  display: inline-flex;
   gap: 4px;
   color: var(--ink);
   background: var(--sun);
   border-radius: var(--space-large);
   padding: 0 6px;
   pointer-events: none;
-  animation: star-burst 500ms ease-out forwards;
+  animation-name: star-burst;
+  animation-timing-function: ease-out;
+  animation-fill-mode: forwards;
 }
 
 @keyframes star-burst {
   from {
     opacity: 1;
-    transform: translate(-70%, 110%) scale(1.2);
+    transform: translateY(3px) scale(0.85);
   }
   to {
     opacity: 0;
-    transform: translate(15%, 5%) scale(0.6);
+    transform: translateY(0) scale(1);
   }
 }
 

@@ -4,7 +4,9 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { App } from '../../../src/app/App'
 import { ErrorBoundary } from '../../../src/app/ErrorBoundary'
+import { consumeInteract } from '../../../src/engine/player/pose'
 import { initialSave } from '../../../src/game/initial'
+import { useSession } from '../../../src/game/session'
 import { useGame } from '../../../src/game/store'
 
 let container: HTMLDivElement
@@ -26,6 +28,9 @@ afterEach(async () => {
   await act(async () => root?.unmount())
   root = undefined
   container.remove()
+  useSession.getState().closePanel()
+  useSession.getState().setNearbyZone(null)
+  consumeInteract()
   useGame.getState().reset()
   vi.unstubAllGlobals()
 })
@@ -122,4 +127,80 @@ it('offers a focused recovery action without exposing errors or changing the sav
   expect(container.textContent).not.toContain('Private error details')
   expect(document.activeElement?.textContent).toBe('Thử lại')
   expect(localStorage.getItem('ecocrayon-save')).toBe(raw)
+})
+
+async function enterWorld() {
+  useGame.getState().setSave((save) => ({ ...save, player: { name: 'Bin', preset: 0 } }))
+  await renderApp()
+  await act(async () => find<HTMLButtonElement>('button').click())
+  return find<HTMLElement>('#world-heading')
+}
+
+function press(target: Element, key: string, options: KeyboardEventInit = {}) {
+  const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...options })
+  act(() => target.dispatchEvent(event))
+  return event.defaultPrevented
+}
+
+it('routes Enter at the active zone prompt to the interact edge before the tutorial', async () => {
+  const world = await enterWorld()
+  act(() => useSession.getState().setNearbyZone('school'))
+  expect(find('.hud-interact').textContent).toContain('Nhấn E để vào lớp học')
+
+  expect(press(world, 'Enter')).toBe(true)
+  expect(consumeInteract()).toBe(true)
+  expect(consumeInteract()).toBe(false)
+  expect(find('.hud-guide').textContent).toContain('Chào mừng')
+
+  // With no zone claim, the same key still advances the tutorial.
+  act(() => useSession.getState().setNearbyZone(null))
+  expect(press(world, 'Enter')).toBe(true)
+  expect(consumeInteract()).toBe(false)
+  expect(find('.hud-guide').textContent).toContain('WASD')
+})
+
+it('leaves focused tutorial controls native even when the zone could claim Enter', async () => {
+  await enterWorld()
+  act(() => useSession.getState().setNearbyZone('garden'))
+  const next = find<HTMLButtonElement>('.hud-guide button')
+  next.focus()
+
+  expect(press(next, 'Enter')).toBe(false)
+  expect(consumeInteract()).toBe(false)
+  // jsdom does not synthesize the native button activation for a synthetic key.
+  act(() => next.click())
+  expect(find('.hud-guide').textContent).toContain('WASD')
+})
+
+it('ignores modified and repeated Enter edges and leaves Escape in charge of Pause', async () => {
+  const world = await enterWorld()
+  act(() => useSession.getState().setNearbyZone('school'))
+  for (const options of [{ shiftKey: true }, { ctrlKey: true }, { altKey: true }, { metaKey: true }, { repeat: true }]) {
+    expect(press(world, 'Enter', options)).toBe(false)
+    expect(consumeInteract()).toBe(false)
+  }
+  expect(press(world, 'Escape')).toBe(true)
+  expect(useSession.getState().panel).toBe('pause')
+  expect(press(find('[role="dialog"] button'), 'Enter')).toBe(false)
+  expect(consumeInteract()).toBe(false)
+  expect(find('.hud-guide').textContent).toContain('Chào mừng')
+  expect(press(find('[role="dialog"] button'), 'Escape')).toBe(true)
+  expect(useSession.getState().panel).toBeNull()
+  expect(document.activeElement).toBe(world)
+})
+
+it('routes Enter at a locked prompt after the tutorial is gone, but ignores a frozen world', async () => {
+  const world = await enterWorld()
+  act(() => {
+    useGame.getState().setSave((save) => ({ ...save, quest: { chapter: 'school' } }))
+    useSession.getState().setNearbyZone('garden')
+  })
+  expect(container.querySelector('.hud-guide')).toBeNull()
+  expect(find('.hud-interact').textContent).toContain('mở vườn')
+  expect(press(world, 'Enter')).toBe(true)
+  expect(consumeInteract()).toBe(true)
+
+  act(() => useSession.getState().setFrameloop('never'))
+  expect(press(world, 'Enter')).toBe(false)
+  expect(consumeInteract()).toBe(false)
 })

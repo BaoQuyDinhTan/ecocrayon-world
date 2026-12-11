@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { COPY, type CopyKey } from '../../game/data/copy.vi'
 import { useSession } from '../../game/session'
+import { isWorldEnter } from '../../lib/worldEnter'
 import { Button } from '../common/Button'
 import { GuideBubble } from './GuideBubble'
 
@@ -11,24 +12,25 @@ export const TUTORIAL_LINES = [
   'guide.objective',
 ] as const satisfies readonly CopyKey[]
 
-const interactive = 'button, a[href], input, textarea, select, [contenteditable], [role="button"]'
-
-export function TutorialSequence({ onComplete }: { onComplete: () => void }) {
+export function TutorialSequence({ onComplete, zoneClaimsEnter }: {
+  onComplete: () => void
+  zoneClaimsEnter?: () => boolean
+}) {
   const [step, setStep] = useState(0)
   const next = useRef<HTMLButtonElement>(null)
   const last = step === TUTORIAL_LINES.length - 1
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.repeat || event.key !== 'Enter') return
-      if (useSession.getState().frameloop === 'never') return
-      if (document.activeElement?.closest(interactive)) return
+      if (!isWorldEnter(event)) return
+      const { panel, frameloop } = useSession.getState()
+      if (panel !== null || frameloop === 'never' || zoneClaimsEnter?.()) return
       event.preventDefault()
       next.current?.click()
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [])
+  }, [zoneClaimsEnter])
 
   return (
     <GuideBubble line={TUTORIAL_LINES[step] ?? TUTORIAL_LINES[0]}>

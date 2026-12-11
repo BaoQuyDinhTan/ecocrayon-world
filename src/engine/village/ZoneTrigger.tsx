@@ -39,7 +39,7 @@ const ZONE_TRIGGERS: readonly TriggerPoint[] = [
 
 /**
  * Per-frame proximity sensor. It publishes the nearest zone through the
- * change-only session action, consumes clean `E` edges, and dispatches without
+ * change-only session action, consumes clean interaction edges, and dispatches without
  * ever touching React state or writing a locked zone's durable save.
  */
 export function ZoneTrigger() {
@@ -97,7 +97,7 @@ export function ZoneTrigger() {
       useGame.getState().enterZone(nearby, pose, FACTORY_SPAWN)
       session.setNearbyZone(null)
     }
-    // Walk zones (garden/plaza) need no E press; walking through is the entry.
+    // Walk zones (garden/plaza) need no key press; walking through is the entry.
   })
 
   return null

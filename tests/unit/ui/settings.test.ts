@@ -7,6 +7,7 @@ import { initialSave } from '../../../src/game/initial'
 import { useSession } from '../../../src/game/session'
 import { useGame } from '../../../src/game/store'
 import { clampVolume } from '../../../src/lib/audio'
+import { StatsBar } from '../../../src/ui/hud/StatsBar'
 import { TutorialSequence } from '../../../src/ui/hud/TutorialSequence'
 import { DevPanel } from '../../../src/ui/screens/DevPanel'
 
@@ -29,6 +30,7 @@ afterEach(() => {
   useSession.getState().closePanel()
   container.remove()
   opener.remove()
+  vi.useRealTimers()
   vi.unstubAllGlobals()
 })
 
@@ -131,4 +133,26 @@ it('freezes the world for the dev dialog and restores focus on Escape', () => {
   expect(container.querySelector('[role="dialog"]')).toBeNull()
   expect(useSession.getState().frameloop).toBe('always')
   expect(document.activeElement).toBe(opener)
+})
+
+it.each([false, true])('expires a star burst with saved reduced motion %s and never replays it on preference changes', (reducedMotion) => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  const setMotion = (value: boolean) => useGame.getState().setSave((save) => {
+    save.settings.reducedMotion = value
+    return save
+  })
+  setMotion(reducedMotion)
+  act(() => root.render(createElement(StatsBar)))
+  const burst = () => container.querySelector('.star-burst')
+  expect(burst()).toBeNull()
+  act(() => useGame.getState().setSave((save) => {
+    save.rewards.awarded.push('lesson.name.carrot')
+    save.rewards.stars = 2
+    return save
+  }))
+  expect(burst()).not.toBeNull()
+  act(() => vi.advanceTimersByTime(1000))
+  expect(burst()).toBeNull()
+  act(() => setMotion(!reducedMotion))
+  expect(burst()).toBeNull()
 })

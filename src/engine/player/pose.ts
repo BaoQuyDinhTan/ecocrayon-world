@@ -24,9 +24,9 @@ export function getPlayerPose(): PlayerPose {
 let interactRequested = false
 
 /**
- * Queue an interact press (E). `Player` calls this on a clean (non-repeat)
- * keydown that passed `shouldHandleGameKey`; Task 10's zone trigger consumes
- * the edge with `consumeInteract()`.
+ * Queue an interact press. `Player` handles E and the world screen routes
+ * Enter when a zone prompt claims it. The zone trigger consumes either edge
+ * with `consumeInteract()`.
  */
 export function requestInteract(): void {
   interactRequested = true

@@ -1,5 +1,7 @@
 import { Canvas } from '@react-three/fiber'
 import type { Session } from '../game/session'
+import { useGame } from '../game/store'
+import { useReducedMotion } from '../lib/useReducedMotion'
 import { palette } from '../theme'
 import {
   CAMERA_FOV,
@@ -19,6 +21,9 @@ import { Village } from './village/Village'
  * `frameloop` freezes rendering while a panel is open (panel-over-frozen-3D).
  */
 export function World({ frameloop }: { frameloop: Session['frameloop'] }) {
+  const savedReducedMotion = useGame((store) => store.state.settings.reducedMotion)
+  const reducedMotion = useReducedMotion(savedReducedMotion)
+
   return (
     <Canvas
       aria-hidden="true"
@@ -33,8 +38,8 @@ export function World({ frameloop }: { frameloop: Session['frameloop'] }) {
       <color attach="background" args={[palette.sky]} />
       <Lights />
       <Village />
-      <Player />
-      <CameraRig />
+      <Player reducedMotion={reducedMotion} />
+      <CameraRig reducedMotion={reducedMotion} />
     </Canvas>
   )
 }
