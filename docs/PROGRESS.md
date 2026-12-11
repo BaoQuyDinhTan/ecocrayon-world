@@ -111,3 +111,9 @@
 - The final cross-task review found no release blockers. The reviewer independently ran 30 app-shell and invariant tests, the asset audit, and the diff check.
 - The controller's Stage 1 gate passed: `npm run verify` (148 tests, 100% configured coverage, production build), `npm run audit:assets` (0 errors), and local `actionlint` validation. The built files total 327,131 bytes gzipped, and there are no GLB assets. Stage 1 has no committed Playwright specs; browser acceptance confirmed the empty village and HUD at both viewport sizes, profile recovery after reload, and keyboard focus.
 - Stage 1 ends at `stage-1` on `ecocrayon-stage-1`. The worktree remains unmerged; Stage 2 awaits approval.
+
+## 2026-12-11 — Stage 1 approved and integrated into `master`
+
+- Manual browser inspection confirmed the Stage 1 Foundation scope: empty village and plaza, player profile, HUD, minimap, and objective. The earlier reload and invariant checks satisfy the remaining spec §13 criteria. Movement, hero buildings, and interaction prompts are assigned to Stage 2; quest gameplay starts in Stage 3.
+- Fast-forwarded local `master` from `83a643c` to the approved Stage 1 commit `92aaa55`. The previous untracked progress log matched the opening section of this file byte for byte and was backed up before integration. The existing local review ledger was left in place.
+- On integrated `master`, `npm ci`, `npm run verify` (148 tests, 100% configured coverage, production build), and `npm run audit:assets` (0 errors) passed. The `stage-1` tag remains at `92aaa55`; the Stage 1 branch and worktree are retained. Stage 2 has not started.
