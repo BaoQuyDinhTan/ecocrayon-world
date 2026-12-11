@@ -139,13 +139,13 @@ Every stage ends with `npm run verify` green and a `stage-N` tag. Tasks inside a
 ## Task 1: Bootstrap, shared types, and level scaling
 
 **Files:**
-- Create: `package.json`, `tsconfig.json`, `vite.config.ts`, `index.html`, `src/main.tsx`, `src/app/App.tsx`, `src/game/types.ts`, `src/game/level.ts`
+- Create: `package.json`, `tsconfig.json`, `vite.config.ts`, `eslint.config.js`, `index.html`, `src/main.tsx`, `src/app/App.tsx`, `src/game/types.ts`, `src/game/level.ts`
 - Test: `tests/unit/game/level.test.ts`
 
 **Interfaces:**
 - Produces: `levelFor(stars: number): number`; all shared types in `types.ts` (`ZoneId`, `Chapter`, `LessonId`, `FactoryStepId`, `BadgeId`, `RewardId`, `PanelId`, `Vec3`, `PlayerState`, `InputFrame`, `Collider`, `CameraResult`, `SaveState`, `GameEvent`, `PaintingMeta`). `PanelId` is `'school' | 'studio' | 'gallery' | 'bag' | 'settings' | 'pause' | 'achievements' | 'certificate' | 'credits'`. `GameEvent` is the closed union `TUTORIAL_DONE | LESSON_ANSWERED | PLANTED | WATERED | HARVESTED | FACTORY_STEP | PAINTING_SAVED | PAINTING_HUNG`; payloads are `LESSON_ANSWERED { lessonId: LessonId; correct: boolean }`, `FACTORY_STEP { step: FactoryStepId }`, `PAINTING_SAVED { meta: PaintingMeta }`, `PAINTING_HUNG { title: string; at: number }`, and `PaintingMeta = { id: string; title: string; createdAt: number }`. The other events carry no payload.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```ts
 // tests/unit/game/level.test.ts
@@ -160,12 +160,12 @@ describe('levelFor', () => {
 })
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `npm run test -- tests/unit/game/level.test.ts`
 Expected: FAIL, cannot resolve `src/game/level`.
 
-- [ ] **Step 3: Scaffold tooling and implement `levelFor`**
+- [x] **Step 3: Scaffold tooling and implement `levelFor`**
 
 `package.json` deps: `react@^19`, `react-dom@^19`, `three@>=0.156`, `@react-three/fiber@^9`, `@react-three/drei`, `zustand`, dev: `vite`, `typescript`, `vitest`, `@vitest/coverage-v8`, `jsdom`, `@playwright/test`, `eslint`, `typescript-eslint`.
 Scripts: `dev`, `build`, `build:e2e` (`vite build --outDir dist-e2e`), `build:prod` (`vite build`), `preview`, `typecheck` (`tsc --noEmit`), `lint`, `test`, `test:coverage`, `e2e`, `verify` (typecheck + lint + test:coverage + build), `audit:assets`.
@@ -174,12 +174,35 @@ Scripts: `dev`, `build`, `build:e2e` (`vite build --outDir dist-e2e`), `build:pr
 `src/game/level.ts`: `export const levelFor = (stars: number) => Math.floor(Math.max(0, stars) / 6) + 1`.
 `types.ts` exports the union types and `SaveState` exactly as spec §7 (version 1).
 
-- [ ] **Step 4: Run tests, typecheck, lint**
+Configure scoped architectural import restrictions in `eslint.config.js` before
+running the Task 1 lint gate:
+
+```js
+// eslint.config.js — one rule per file scope; later objects must not replace it
+const gameRule = ['error', { patterns: [
+  { group: ['three', 'three/*', '@react-three/*'], message: 'game/ must not import three' },
+  { group: ['../ui/*', '../../ui/*', '../engine/*', '../../engine/*'], message: 'game must not import ui or engine' },
+]}]
+const uiRule = ['error', { patterns: [
+  { group: ['three', 'three/*', '@react-three/*'], message: 'ui/ must not import three' },
+  { group: ['../engine/*', '../../engine/*'], message: 'ui must not import engine; read game through hooks' },
+]}]
+const engineRule = ['error', { patterns: [
+  { group: ['../ui/*', '../../ui/*'], message: 'engine must not import ui' },
+]}]
+export default [
+  { files: ['src/game/**'], rules: { 'no-restricted-imports': gameRule } },
+  { files: ['src/ui/**'], rules: { 'no-restricted-imports': uiRule } },
+  { files: ['src/engine/**'], rules: { 'no-restricted-imports': engineRule } },
+]
+```
+
+- [x] **Step 4: Run tests, typecheck, lint**
 
 Run: `npm run test -- tests/unit/game/level.test.ts && npm run typecheck && npm run lint`
 Expected: 4 passing, no type or lint error.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add -A && git commit -m "chore: bootstrap vite react three starter and level scaling"
@@ -342,32 +365,12 @@ git add src && git commit -m "feat: app shell, title, avatar setup, HUD frame"
 ## Task 5: CI pipeline
 
 **Files:**
-- Create: `.github/workflows/ci.yml`, `eslint.config.js`, `.gitignore`
+- Create: `.github/workflows/ci.yml`, `.gitignore`
 - Modify: `package.json`
 
 **Interfaces:** no runtime exports.
 
-- [ ] **Step 1: Add the ESLint layer rule and prove it works**
-
-```js
-// eslint.config.js — one rule per file scope; later objects must not replace it
-const gameRule = ['error', { patterns: [
-  { group: ['three', 'three/*', '@react-three/*'], message: 'game/ must not import three' },
-  { group: ['../ui/*', '../../ui/*', '../engine/*', '../../engine/*'], message: 'game must not import ui or engine' },
-]}]
-const uiRule = ['error', { patterns: [
-  { group: ['three', 'three/*', '@react-three/*'], message: 'ui/ must not import three' },
-  { group: ['../engine/*', '../../engine/*'], message: 'ui must not import engine; read game through hooks' },
-]}]
-const engineRule = ['error', { patterns: [
-  { group: ['../ui/*', '../../ui/*'], message: 'engine must not import ui' },
-]}]
-export default [
-  { files: ['src/game/**'], rules: { 'no-restricted-imports': gameRule } },
-  { files: ['src/ui/**'], rules: { 'no-restricted-imports': uiRule } },
-  { files: ['src/engine/**'], rules: { 'no-restricted-imports': engineRule } },
-]
-```
+- [ ] **Step 1: Prove the ESLint layer rules from Task 1 work**
 
 Run: `npm run lint` on temporary probes in `src/ui/` (three), `src/game/` (`../engine/...`), and `src/engine/` (three allowed). Expected: exactly the intended failures. Delete the probes.
 
@@ -383,7 +386,7 @@ Expected: green.
 - [ ] **Step 4: Commit and tag**
 
 ```bash
-git add .github eslint.config.js .gitignore package.json
+git add .github .gitignore package.json
 git commit -m "ci: typecheck, lint, unit, build, asset audit"
 git tag stage-1
 ```
@@ -1605,7 +1608,7 @@ git add -A && git commit -m "test: full journey, practice replay, a11y, prod hoo
 |---|---|
 | §2.1 simplifications and deferrals | 11, 14, 16, 24, 27, 30 |
 | §3 stack, deps | 1, 5 |
-| §4 architecture, layer rule | 1, 5 (scoped lint enforcement) |
+| §4 architecture, layer rule | 1 (scoped lint enforcement), 5 (rule probes and CI) |
 | §5 location vs quest, unlocks, revisit, practice reset | 10, 12, 13, 13A, 29 |
 | §6 village, factory room, movement, camera ladder | 6–9, 18 |
 | §7 state, INV1–INV11, rewards, persistence, paintings | 2, 12, 13A, 16, 27, 29 |

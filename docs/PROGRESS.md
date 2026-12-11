@@ -1,0 +1,24 @@
+# Implementation progress
+
+## 2026-12-11 — Stage 1 preflight
+
+- Read `AGENTS.md`, the original brief, the approved v0.4 design, the Stage 1 plan, and the correction report. Starting point: `83a643c` on `master`, clean documentation-only checkout, no stage tags.
+- Blocker: Task 1 requires `npm run lint`, and Task 4 requires `npm run verify` and UI import-boundary enforcement. The plan first creates `eslint.config.js` in Task 5.
+- Proposed correction: create the working ESLint configuration with its scoped layer rules in Task 1; keep the rule probes and CI workflow in Task 5. Preserve every verification gate.
+- The Context7 ESLint lookup returned `ECONNREFUSED`; dependency compatibility is still unverified.
+- No implementation or verification commands ran; no task checkbox, commit, or tag was created.
+- Resume after approval: create the isolated Stage 1 worktree, verify Task 1 dependency compatibility, and dispatch the Task 1 implementer for the red/green cycle and checkpoint.
+
+## 2026-12-11 — Stage 1 resumed
+
+- User approved the plan correction. The plan now puts ESLint setup and scoped rules in Task 1 and keeps probes and CI in Task 5.
+- Isolated branch `ecocrayon-stage-1` created. The original checkout's uncommitted progress log and ignored ledger were copied and left intact.
+- Context7 retry returned `ECONNREFUSED`. Fallback sources: [ESLint flat config](https://eslint.org/docs/latest/use/configure/configuration-files), [typescript-eslint compatibility](https://typescript-eslint.io/users/dependency-versions/), [Vite Node requirements](https://vite.dev/guide/), [Vitest coverage configuration](https://vitest.dev/config/coverage), [React Three Fiber installation](https://r3f.docs.pmnd.rs/getting-started/installation), and public npm registry `engines` and `peerDependencies` metadata. Select compatible pinned ranges and verify the installed tree before the Task 1 checkpoint.
+
+## 2026-12-11 — Stage 1 Task 1
+
+- Bootstrapped the React entry point, TypeScript/Vite/Vitest configuration, scoped ESLint layer rules, shared version-1 save and event types, and `levelFor`.
+- Used the approved official-docs/registry fallback above, plus [React `createRoot`](https://react.dev/reference/react-dom/client/createRoot), [TypeScript 6.0](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-6-0.html), and [npm overrides](https://docs.npmjs.com/cli/v11/configuring-npm/package-json#overrides). Verified resolved versions and peers with `npm view` and `npm ls --all`.
+- An engine-strict check on Node 20.19.0 found that Drei's default `camera-controls@3.1.2` requires Node 22. A Drei-scoped override selects `3.1.0`, within its requested range. On Node 20.19.0 / npm 10.8.2, `npm ci --engine-strict` and `npm run verify` passed on the final lockfile. Install reported zero vulnerabilities and a jsdom transitive deprecation (`whatwg-encoding@3.1.1`).
+- Red: `npm run test -- tests/unit/game/level.test.ts` failed with `Cannot find module '../../../src/game/level'` before implementation. Green on Node 22.23.5: focused and full unit suites each passed all four tests; typecheck, lint, and both build variants passed. The Node 20.19.0 verification also reported 100% coverage for the executable game code present.
+- No Task 1 blockers. Next: begin Task 2 with its failing persistence test. Task 3 owns the asset audit implementation; Task 4 owns browser acceptance; Task 5 owns the architectural lint probes and CI.
