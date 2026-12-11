@@ -12,7 +12,8 @@ import { useGame } from '../../game/store'
 import { useSession } from '../../game/session'
 import { shouldHandleGameKey } from '../player/input'
 import { getPlayerPose } from '../player/pose'
-import { clampCamera, clampCameraHeight } from './clampCamera'
+import { clampCameraHeight } from './clampCamera'
+import { stepCameraDistance } from './distanceStep'
 import { cameraState } from './cameraState'
 
 const PIVOT_HEIGHT = 1.4
@@ -29,8 +30,6 @@ const PITCH_SENSITIVITY = 0.005
 const YAW_SENSITIVITY = 0.005
 const YAW_DAMP_TAU = 0.18
 
-const ZOOM_IN_TAU = 0.1
-const ZOOM_OUT_TAU = 0.4
 const MAX_FRAME_DT = 0.05
 const AUTO_ALIGN_AFTER = 0.5
 const MANUAL_HOLD = 2
@@ -85,9 +84,10 @@ function clampDt(dt: number): number {
 /**
  * Third-person spring arm with the spec §6 obstruction ladder. One raycast per
  * frame from the head-height pivot toward the desired camera point; the
- * resulting distance is damped outward but always capped at the ladder's
- * clamped distance, so the camera can never enter geometry. Manual drag orbits,
- * the wheel and `-`/`=` zoom, and auto-align trails movement after 0.5 s.
+ * desired distance and the rendered arm are damped separately, and the only
+ * hard cap is the actual raycast hit, so the camera can never enter geometry.
+ * Manual drag orbits, the wheel and `-`/`=` zoom, and auto-align trails
+ * movement after 0.5 s.
  */
 export function CameraRig() {
   const camera = useThree((state) => state.camera)
@@ -102,7 +102,10 @@ export function CameraRig() {
   const lookTarget = useMemo(() => new Vector3(), [])
 
   const desiredRef = useRef(DEFAULT_DISTANCE)
-  const smoothedRef = useRef(DEFAULT_DISTANCE)
+  const distanceStateRef = useRef({
+    smoothedDesired: DEFAULT_DISTANCE,
+    distance: DEFAULT_DISTANCE,
+  })
   const orbitYawRef = useRef(INITIAL_ORBIT_YAW)
   const pitchRef = useRef(INITIAL_PITCH)
   const movedTimeRef = useRef(0)
@@ -124,11 +127,15 @@ export function CameraRig() {
     const canvas = gl.domElement
 
     const onWheel = (event: WheelEvent) => {
+      // Ctrl/Cmd/Alt+wheel belongs to the browser (page or pinch zoom).
+      if (event.ctrlKey || event.metaKey || event.altKey) return
+      if (useSession.getState().panel !== null) return
       event.preventDefault()
       desiredRef.current = clampDistance(desiredRef.current + Math.sign(event.deltaY) * WHEEL_STEP)
     }
 
     const onPointerDown = (event: PointerEvent) => {
+      if (useSession.getState().panel !== null) return
       if (event.pointerType === 'mouse' && event.button !== 0) return
       draggingRef.current = true
       pointerIdRef.current = event.pointerId
@@ -272,22 +279,19 @@ export function CameraRig() {
       if (nearest) hit = nearest.distance
     }
 
-    const clamped = clampCamera(desiredRef.current, hit)
-    cameraState.hidePlayer = clamped.hidePlayer
-    cameraState.mode = clamped.mode
+    const distanceStep = stepCameraDistance(
+      distanceStateRef.current,
+      desiredRef.current,
+      hit,
+      dt,
+      reducedMotion,
+    )
+    distanceStateRef.current.smoothedDesired = distanceStep.smoothedDesired
+    distanceStateRef.current.distance = distanceStep.distance
+    cameraState.hidePlayer = distanceStep.ladder.hidePlayer
+    cameraState.mode = distanceStep.ladder.mode
 
-    if (reducedMotion) {
-      smoothedRef.current = clamped.distance
-    } else {
-      const previous = smoothedRef.current
-      const tau = clamped.distance < previous ? ZOOM_IN_TAU : ZOOM_OUT_TAU
-      const damped = previous + (clamped.distance - previous) * (1 - Math.exp(-dt / tau))
-      // Safety cap: the rendered arm is never longer than the ladder allows,
-      // even if the damped value would still be approaching from outside.
-      smoothedRef.current = Math.min(damped, clamped.distance)
-    }
-
-    const distance = smoothedRef.current
+    const distance = distanceStep.distance
     camera.position.set(
       pivot.x + direction.x * distance,
       pivot.y + direction.y * distance,
@@ -304,7 +308,7 @@ export function CameraRig() {
       camera.lookAt(lookTarget)
     }
 
-    const targetOpacity = clamped.mode === 'first' ? 1 : 0
+    const targetOpacity = distanceStep.ladder.mode === 'first' ? 1 : 0
     const opacity = vignetteOpacityRef.current
     if (opacity !== targetOpacity) {
       const step = dt / VIGNETTE_FADE
