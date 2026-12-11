@@ -618,7 +618,7 @@ git commit -m "feat: obstructed-camera ladder with first-person fallback"
 - Produces: `nearestTrigger(pos, yaw, triggers, maxDist = 2.2, halfAngle = Math.PI / 4): ZoneId | null`; `isUnlocked(state, zone): boolean`; `entryFor(zone): 'panel' | 'scene' | 'walk'`; pure save actions `enterZone(state, zone, fromPos, spawn?): SaveState`, `exitZone(state, sceneId, pos): SaveState`, `setScene(state, sceneId, pos): SaveState`, all writing the current scene position first; `spawn` is the destination position for a scene zone and defaults to the saved position for that scene; session actions `openPanel`, `noteLockedAttempt` from T4.
 - `ZoneTrigger` reads `getPlayerPose()` from T8 and dispatches: panel zones open the panel, factory switches the scene, garden is walk-in, locked zones call `noteLockedAttempt` and never mutate the save.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```ts
 it('uses the 90° facing cone', () => {
@@ -657,15 +657,15 @@ it('writes the position and destination spawn on scene change and exit', () => {
 })
 ```
 
-- [ ] **Step 2: Run to fail; Step 3: implement**
+- [x] **Step 2: Run to fail; Step 3: implement**
 
 Prompt text from `copy.vi.ts`. Panels request `frameloop="never"` via the session store; closing restores the loop. A locked zone's sign text comes from the zone data. The initial save has `unlockedZones: ['plaza','school']`; plaza is always open.
 
-- [ ] **Step 4: Visual acceptance**
+- [x] **Step 4: Visual acceptance**
 
 Walk up to the school door: the pill appears only within 2.2 m and in front. Turn away: it disappears. At the garden gate before school completion: closed gate and the "Hoàn thành bài học…" sign.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/engine/village src/ui/hud src/game tests/unit/game
