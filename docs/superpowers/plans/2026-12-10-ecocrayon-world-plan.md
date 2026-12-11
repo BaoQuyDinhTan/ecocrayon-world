@@ -372,15 +372,15 @@ git add src && git commit -m "feat: app shell, title, avatar setup, HUD frame"
 
 **Interfaces:** no runtime exports.
 
-- [ ] **Step 1: Prove the ESLint layer rules from Task 1 work**
+- [x] **Step 1: Prove the ESLint layer rules from Task 1 work**
 
 Run: `npm run lint` on temporary probes in `src/ui/` (three), `src/game/` (`../engine/...`), and `src/engine/` (three allowed). Expected: exactly the intended failures. Delete the probes.
 
-- [ ] **Step 2: Write the workflow**
+- [x] **Step 2: Write the workflow**
 
 Job: `verify` (typecheck, lint, test with coverage, build, `audit:assets`). The `e2e` job is added in T31, when `playwright.config.ts` and both project specs exist; starting it in Stage 1 would fail with no tests.
 
-- [ ] **Step 3: Verify locally**
+- [x] **Step 3: Verify locally**
 
 Run: `npm run verify && npm run audit:assets`
 Expected: green.

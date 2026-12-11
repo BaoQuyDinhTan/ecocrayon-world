@@ -96,3 +96,12 @@
 
 - The copy guard treats native submit, button, and reset input values as labels when the type is written as a literal. Tests exercise accented and unaccented labels, dynamic `COPY` labels, and radio values that remain technical.
 - Node 22.23.5, npm 12.2.3. Red: `npm run test -- tests/unit/game/copy.test.ts` exited 1 with `Tests 6 failed | 15 passed (21)`; all six hardcoded button labels went undetected. Green: the same command passed `21 passed (21)`. `npm run typecheck`, `npm run lint`, and `git diff --check` passed; `npm run test` passed 148/148. The controller separately rechecked Escape in Playwright after round 1.
+- Both independent round 2 reviews passed. The controller confirmed in Playwright that Enter focuses the avatar name field and Escape returns to the title with Start focused. After the latest fix (`781c33f`), the controller reran the focused copy suite (21/21), `npm run verify` (148/148 and 100% configured coverage), and `npm run audit:assets` (0 errors).
+
+## 2026-12-11 — Stage 1 Task 5
+
+- `npm run lint` exited 1 with exactly two `no-restricted-imports` errors (UI → Three and game → engine); engine → Three passed in the same run. A separate probe produced exactly one `no-restricted-imports` error (engine → UI). After deleting the probes, lint exited 0.
+- Added one GitHub Actions `verify` job: lockfile install on Node 22, then typecheck, lint, coverage, build, and asset audit in spec §12 order. It runs on push and pull request with read-only contents access and pinned checkout/setup actions. Reused Task 1 scripts as approved and added ignores for dependency, build, coverage, and browser artifacts.
+- On Node 22.23.5 / npm 12.2.3, `npm run verify && npm run audit:assets` passed: 10 suites, 148 tests, 100% configured coverage on all four metrics, production build, and `ok: 0 errors`. A fresh `npm ci` and the workflow's commands also passed with `CI=true` in a temporary copy. Local workflow validation with actionlint v1.7.11 passed.
+- Fresh `npm audit` found 12 moderate development-only findings in the lint dependency tree; `npm audit --omit=dev` reported zero. The lockfile was unchanged. Existing Three deprecation and bundle-size warnings remain.
+- Task 5 Steps 1–3 checked. Next: controller reviews the Task 5 checkpoint, runs the final Stage 1 checks, and completes Step 4 with the stage tag.
