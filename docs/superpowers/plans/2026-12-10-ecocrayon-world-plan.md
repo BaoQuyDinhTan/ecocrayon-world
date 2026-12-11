@@ -181,14 +181,14 @@ running the Task 1 lint gate:
 // eslint.config.js — one rule per file scope; later objects must not replace it
 const gameRule = ['error', { patterns: [
   { group: ['three', 'three/*', '@react-three/*'], message: 'game/ must not import three' },
-  { group: ['../ui/*', '../../ui/*', '../engine/*', '../../engine/*'], message: 'game must not import ui or engine' },
+  { group: ['**/../ui', '**/../engine'], message: 'game must not import ui or engine' },
 ]}]
 const uiRule = ['error', { patterns: [
   { group: ['three', 'three/*', '@react-three/*'], message: 'ui/ must not import three' },
-  { group: ['../engine/*', '../../engine/*'], message: 'ui must not import engine; read game through hooks' },
+  { group: ['**/../engine'], message: 'ui must not import engine; read game through hooks' },
 ]}]
 const engineRule = ['error', { patterns: [
-  { group: ['../ui/*', '../../ui/*'], message: 'engine must not import ui' },
+  { group: ['**/../ui'], message: 'engine must not import ui' },
 ]}]
 export default [
   { files: ['src/game/**'], rules: { 'no-restricted-imports': gameRule } },
