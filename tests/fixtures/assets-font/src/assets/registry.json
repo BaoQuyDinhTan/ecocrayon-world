@@ -1,0 +1,12 @@
+[
+  {
+    "id": "fixture.font",
+    "file": "fonts/fixture.woff2",
+    "source": "Synthetic test fixture",
+    "author": "ECOCRAYON WORLD",
+    "license": "CC0-1.0",
+    "attributionRequired": false,
+    "retrieved": "2026-12-11",
+    "sha256": "499cb65391591043e2363601d0e1035aa07ef1e0a49b2db8d80b629aab8b311b"
+  }
+]

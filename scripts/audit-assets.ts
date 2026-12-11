@@ -3,7 +3,7 @@ import { readFile, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { AssetEntry } from '../src/engine/assets/registry'
 
-const assetDirectories = new Set(['models', 'textures', 'audio', 'generated'])
+const mediaDirectories = new Set(['models', 'textures', 'audio', 'fonts'])
 const importedLicences = new Set(['CC0-1.0', 'CC-BY-4.0'])
 // Reserved for project-authored descriptors until the project publishes a licence.
 const projectOwned = 'PROJECT-OWNED-UNLICENSED'
@@ -26,8 +26,8 @@ function isAssetEntry(value: unknown): value is AssetEntry {
 
 function isAssetPath(file: string, generated: boolean): boolean {
   if (generated) return /^generated\/[\w-]+\.json$/.test(file)
-  const [directory, ...parts] = file.split('/')
-  return (directory === 'models' || directory === 'textures' || directory === 'audio') &&
+  const [directory = '', ...parts] = file.split('/')
+  return mediaDirectories.has(directory) &&
     parts.length > 0 &&
     parts.every((part) => part.length > 0 && !part.startsWith('.') && !/[\\%?#]/.test(part))
 }
@@ -45,7 +45,7 @@ async function findAssets(assets: string, errors: string[]): Promise<Set<string>
   }
 
   for (const entry of await readdir(assets, { withFileTypes: true })) {
-    if (!assetDirectories.has(entry.name)) continue
+    if (entry.name !== 'generated' && !mediaDirectories.has(entry.name)) continue
     if (entry.isDirectory()) await walk(entry.name)
     else errors.push(`Asset directory must be a regular directory: ${entry.name}`)
   }

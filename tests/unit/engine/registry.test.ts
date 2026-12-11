@@ -15,6 +15,7 @@ const failures = [
   ['bad-license', /unknown licence.*unknown/],
   ['bad-hash', /hash mismatch.*fixture\.gltf/],
 ] as const
+const fontFixtureRoot = 'tests/fixtures/assets-font'
 
 it.each(failures)('rejects the %s asset fixture', async (name, message) => {
   const root = `tests/fixtures/assets-${name}`
@@ -26,6 +27,23 @@ it.each(failures)('rejects the %s asset fixture', async (name, message) => {
   const cli = spawnSync(process.execPath, ['scripts/audit-assets.mjs', root], { encoding: 'utf8' })
   expect(cli.status).toBe(1)
   expect(cli.stderr).toMatch(message)
+})
+
+it('rejects an unregistered font', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'ecocrayon-font-audit-'))
+  try {
+    await cp(join(fontFixtureRoot, 'src'), join(root, 'src'), { recursive: true })
+    await writeFile(join(root, 'src/assets/registry.json'), '[]')
+    const report = await audit({ root })
+    expect(report.ok).toBe(false)
+    expect(report.errors).toEqual(['Asset missing registry entry: fonts/fixture.woff2'])
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+it('accepts a registered font with a matching hash', async () => {
+  await expect(audit({ root: fontFixtureRoot })).resolves.toEqual({ ok: true, errors: [], warnings: [] })
 })
 
 it('verifies the project-owned descriptors in the production registry', async () => {
@@ -52,15 +70,18 @@ it('resolves hashed URLs after building with a relative base', async () => {
   try {
     const fixtureAssets = 'tests/fixtures/assets-bad-license/src/assets'
     const fixtureModel = join(fixtureAssets, 'models/fixture.gltf')
+    const fontAssets = join(fontFixtureRoot, 'src/assets')
+    const fixtureFont = join(fontAssets, 'fonts/fixture.woff2')
     await cp('src/engine/assets', join(root, 'src/engine/assets'), { recursive: true })
     await cp('src/assets', join(root, 'src/assets'), { recursive: true })
     await mkdir(join(root, 'src/assets/models/nested'), { recursive: true })
     await cp(fixtureModel, join(root, 'src/assets/models/nested/fixture.gltf'))
+    await cp(join(fontAssets, 'fonts'), join(root, 'src/assets/fonts'), { recursive: true })
     const registry = JSON.parse(await readFile(join(root, 'src/assets/registry.json'), 'utf8')) as AssetEntry[]
     const [fixture] = JSON.parse(await readFile(join(fixtureAssets, 'registry.json'), 'utf8')) as [AssetEntry]
-    registry.push({ ...fixture, file: 'models/nested/fixture.gltf', license: 'CC0-1.0' })
+    const [font] = JSON.parse(await readFile(join(fontAssets, 'registry.json'), 'utf8')) as [AssetEntry]
+    registry.push({ ...fixture, file: 'models/nested/fixture.gltf', license: 'CC0-1.0' }, font)
     await writeFile(join(root, 'src/assets/registry.json'), JSON.stringify(registry))
-    await expect(audit({ root })).resolves.toEqual({ ok: true, errors: [], warnings: [] })
     await writeFile(join(root, 'package.json'), '{"type":"module"}')
     await writeFile(join(root, 'entry.ts'), "export { assetUrl } from './src/engine/assets/registry'")
 
@@ -84,14 +105,18 @@ it('resolves hashed URLs after building with a relative base', async () => {
       const { assetUrl } = await import(${JSON.stringify(entry)})
       console.log(assetUrl('fixture.model'))
       console.log(assetUrl('generated.player'))
+      console.log(assetUrl('fixture.font'))
     `], { encoding: 'utf8' })
     expect(probe.stderr).toBe('')
     expect(probe.status).toBe(0)
-    const [modelUrl, descriptorUrl] = probe.stdout.trim().split('\n').map((url) => new URL(url))
+    const [modelUrl, descriptorUrl, fontUrl] = probe.stdout.trim().split('\n').map((url) => new URL(url))
     expect(modelUrl?.pathname).toMatch(/\/dist\/assets\/fixture-[\w-]+\.gltf$/)
     expect(descriptorUrl?.pathname).toMatch(/\/dist\/assets\/player-[\w-]+\.json$/)
+    expect(fontUrl?.pathname).toMatch(/\/dist\/assets\/fixture-[\w-]+\.woff2$/)
     expect(await readFile(modelUrl!, 'utf8')).toBe(await readFile(fixtureModel, 'utf8'))
     expect(await readFile(descriptorUrl!, 'utf8')).toBe(await readFile('src/assets/generated/player.json', 'utf8'))
+    expect(await readFile(fontUrl!, 'utf8')).toBe(await readFile(fixtureFont, 'utf8'))
+    await expect(audit({ root })).resolves.toEqual({ ok: true, errors: [], warnings: [] })
   } finally {
     await rm(root, { recursive: true, force: true })
   }

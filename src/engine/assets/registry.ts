@@ -13,7 +13,7 @@ export type AssetEntry = Readonly<{
 
 const entriesById = new Map<string, AssetEntry>(registry.map((entry) => [entry.id, entry]))
 const mediaUrls = import.meta.glob<string>(
-  ['../../assets/models/**/*', '../../assets/textures/**/*', '../../assets/audio/**/*'],
+  ['../../assets/models/**/*', '../../assets/textures/**/*', '../../assets/audio/**/*', '../../assets/fonts/**/*'],
   { eager: true, import: 'default', query: '?url' },
 )
 
