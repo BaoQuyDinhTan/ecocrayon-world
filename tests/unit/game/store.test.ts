@@ -26,6 +26,40 @@ it('stores only SaveState in a single v1 envelope', () => {
   })
 })
 
+it('enters the unlocked factory and persists the origin pose and destination spawn', () => {
+  useGame.getState().setSave((state) => {
+    state.world.unlockedZones.push('factory')
+    return state
+  })
+  const before = useGame.getState().state
+  const { enterZone } = useGame.getState()
+  expect(enterZone).toBeTypeOf('function')
+  enterZone('factory', { x: 14, z: 11 }, { x: 0, y: 0, z: 4.4 })
+
+  const expected = {
+    ...before,
+    world: {
+      ...before.world,
+      sceneId: 'factory',
+      positions: { village: { x: 14, y: 0, z: 11 }, factory: { x: 0, y: 0, z: 4.4 } },
+    },
+  }
+  expect(useGame.getState().state).toEqual(expected)
+  expect(JSON.parse(localStorage.getItem(key) ?? '{}')).toEqual({ state: expected, version: 1 })
+})
+
+it('refuses to persist any change when the factory is locked', () => {
+  rename('An')
+  const before = useGame.getState().state
+  const raw = localStorage.getItem(key)
+  const { enterZone } = useGame.getState()
+  expect(enterZone).toBeTypeOf('function')
+  enterZone('factory', { x: 14, z: 11 }, { x: 0, y: 0, z: 4.4 })
+
+  expect(useGame.getState().state).toBe(before)
+  expect(localStorage.getItem(key)).toBe(raw)
+})
+
 it('hydrates a stored save under state without overwriting store actions', async () => {
   const state = initialSave()
   state.player.name = 'Mai'

@@ -3,11 +3,13 @@ import { persist } from 'zustand/middleware'
 import { initialSave } from './initial'
 import { assertDurableInvariants, assertSaveTransition } from './invariants'
 import { encodeStoredSave, SAVE_VERSION, saveStorage } from './persist'
-import type { SaveState } from './types'
+import type { SaveState, ZoneId } from './types'
+import { enterZone as applyZoneEntry, isUnlocked, type GroundPoint } from './world'
 
 interface Store {
   state: SaveState
   setSave: (updater: (state: SaveState) => SaveState) => void
+  enterZone: (zone: ZoneId, fromPos: GroundPoint, spawn?: GroundPoint) => void
   reset: () => void
 }
 
@@ -22,6 +24,11 @@ export const useGame = create<Store>()(
         if (import.meta.env.DEV) assertSaveTransition(state, next)
         else assertDurableInvariants(next)
         if (raw !== JSON.stringify({ state, version: SAVE_VERSION })) set({ state: next })
+      },
+      enterZone: (zone, fromPos, spawn) => {
+        const { state, setSave } = get()
+        if (!isUnlocked(state, zone)) return
+        setSave((draft) => applyZoneEntry(draft, zone, fromPos, spawn))
       },
       reset: () => {
         set({ state: initialSave() })

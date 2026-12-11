@@ -4,7 +4,6 @@ import { useSession } from '../../game/session'
 import { useGame } from '../../game/store'
 import { isPanelZone } from '../../game/data/zones'
 import {
-  enterZone,
   isUnlocked,
   nearestTrigger,
   type GroundPoint,
@@ -44,12 +43,34 @@ const ZONE_TRIGGERS: readonly TriggerPoint[] = [
  * ever touching React state or writing a locked zone's durable save.
  */
 export function ZoneTrigger() {
-  useEffect(() => () => useSession.getState().setNearbyZone(null), [])
+  useEffect(() => {
+    consumeInteract()
+    // A panel can open and close while the frame loop is frozen. Discard
+    // edges at the transition itself rather than waiting for another frame.
+    const unsubscribeSession = useSession.subscribe((next, previous) => {
+      if (next.panel !== previous.panel || next.mode !== previous.mode || next.frameloop !== previous.frameloop) {
+        consumeInteract()
+      }
+    })
+    const unsubscribeGame = useGame.subscribe((next, previous) => {
+      if (next.state.world.sceneId !== previous.state.world.sceneId) consumeInteract()
+    })
+    window.addEventListener('blur', consumeInteract)
+    return () => {
+      window.removeEventListener('blur', consumeInteract)
+      unsubscribeSession()
+      unsubscribeGame()
+      consumeInteract()
+      useSession.getState().setNearbyZone(null)
+    }
+  }, [])
 
   useFrame(() => {
+    const interact = consumeInteract()
     const session = useSession.getState()
     const save = useGame.getState().state
-    const active = session.mode === 'quest' && session.panel === null && save.world.sceneId === 'village'
+    const active = session.mode === 'quest' && session.panel === null &&
+      session.frameloop === 'always' && save.world.sceneId === 'village'
     if (!active) {
       // `setNearbyZone` is change-only, so this never writes on steady frames.
       session.setNearbyZone(null)
@@ -59,7 +80,7 @@ export function ZoneTrigger() {
     const pose = getPlayerPose()
     const nearby = nearestTrigger(pose, pose.yaw, ZONE_TRIGGERS)
     session.setNearbyZone(nearby)
-    if (nearby === null || !consumeInteract()) return
+    if (nearby === null || !interact) return
 
     // Locked zones are read-only: record the attempt and never write the save.
     if (!isUnlocked(save, nearby)) {
@@ -73,7 +94,7 @@ export function ZoneTrigger() {
     }
 
     if (nearby === 'factory') {
-      useGame.getState().setSave((state) => enterZone(state, 'factory', pose, FACTORY_SPAWN))
+      useGame.getState().enterZone(nearby, pose, FACTORY_SPAWN)
       session.setNearbyZone(null)
     }
     // Walk zones (garden/plaza) need no E press; walking through is the entry.
