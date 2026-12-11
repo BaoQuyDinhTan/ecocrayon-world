@@ -44,6 +44,20 @@ it('rejects a wrong or missing version even when the other version matches', () 
   expect(sanitizeStoredSave(wrap({ ...initialSave(), version: 2 }, 2), 2)).toBeNull()
 })
 
+it('rejects a durable save without the plaza', () => {
+  const state = initialSave()
+  state.world.unlockedZones = []
+  expect(sanitizeStoredSave(wrap(state), 1)).toBeNull()
+})
+
+it('requires the carrot grant in a durable save even after receive consumes it', () => {
+  const state = initialSave()
+  state.progress.factoryStepsDone = ['receive']
+  expect(sanitizeStoredSave(wrap(state), 1)).toBeNull()
+  state.rewards.awarded.push('item.carrot')
+  expect(sanitizeStoredSave(wrap(state), 1)).toEqual(state)
+})
+
 const invalidPatches = [
   { player: undefined },
   { player: { name: 3, preset: 0 } },

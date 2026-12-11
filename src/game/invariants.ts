@@ -70,11 +70,36 @@ export function assertInvariants(state: SaveState): void {
   }
 }
 
+export function assertDurableInvariants(state: SaveState): void {
+  assertInvariants(state)
+  if (!state.world.unlockedZones.includes('plaza')) {
+    throw new InvariantError('INV9: the plaza must always be unlocked')
+  }
+  if (state.progress.factoryStepsDone.length > 0 && !state.rewards.awarded.includes('item.carrot')) {
+    throw new InvariantError('INV4: a completed receive requires an earned carrot')
+  }
+}
+
 // Only compare consecutive durable updates; hydration and reset replace the snapshot.
 export function assertSaveTransition(before: SaveState, after: SaveState): void {
-  assertInvariants(after)
+  assertDurableInvariants(after)
   const previous = before.inventory
   const next = after.inventory
+  if (!previous.planted && next.planted && previous.seeds !== 1) {
+    throw new InvariantError('INV2: planting requires a seed to consume')
+  }
+  const wateringsAdded = next.waterings - previous.waterings
+  if (wateringsAdded > 0) {
+    const expectedGrants = Array.from(
+      { length: wateringsAdded }, (_, index) => `gp.water.${previous.waterings + index + 1}`,
+    )
+    const greenPointsAdded = after.rewards.greenPoints - before.rewards.greenPoints
+    if (greenPointsAdded !== wateringsAdded || expectedGrants.some(
+      (id) => before.rewards.awarded.includes(id) || !after.rewards.awarded.includes(id),
+    )) {
+      throw new InvariantError('INV7: each watering must apply its matching green point grant')
+    }
+  }
   const previousSteps = before.progress.factoryStepsDone.length
   const nextSteps = after.progress.factoryStepsDone.length
   const receiving = previousSteps === 0 && nextSteps > 0

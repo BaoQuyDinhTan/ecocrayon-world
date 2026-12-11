@@ -1,8 +1,8 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { initialSave } from './initial'
-import { assertSaveTransition } from './invariants'
-import { SAVE_VERSION, saveStorage } from './persist'
+import { assertDurableInvariants, assertSaveTransition } from './invariants'
+import { assertSaveShape, SAVE_VERSION, saveStorage } from './persist'
 import type { SaveState } from './types'
 
 interface Store {
@@ -13,13 +13,16 @@ interface Store {
 
 export const useGame = create<Store>()(
   persist(
-    (set, _get, api) => ({
+    (set, get, api) => ({
       state: initialSave(),
-      setSave: (updater) => set(({ state }) => {
-        const next = updater(state)
+      setSave: (updater) => {
+        const { state } = get()
+        const next = updater(structuredClone(state))
+        assertSaveShape(next)
         if (import.meta.env.DEV) assertSaveTransition(state, next)
-        return { state: next }
-      }),
+        else assertDurableInvariants(next)
+        if (JSON.stringify(next) !== JSON.stringify(state)) set({ state: next })
+      },
       reset: () => {
         set({ state: initialSave() })
         // Persist writes on set(), so clearing must be the last storage operation.

@@ -36,3 +36,11 @@
 - Context7 returned `ECONNREFUSED` on the original Zustand lookup and approved retry. Used the official [Zustand `persist` reference](https://zustand.docs.pmnd.rs/reference/middlewares/persist) and verified direct dependency `zustand@5.1.0` via `npm ls zustand`, `node_modules/zustand/package.json`, `middleware/persist.d.ts`, and `esm/middleware.mjs`. The installed implementation passes `undefined` to `merge` when storage returns no usable data and writes after store setters.
 - Baseline: 4/4 game tests. Both initial red commands failed on the missing Task 2 modules. A second red run caught lost fallback data when browser storage became unreadable and a watering-count regression; both passed after their fixes. Final focused and full unit runs: 78/78 each. Standalone typecheck/lint and `npm run verify` passed on Node 22.23.5; game coverage reached 100% statements/functions/lines and 99.07% branches.
 - No Task 2 blockers. Next: controller reviews this checkpoint; if accepted, begin Task 3 (asset registry and audit) with its failing tests.
+
+## 2026-12-11 — Stage 1 Task 2 review fixes
+
+- Validated the exact save shape before publishing normal store updates in both environments; painting metadata carrying an image is rejected without changing live state or storage. Updaters work on an isolated draft and unchanged saves skip notifications and disk writes.
+- Durable snapshots require an open plaza and a recorded carrot grant after receive. Dev transition checks additionally require a held seed for planting and the matching new grant and point for each watering. Pure snapshot checks remain usable for practice and synthetic fixtures.
+- Pending writes and removals now retry on storage access. Memory-only changes still cannot survive closing/reloading the tab before a retry succeeds.
+- Regression red: the three affected suites produced 9 failures and 72 passes; green: 81/81 before the final production-mode and sparse-array cases. The sparse-array case separately failed before the validator rejected holes. Final game and full unit suites passed 89/89 each; standalone typecheck, lint, and `npm run verify` passed with 100% game coverage in all four metrics. Context7 also returned `ECONNREFUSED` for Vitest; verified `vi.stubEnv` in the official reference and installed Vitest types.
+- Next: controller reviews the Task 2 fix checkpoint.

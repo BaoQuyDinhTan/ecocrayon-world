@@ -2,12 +2,14 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { initialSave } from '../../../src/game/initial'
 import { useGame } from '../../../src/game/store'
+import type { PaintingMeta } from '../../../src/game/types'
 
 const key = 'ecocrayon-save'
 
 beforeEach(() => useGame.getState().reset())
 afterEach(() => {
   vi.restoreAllMocks()
+  vi.unstubAllEnvs()
   useGame.getState().reset()
 })
 
@@ -59,6 +61,69 @@ it('does not publish or persist an invariant-breaking update', () => {
   expect(localStorage.getItem(key)).toBe(raw)
 })
 
+it.each([true, false])('rejects image data before publishing or writing it (DEV=%s)', (dev) => {
+  vi.stubEnv('DEV', dev)
+  rename('An')
+  const withImage = { id: 'art', title: '', createdAt: 1, image: 'data:image/webp;base64,AA==' }
+  const metadata: PaintingMeta = withImage
+  const before = useGame.getState().state
+  const raw = localStorage.getItem(key)
+  expect(() => useGame.getState().setSave((state) => ({
+    ...state, paintings: [metadata],
+  }))).toThrow(/save shape/i)
+  expect(useGame.getState().state).toBe(before)
+  expect(useGame.getState().state.paintings).toEqual([])
+  expect(localStorage.getItem(key)).toBe(raw)
+})
+
+it('rejects a sparse metadata array that would serialize a hole as null', () => {
+  const before = useGame.getState().state
+  expect(() => useGame.getState().setSave((state) => ({
+    ...state, paintings: new Array<PaintingMeta>(1),
+  }))).toThrow(/save shape/i)
+  expect(useGame.getState().state).toBe(before)
+  expect(localStorage.getItem(key)).toBeNull()
+})
+
+it('isolates rejected or throwing updater mutations from live and persisted state', () => {
+  useGame.getState().setSave((state) => ({ ...state, quest: { chapter: 'school' } }))
+  const before = useGame.getState().state
+  const raw = localStorage.getItem(key)
+  expect(() => useGame.getState().setSave((state) => {
+    state.quest.chapter = 'intro'
+    return state
+  })).toThrow(/INV6/)
+  expect(() => useGame.getState().setSave((state) => {
+    state.player.name = 'changed'
+    throw new Error('updater failure')
+  })).toThrow('updater failure')
+  expect(useGame.getState().state).toBe(before)
+  expect(before.quest.chapter).toBe('school')
+  expect(before.player.name).toBe('')
+  expect(localStorage.getItem(key)).toBe(raw)
+})
+
+it('publishes a changed draft once and skips notifications and writes for a no-op', () => {
+  const before = useGame.getState().state
+  const listener = vi.fn()
+  const unsubscribe = useGame.subscribe(listener)
+  try {
+    useGame.getState().setSave((state) => state)
+    expect(useGame.getState().state).toBe(before)
+    expect(localStorage.getItem(key)).toBeNull()
+    expect(listener).not.toHaveBeenCalled()
+    useGame.getState().setSave((state) => {
+      state.player.name = 'An'
+      return state
+    })
+    expect(before.player.name).toBe('')
+    expect(useGame.getState().state.player.name).toBe('An')
+    expect(listener).toHaveBeenCalledTimes(1)
+  } finally {
+    unsubscribe()
+  }
+})
+
 it('clears the main save on reset and leaves unrelated keys intact', async () => {
   rename('An')
   localStorage.setItem('unrelated', 'keep')
@@ -86,6 +151,24 @@ it('hydrates from memory after a quota failure even when an older browser save s
   expect(useGame.getState().state.player.name).toBe('newer')
   useGame.getState().reset()
   expect(localStorage.getItem(key)).toBeNull()
+  await useGame.persist.rehydrate()
+  expect(useGame.getState().state).toEqual(initialSave())
+})
+
+it('flushes the pending write on access after storage recovers', async () => {
+  rename('older')
+  const original = localStorage.getItem(key)
+  const write = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw new DOMException('Full', 'QuotaExceededError')
+  })
+  rename('newer')
+  await useGame.persist.rehydrate()
+  expect(localStorage.getItem(key)).toBe(original)
+  write.mockRestore()
+  await useGame.persist.rehydrate()
+  expect(useGame.getState().state.player.name).toBe('newer')
+  expect(JSON.parse(localStorage.getItem(key) ?? '{}').state.player.name).toBe('newer')
+  localStorage.removeItem(key)
   await useGame.persist.rehydrate()
   expect(useGame.getState().state).toEqual(initialSave())
 })
@@ -124,4 +207,28 @@ it('does not rehydrate a stale browser save after storage refuses to remove it',
   expect(localStorage.getItem(key)).toBe(raw)
   await useGame.persist.rehydrate()
   expect(useGame.getState().state).toEqual(initialSave())
+})
+
+it('flushes the pending deletion on access after storage recovers', async () => {
+  rename('stale')
+  const write = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw new DOMException('Blocked', 'SecurityError')
+  })
+  const remove = vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {
+    throw new DOMException('Blocked', 'SecurityError')
+  })
+  useGame.getState().reset()
+  await useGame.persist.rehydrate()
+  expect(useGame.getState().state).toEqual(initialSave())
+  expect(localStorage.getItem(key)).not.toBeNull()
+  write.mockRestore()
+  remove.mockRestore()
+  await useGame.persist.rehydrate()
+  expect(localStorage.getItem(key)).toBeNull()
+  expect(useGame.getState().state).toEqual(initialSave())
+  const replacement = initialSave()
+  replacement.player.name = 'replacement'
+  localStorage.setItem(key, JSON.stringify({ state: replacement, version: 1 }))
+  await useGame.persist.rehydrate()
+  expect(useGame.getState().state).toEqual(replacement)
 })

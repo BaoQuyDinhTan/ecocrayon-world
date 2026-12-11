@@ -54,6 +54,40 @@ function harvested(): SaveState {
   return state
 }
 
+it('requires a held seed to plant, and a new matching grant and point on each watering', () => {
+  const seed = initialSave()
+  seed.inventory.seeds = 1
+  seed.rewards.awarded.push('item.seeds')
+  const planted = structuredClone(seed)
+  planted.inventory.seeds = 0
+  planted.inventory.planted = true
+  expect(() => assertSaveTransition(seed, planted)).not.toThrow()
+  const seedless = structuredClone(seed)
+  seedless.inventory.seeds = 0
+  expect(() => assertSaveTransition(seedless, planted)).toThrow(/INV2/)
+
+  const watered = structuredClone(planted)
+  watered.inventory.waterings = 1
+  expect(() => assertSaveTransition(planted, watered)).toThrow(/INV7/)
+  watered.rewards.awarded.push('gp.water.2')
+  watered.rewards.greenPoints = 1
+  expect(() => assertSaveTransition(planted, watered)).toThrow(/INV7/)
+  watered.rewards.awarded[1] = 'gp.water.1'
+  expect(() => assertSaveTransition(planted, watered)).not.toThrow()
+  const missingPoint = structuredClone(watered)
+  missingPoint.rewards.greenPoints = 0
+  expect(() => assertSaveTransition(planted, missingPoint)).toThrow(/INV7/)
+  const previouslyGranted = structuredClone(planted)
+  previouslyGranted.rewards.awarded.push('gp.water.1')
+  expect(() => assertSaveTransition(previouslyGranted, watered)).toThrow(/INV7/)
+})
+
+it('keeps the plaza open for durable updates even when both snapshots lack it', () => {
+  const state = initialSave()
+  state.world.unlockedZones = []
+  expect(() => assertSaveTransition(state, structuredClone(state))).toThrow(/INV9/)
+})
+
 it('INV3 accepts a ready bed and harvest, and rejects early or incomplete harvests', () => {
   const ready = gardenReady()
   const after = harvested()

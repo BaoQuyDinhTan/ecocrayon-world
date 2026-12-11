@@ -1,5 +1,5 @@
 import type { PersistStorage } from 'zustand/middleware'
-import { assertInvariants, CHAPTER_ORDER, FACTORY_STEP_ORDER } from './invariants'
+import { assertDurableInvariants, CHAPTER_ORDER, FACTORY_STEP_ORDER } from './invariants'
 import type { BadgeId, LessonId, SaveState, ZoneId } from './types'
 
 export const SAVE_VERSION = 1
@@ -16,7 +16,14 @@ const isFiniteNumber = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value)
 const isCount: Check = (value) => isFiniteNumber(value) && Number.isInteger(value) && value >= 0
 const oneOf = (values: readonly unknown[]): Check => (value) => values.includes(value)
-const arrayOf = (check: Check): Check => (value) => Array.isArray(value) && value.every(check)
+const arrayOf = (check: Check): Check => (value) => {
+  if (!Array.isArray(value)) return false
+  // Iteration visits holes, which JSON would serialize as null.
+  for (const entry of value) {
+    if (!check(entry)) return false
+  }
+  return true
+}
 
 function record(fields: Record<string, Check>): Check {
   const entries = Object.entries(fields)
@@ -66,6 +73,10 @@ const saveShape = record({
 })
 const envelopeShape = record({ state: saveShape, version: oneOf([SAVE_VERSION]) })
 
+export function assertSaveShape(state: SaveState): void {
+  if (!saveShape(state)) throw new Error('Invalid save shape')
+}
+
 export function sanitizeStoredSave(raw: string | null, version: number): SaveState | null {
   if (raw === null || version !== SAVE_VERSION) return null
   try {
@@ -73,7 +84,7 @@ export function sanitizeStoredSave(raw: string | null, version: number): SaveSta
     if (!envelopeShape(envelope)) return null
     // Every field was checked by the schema above; gameplay invariants are separate.
     const { state } = envelope as { state: SaveState }
-    assertInvariants(state)
+    assertDurableInvariants(state)
     return state
   } catch {
     return null
@@ -84,11 +95,23 @@ export function sanitizeStoredSave(raw: string | null, version: number): SaveSta
 // take precedence over readable but stale browser data.
 const memory = new Map<string, { raw: string | null; pending: boolean }>()
 
+function writeBrowser(name: string, raw: string | null): void {
+  try {
+    if (raw === null) localStorage.removeItem(name)
+    else localStorage.setItem(name, raw)
+    memory.set(name, { raw, pending: false })
+  } catch {
+    memory.set(name, { raw, pending: true })
+  }
+}
+
 export const saveStorage: PersistStorage<SaveState, void> = {
   getItem(name) {
     const cached = memory.get(name)
     let raw = cached?.raw ?? null
-    if (!cached?.pending) {
+    if (cached?.pending) {
+      writeBrowser(name, cached.raw)
+    } else {
       try {
         raw = localStorage.getItem(name)
         memory.set(name, { raw, pending: false })
@@ -100,20 +123,9 @@ export const saveStorage: PersistStorage<SaveState, void> = {
     return state === null ? null : { state, version: SAVE_VERSION }
   },
   setItem(name, value) {
-    const raw = JSON.stringify(value)
-    try {
-      localStorage.setItem(name, raw)
-      memory.set(name, { raw, pending: false })
-    } catch {
-      memory.set(name, { raw, pending: true })
-    }
+    writeBrowser(name, JSON.stringify(value))
   },
   removeItem(name) {
-    try {
-      localStorage.removeItem(name)
-      memory.delete(name)
-    } catch {
-      memory.set(name, { raw: null, pending: true })
-    }
+    writeBrowser(name, null)
   },
 }
