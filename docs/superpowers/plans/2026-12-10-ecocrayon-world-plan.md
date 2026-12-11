@@ -522,7 +522,7 @@ git commit -m "feat: dt-clamped player controller with keyboard input"
 - Consumes: `stepPlayer`, `readInput`, `shouldHandleGameKey`, `getAsset`.
 - Produces: `WORLD_BOUNDS` (60 × 60, `x/z ∈ [−30, 30]`), `VILLAGE_COLLIDERS: Collider[]`, `ZONE_ANCHORS: Record<ZoneId, {x:number;z:number}>`; `Player` component that stores `PlayerState` in a ref; `getPlayerPose(): { x: number; z: number; yaw: number }` from `pose.ts`, updated once per frame without React state.
 
-- [ ] **Step 1: Write the layout test**
+- [x] **Step 1: Write the layout test**
 
 ```ts
 it('keeps the plaza free of colliders', () => {
@@ -536,15 +536,15 @@ it('places every zone anchor inside the bounds', () => {
 })
 ```
 
-- [ ] **Step 2: Run to fail; Step 3: implement**
+- [x] **Step 2: Run to fail; Step 3: implement**
 
 Buildings from rounded primitives with a distinct silhouette per zone (school bell tower, garden gate, factory chimney, studio easel, gallery frame). The player is code-generated from the three presets (body, head, cap, simple limb bob) and registered as `generated.player`; no character GLB is required. `Player.tsx` runs `useFrame((_, dt) => { stateRef.current = stepPlayer(...) })`, writes the group transform, and updates `pose.ts` — no React state. Its key listeners call `shouldHandleGameKey(event.target, session.panel !== null)` and ignore `event.repeat` for interact.
 
-- [ ] **Step 4: Visual acceptance**
+- [x] **Step 4: Visual acceptance**
 
 Run: `npm run dev`. Walk from the plaza to each building with WASD; the avatar turns, animates, and never passes through a wall; 60 fps in the dev overlay.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/engine src/app tests/unit/engine/layout.test.ts
