@@ -26,6 +26,16 @@ export interface Rectangle {
   hd: number
 }
 
+/** World-space box dimensions shared by meshes and camera obstruction. */
+export interface LayoutBox {
+  position: [number, number, number]
+  size: [number, number, number]
+}
+
+export function boxFromFootprint({ x, z, hw, hd }: Rectangle, y: number, height: number): LayoutBox {
+  return { position: [x, y, z], size: [hw * 2, height, hd * 2] }
+}
+
 export type HeroZoneId = Exclude<ZoneId, 'plaza'>
 
 /**
@@ -82,6 +92,28 @@ export const GARDEN_GATE_BAR: Extract<Collider, { kind: 'box' }> = {
   hw: 0.15,
   hd: 0.94,
 }
+
+// Use the rendered vertical spans for the camera. Player collision stays in XZ
+// and only uses the fence, post and gate-bar footprints above.
+export const GARDEN_RAIL_BOXES = GARDEN_FENCE.map((rail) => boxFromFootprint(rail, 0.62, 0.55))
+export const GARDEN_POST_BOXES = GARDEN_GATE_PILLARS.map((post) => boxFromFootprint(post, 1.2, 2.4))
+export const GARDEN_POST_CAP_BOXES = GARDEN_GATE_PILLARS.map(
+  ({ x, z }) => boxFromFootprint({ x, z, hw: 0.41, hd: 0.41 }, 2.48, 0.16),
+)
+
+const { x: gateX, z: gateZ, hw: gateHW, hd: gateHD } = GARDEN_GATE_BAR
+export const GARDEN_ARCH_BOX: LayoutBox = { position: [gateX, 2.72, gateZ], size: [0.5, 0.4, 3.2] }
+export const GARDEN_GATE_BOX = boxFromFootprint(GARDEN_GATE_BAR, 0.8, 1.5)
+export const GARDEN_GATE_TRIM_BOXES = [0.45, 1.1].map((y) => boxFromFootprint(
+  { x: gateX, z: gateZ, hw: gateHW + 0.02, hd: gateHD + 0.02 }, y, 0.12,
+))
+
+const signX = gateX - 0.18
+const signY = 1.95
+const markX = signX - 0.08
+export const GARDEN_GATE_SIGN_BOX: LayoutBox = { position: [signX, signY, gateZ], size: [0.12, 0.8, 1.3] }
+export const GARDEN_GATE_SIGN_STEM: LayoutBox = { position: [markX, signY + 0.12, gateZ], size: [0.04, 0.32, 0.1] }
+export const GARDEN_GATE_SIGN_DOT: LayoutBox = { position: [markX, signY - 0.16, gateZ], size: [0.1, 0.1, 0.1] }
 
 export interface TreeSpot {
   x: number

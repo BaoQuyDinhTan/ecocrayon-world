@@ -5,11 +5,18 @@ import { isUnlocked } from '../../game/world'
 import { palette } from '../../theme'
 import { getAsset } from '../assets/registry'
 import {
-  GARDEN_FENCE,
-  GARDEN_GATE_BAR,
-  GARDEN_GATE_PILLARS,
+  GARDEN_ARCH_BOX,
+  GARDEN_GATE_BOX,
+  GARDEN_GATE_SIGN_BOX,
+  GARDEN_GATE_SIGN_DOT,
+  GARDEN_GATE_SIGN_STEM,
+  GARDEN_GATE_TRIM_BOXES,
+  GARDEN_POST_BOXES,
+  GARDEN_POST_CAP_BOXES,
+  GARDEN_RAIL_BOXES,
   HERO_FOOTPRINTS,
   type HeroZoneId,
+  type LayoutBox,
   type Rectangle,
 } from '../worldLayout'
 
@@ -111,46 +118,42 @@ function School() {
   )
 }
 
+// Garden layout boxes are world-space; the building group is at the plot centre.
+function gardenPosition({ position: [x, y, z] }: LayoutBox): [number, number, number] {
+  const rect = HERO_FOOTPRINTS.garden
+  return [x - rect.x, y, z - rect.z]
+}
+
+function GardenBox({ box, radius, color }: { box: LayoutBox; radius: number; color: string }) {
+  return (
+    <RoundedBox args={box.size} radius={radius} smoothness={2} position={gardenPosition(box)}>
+      <meshLambertMaterial color={color} />
+    </RoundedBox>
+  )
+}
+
 /** Garden at the east of the ring: fenced plot whose open gate faces the plaza. */
 function Garden() {
-  const rect = HERO_FOOTPRINTS.garden
   const gardenUnlocked = useGame((store) => isUnlocked(store.state, 'garden'))
-  // Layout rects are absolute; positions inside this group are relative to the
-  // plot centre (rect.x, rect.z), keeping visuals and colliders in lockstep.
   // Raised beds sit east of the gate path; visual only until Stage 3 gameplay.
   const beds: Array<[number, number]> = [
     [1.8, -1.8],
     [1.8, 1.8],
     [3, 0],
   ]
-  const gatePost = GARDEN_GATE_PILLARS[0]!
   return (
     <group>
-      {GARDEN_FENCE.map((segment, index) => (
-        <RoundedBox
-          key={index}
-          args={[segment.hw * 2, 0.55, segment.hd * 2]}
-          radius={0.05}
-          smoothness={2}
-          position={[segment.x - rect.x, 0.62, segment.z - rect.z]}
-        >
-          <meshLambertMaterial color={palette.cream} />
-        </RoundedBox>
+      {GARDEN_RAIL_BOXES.map((box, index) => (
+        <GardenBox key={index} box={box} radius={0.05} color={palette.cream} />
       ))}
-      {GARDEN_GATE_PILLARS.map((pillar, index) => (
-        <group key={index}>
-          <RoundedBox args={[0.7, 2.4, 0.7]} radius={0.08} smoothness={2} position={[pillar.x - rect.x, 1.2, pillar.z - rect.z]}>
-            <meshLambertMaterial color={palette.cream} />
-          </RoundedBox>
-          <RoundedBox args={[0.82, 0.16, 0.82]} radius={0.04} smoothness={2} position={[pillar.x - rect.x, 2.48, pillar.z - rect.z]}>
-            <meshLambertMaterial color={palette.leaf} />
-          </RoundedBox>
-        </group>
+      {GARDEN_POST_BOXES.map((box, index) => (
+        <GardenBox key={index} box={box} radius={0.08} color={palette.cream} />
+      ))}
+      {GARDEN_POST_CAP_BOXES.map((box, index) => (
+        <GardenBox key={index} box={box} radius={0.04} color={palette.leaf} />
       ))}
       {/* arch bridging the two posts over the open gate */}
-      <RoundedBox args={[0.5, 0.4, 3.2]} radius={0.08} smoothness={2} position={[gatePost.x - rect.x, 2.72, 0]}>
-        <meshLambertMaterial color={palette.leaf} />
-      </RoundedBox>
+      <GardenBox box={GARDEN_ARCH_BOX} radius={0.08} color={palette.leaf} />
       {beds.map(([x, z], index) => (
         <RoundedBox key={index} args={[2, 0.5, 1.1]} radius={0.08} smoothness={2} position={[x, 0.25, z]}>
           <meshLambertMaterial color={palette.ink} />
@@ -165,7 +168,7 @@ function Garden() {
         <cylinderGeometry args={[0.05, 0.05, 0.55, 8]} />
         <meshLambertMaterial color={palette.sky} />
       </mesh>
-      {!gardenUnlocked && <ClosedGate rect={rect} />}
+      {!gardenUnlocked && <ClosedGate />}
     </group>
   )
 }
@@ -175,44 +178,23 @@ function Garden() {
  * signboard. The readable locked text is player-facing copy and lives in the
  * HUD prompt, never in the engine layer.
  */
-function ClosedGate({ rect }: { rect: Rectangle }) {
-  const x = GARDEN_GATE_BAR.x - rect.x
-  const z = GARDEN_GATE_BAR.z - rect.z
+function ClosedGate() {
   return (
     <group>
-      <RoundedBox
-        args={[GARDEN_GATE_BAR.hw * 2, 1.5, GARDEN_GATE_BAR.hd * 2]}
-        radius={0.05}
-        smoothness={2}
-        position={[x, 0.8, z]}
-      >
-        <meshLambertMaterial color={palette.carrot} />
-      </RoundedBox>
-      {[0.45, 1.1].map((y) => (
-        <RoundedBox
-          key={y}
-          args={[GARDEN_GATE_BAR.hw * 2 + 0.04, 0.12, GARDEN_GATE_BAR.hd * 2 + 0.04]}
-          radius={0.03}
-          smoothness={2}
-          position={[x, y, z]}
-        >
-          <meshLambertMaterial color={palette.ink} />
-        </RoundedBox>
+      <GardenBox box={GARDEN_GATE_BOX} radius={0.05} color={palette.carrot} />
+      {GARDEN_GATE_TRIM_BOXES.map((box, index) => (
+        <GardenBox key={index} box={box} radius={0.03} color={palette.ink} />
       ))}
       {/* signboard hanging on the plaza side of the bar */}
-      <group position={[x - 0.18, 1.95, z]}>
-        <RoundedBox args={[0.12, 0.8, 1.3]} radius={0.04} smoothness={2}>
-          <meshLambertMaterial color={palette.cream} />
-        </RoundedBox>
-        <mesh position={[-0.08, 0.12, 0]}>
-          <boxGeometry args={[0.04, 0.32, 0.1]} />
-          <meshLambertMaterial color={palette.ink} />
-        </mesh>
-        <mesh position={[-0.08, -0.16, 0]}>
-          <sphereGeometry args={[0.05, 8, 8]} />
-          <meshLambertMaterial color={palette.ink} />
-        </mesh>
-      </group>
+      <GardenBox box={GARDEN_GATE_SIGN_BOX} radius={0.04} color={palette.cream} />
+      <mesh position={gardenPosition(GARDEN_GATE_SIGN_STEM)}>
+        <boxGeometry args={GARDEN_GATE_SIGN_STEM.size} />
+        <meshLambertMaterial color={palette.ink} />
+      </mesh>
+      <mesh position={gardenPosition(GARDEN_GATE_SIGN_DOT)}>
+        <sphereGeometry args={[GARDEN_GATE_SIGN_DOT.size[0] / 2, 8, 8]} />
+        <meshLambertMaterial color={palette.ink} />
+      </mesh>
     </group>
   )
 }

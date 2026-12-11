@@ -2,18 +2,15 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { Raycaster, Vector3 } from 'three'
 import type { Group, Intersection } from 'three'
-import type { Rectangle } from '../worldLayout'
-import {
-  GARDEN_FENCE,
-  GARDEN_GATE_PILLARS,
-  HERO_FOOTPRINTS,
-} from '../worldLayout'
 import { useSession } from '../../game/session'
+import { useGame } from '../../game/store'
+import { isUnlocked } from '../../game/world'
 import { shouldHandleGameKey } from '../player/input'
 import { getPlayerPose } from '../player/pose'
 import { clampCameraHeight } from './clampCamera'
 import { stepCameraDistance } from './distanceStep'
 import { cameraState } from './cameraState'
+import { cameraBlockerBoxes } from './cameraBlockers'
 
 const PIVOT_HEIGHT = 1.4
 const DEFAULT_DISTANCE = 3.5
@@ -51,22 +48,6 @@ export const INITIAL_CAMERA_POSITION: [number, number, number] = [
 ]
 export const INITIAL_CAMERA_TARGET: [number, number, number] = [0, PIVOT_HEIGHT, 0]
 
-interface CameraBlocker {
-  rect: Rectangle
-  height: number
-}
-
-// Only solid geometry the arm may not pass through. Foliage, the player, the
-// ground and the soft world fence are deliberately absent.
-const CAMERA_BLOCKERS: CameraBlocker[] = [
-  { rect: HERO_FOOTPRINTS.school, height: 6.9 },
-  { rect: HERO_FOOTPRINTS.factory, height: 6.9 },
-  { rect: HERO_FOOTPRINTS.studio, height: 5.2 },
-  { rect: HERO_FOOTPRINTS.gallery, height: 3.4 },
-  ...GARDEN_FENCE.map((rect) => ({ rect, height: 0.7 })),
-  ...GARDEN_GATE_PILLARS.map((rect) => ({ rect, height: 2.9 })),
-]
-
 function clampDistance(distance: number): number {
   return Math.min(MAX_DISTANCE, Math.max(MIN_DISTANCE, distance))
 }
@@ -91,6 +72,7 @@ function clampDt(dt: number): number {
 export function CameraRig({ reducedMotion }: { reducedMotion: boolean }) {
   const camera = useThree((state) => state.camera)
   const gl = useThree((state) => state.gl)
+  const gardenUnlocked = useGame((store) => isUnlocked(store.state, 'garden'))
 
   const blockersRef = useRef<Group>(null)
   const raycaster = useMemo(() => new Raycaster(), [])
@@ -116,7 +98,7 @@ export function CameraRig({ reducedMotion }: { reducedMotion: boolean }) {
     // Static invisible boxes: their world matrices are needed before the first
     // raycast, which runs before the renderer's next matrix pass.
     blockersRef.current?.updateMatrixWorld(true)
-  }, [])
+  }, [gardenUnlocked])
 
   useEffect(() => {
     const canvas = gl.domElement
@@ -326,9 +308,9 @@ export function CameraRig({ reducedMotion }: { reducedMotion: boolean }) {
 
   return (
     <group ref={blockersRef}>
-      {CAMERA_BLOCKERS.map(({ rect, height }, index) => (
-        <mesh key={index} position={[rect.x, height / 2, rect.z]} visible={false}>
-          <boxGeometry args={[rect.hw * 2, height, rect.hd * 2]} />
+      {cameraBlockerBoxes(gardenUnlocked).map(({ position, size }, index) => (
+        <mesh key={index} position={position} visible={false}>
+          <boxGeometry args={size} />
         </mesh>
       ))}
     </group>
