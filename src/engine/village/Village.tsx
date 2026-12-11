@@ -3,6 +3,7 @@ import type { Point2 } from '../collision/colliders'
 import { WORLD_HALF, ZONE_ANCHORS, type HeroZoneId } from '../worldLayout'
 import { HeroBuilding } from './HeroBuilding'
 import { Trees } from './props/Tree'
+import { ZoneTrigger } from './ZoneTrigger'
 
 const HERO_ZONES: HeroZoneId[] = ['school', 'garden', 'factory', 'studio', 'gallery']
 const PLAZA_RADIUS = 6
@@ -74,6 +75,7 @@ export function Village() {
       ))}
       <Trees />
       <BoundaryFence />
+      <ZoneTrigger />
     </group>
   )
 }

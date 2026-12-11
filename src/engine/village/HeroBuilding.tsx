@@ -1,9 +1,12 @@
 import { RoundedBox } from '@react-three/drei'
 import type { ComponentType } from 'react'
+import { useGame } from '../../game/store'
+import { isUnlocked } from '../../game/world'
 import { palette } from '../../theme'
 import { getAsset } from '../assets/registry'
 import {
   GARDEN_FENCE,
+  GARDEN_GATE_BAR,
   GARDEN_GATE_PILLARS,
   HERO_FOOTPRINTS,
   type HeroZoneId,
@@ -111,6 +114,7 @@ function School() {
 /** Garden at the east of the ring: fenced plot whose open gate faces the plaza. */
 function Garden() {
   const rect = HERO_FOOTPRINTS.garden
+  const gardenUnlocked = useGame((store) => isUnlocked(store.state, 'garden'))
   // Layout rects are absolute; positions inside this group are relative to the
   // plot centre (rect.x, rect.z), keeping visuals and colliders in lockstep.
   // Raised beds sit east of the gate path; visual only until Stage 3 gameplay.
@@ -161,6 +165,54 @@ function Garden() {
         <cylinderGeometry args={[0.05, 0.05, 0.55, 8]} />
         <meshLambertMaterial color={palette.sky} />
       </mesh>
+      {!gardenUnlocked && <ClosedGate rect={rect} />}
+    </group>
+  )
+}
+
+/**
+ * The locked gate: a closed bar matching `GARDEN_GATE_BAR` plus a blank
+ * signboard. The readable locked text is player-facing copy and lives in the
+ * HUD prompt, never in the engine layer.
+ */
+function ClosedGate({ rect }: { rect: Rectangle }) {
+  const x = GARDEN_GATE_BAR.x - rect.x
+  const z = GARDEN_GATE_BAR.z - rect.z
+  return (
+    <group>
+      <RoundedBox
+        args={[GARDEN_GATE_BAR.hw * 2, 1.5, GARDEN_GATE_BAR.hd * 2]}
+        radius={0.05}
+        smoothness={2}
+        position={[x, 0.8, z]}
+      >
+        <meshLambertMaterial color={palette.carrot} />
+      </RoundedBox>
+      {[0.45, 1.1].map((y) => (
+        <RoundedBox
+          key={y}
+          args={[GARDEN_GATE_BAR.hw * 2 + 0.04, 0.12, GARDEN_GATE_BAR.hd * 2 + 0.04]}
+          radius={0.03}
+          smoothness={2}
+          position={[x, y, z]}
+        >
+          <meshLambertMaterial color={palette.ink} />
+        </RoundedBox>
+      ))}
+      {/* signboard hanging on the plaza side of the bar */}
+      <group position={[x - 0.18, 1.95, z]}>
+        <RoundedBox args={[0.12, 0.8, 1.3]} radius={0.04} smoothness={2}>
+          <meshLambertMaterial color={palette.cream} />
+        </RoundedBox>
+        <mesh position={[-0.08, 0.12, 0]}>
+          <boxGeometry args={[0.04, 0.32, 0.1]} />
+          <meshLambertMaterial color={palette.ink} />
+        </mesh>
+        <mesh position={[-0.08, -0.16, 0]}>
+          <sphereGeometry args={[0.05, 8, 8]} />
+          <meshLambertMaterial color={palette.ink} />
+        </mesh>
+      </group>
     </group>
   )
 }

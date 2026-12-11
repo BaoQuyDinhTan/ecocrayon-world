@@ -1,13 +1,14 @@
 import { useFrame } from '@react-three/fiber'
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import type { Group } from 'three'
 import { useGame } from '../../game/store'
 import { useSession } from '../../game/session'
+import { isUnlocked } from '../../game/world'
 import { palette } from '../../theme'
 import type { PlayerState } from '../../game/types'
 import { cameraState } from '../camera/cameraState'
 import { getAsset } from '../assets/registry'
-import { VILLAGE_COLLIDERS, WORLD_BOUNDS } from '../worldLayout'
+import { GARDEN_GATE_BAR, VILLAGE_COLLIDERS, WORLD_BOUNDS } from '../worldLayout'
 import { readInput, shouldHandleGameKey } from './input'
 import { requestInteract, setPlayerPose } from './pose'
 import { stepPlayer } from './stepPlayer'
@@ -46,6 +47,13 @@ export function Player() {
 
   const preset = useGame((store) => store.state.player.preset)
   const reducedMotion = useGame((store) => store.state.settings.reducedMotion)
+  const gardenUnlocked = useGame((store) => isUnlocked(store.state, 'garden'))
+  // The closed garden gate is a physical barrier only while the garden is
+  // locked; unlocking adds no write and removes the collider on the next render.
+  const colliders = useMemo(
+    () => (gardenUnlocked ? VILLAGE_COLLIDERS : [...VILLAGE_COLLIDERS, GARDEN_GATE_BAR]),
+    [gardenUnlocked],
+  )
 
   useEffect(() => {
     const keys = keysRef.current
@@ -86,7 +94,7 @@ export function Player() {
       stateRef.current,
       readInput(keysRef.current),
       dt,
-      VILLAGE_COLLIDERS,
+      colliders,
       WORLD_BOUNDS,
     )
     stateRef.current = next

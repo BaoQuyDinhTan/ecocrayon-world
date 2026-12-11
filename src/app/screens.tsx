@@ -4,6 +4,7 @@ import { COPY } from '../game/data/copy.vi'
 import { useSession } from '../game/session'
 import { useGame } from '../game/store'
 import { GuideBubble } from '../ui/hud/GuideBubble'
+import { InteractPrompt } from '../ui/hud/InteractPrompt'
 import { MiniMap } from '../ui/hud/MiniMap'
 import { ObjectiveBar } from '../ui/hud/ObjectiveBar'
 import { StatsBar } from '../ui/hud/StatsBar'
@@ -28,6 +29,7 @@ function WorldScreen() {
       <StatsBar />
       <MiniMap />
       <GuideBubble />
+      <InteractPrompt />
       <ObjectiveBar />
     </main>
   )

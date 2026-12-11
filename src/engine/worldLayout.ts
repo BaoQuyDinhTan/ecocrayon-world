@@ -69,6 +69,20 @@ export const GARDEN_GATE_PILLARS: Rectangle[] = [
   { x: 12, z: -1.65, hw: 0.35, hd: 0.35 },
 ]
 
+/**
+ * Closed bar across the garden gate while the garden is locked. It is not part
+ * of `VILLAGE_COLLIDERS`: `Player` appends it only while the garden is locked,
+ * so unlocking the garden opens the gate without a layout change. The bar sits
+ * 0.06 inside the gate posts, leaving no gap a 0.4-radius player can pass.
+ */
+export const GARDEN_GATE_BAR: Extract<Collider, { kind: 'box' }> = {
+  kind: 'box',
+  x: 12,
+  z: -3,
+  hw: 0.15,
+  hd: 0.94,
+}
+
 export interface TreeSpot {
   x: number
   z: number

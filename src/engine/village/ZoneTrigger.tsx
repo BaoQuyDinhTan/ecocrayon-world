@@ -1,0 +1,83 @@
+import { useFrame } from '@react-three/fiber'
+import { useEffect } from 'react'
+import { useSession } from '../../game/session'
+import { useGame } from '../../game/store'
+import { isPanelZone } from '../../game/data/zones'
+import {
+  enterZone,
+  isUnlocked,
+  nearestTrigger,
+  type GroundPoint,
+  type TriggerPoint,
+} from '../../game/world'
+import { consumeInteract, getPlayerPose } from '../player/pose'
+
+/** Factory interior spawn from spec §6: at the door, facing the stations. */
+const FACTORY_SPAWN: GroundPoint = { x: 0, y: 0, z: 4.4 }
+
+/**
+ * Task 10 trigger points sit on the actual door/gate faces rather than at the
+ * standing anchors, so the pill is reachable at the door itself. Player
+ * collision keeps the body 0.4 m off each face, which stays well inside 2.2 m;
+ * turning away from the face puts the trigger behind the 90° cone.
+ *
+ * Derived from `HERO_FOOTPRINTS` (see `worldLayout.ts`):
+ * - school: south face z = −17 + 2.5 = −14.5, centred on x = 0
+ * - factory: north face z = 15 − 3 = 12, door centred on x = 14
+ * - studio: north face z = 15 − 3 = 12, door centred on x = −14
+ * - gallery: east face x = −16.5 + 3.5 = −13, door centre z = −3 + 1.9 = −1.1
+ * - garden: gate gap at x = 12, centred on z = −3
+ *
+ * Coordinates live here (engine) so `game/` never imports the layout.
+ */
+const ZONE_TRIGGERS: readonly TriggerPoint[] = [
+  { zone: 'school', x: 0, z: -14.5 },
+  { zone: 'garden', x: 12, z: -3 },
+  { zone: 'factory', x: 14, z: 12 },
+  { zone: 'studio', x: -14, z: 12 },
+  { zone: 'gallery', x: -13, z: -1.1 },
+]
+
+/**
+ * Per-frame proximity sensor. It publishes the nearest zone through the
+ * change-only session action, consumes clean `E` edges, and dispatches without
+ * ever touching React state or writing a locked zone's durable save.
+ */
+export function ZoneTrigger() {
+  useEffect(() => () => useSession.getState().setNearbyZone(null), [])
+
+  useFrame(() => {
+    const session = useSession.getState()
+    const save = useGame.getState().state
+    const active = session.mode === 'quest' && session.panel === null && save.world.sceneId === 'village'
+    if (!active) {
+      // `setNearbyZone` is change-only, so this never writes on steady frames.
+      session.setNearbyZone(null)
+      return
+    }
+
+    const pose = getPlayerPose()
+    const nearby = nearestTrigger(pose, pose.yaw, ZONE_TRIGGERS)
+    session.setNearbyZone(nearby)
+    if (nearby === null || !consumeInteract()) return
+
+    // Locked zones are read-only: record the attempt and never write the save.
+    if (!isUnlocked(save, nearby)) {
+      session.noteLockedAttempt(nearby)
+      return
+    }
+
+    if (isPanelZone(nearby)) {
+      session.openPanel(nearby)
+      return
+    }
+
+    if (nearby === 'factory') {
+      useGame.getState().setSave((state) => enterZone(state, 'factory', pose, FACTORY_SPAWN))
+      session.setNearbyZone(null)
+    }
+    // Walk zones (garden/plaza) need no E press; walking through is the entry.
+  })
+
+  return null
+}
