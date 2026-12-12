@@ -204,6 +204,10 @@ it('releases delayed promise success after unmount without notifying the replace
 it('survives StrictMode remount and drops only the old canvas late lock', async () => {
   settings('free-look')
   const old = canvas
+  // Promise-backed attempts have independent failure channels across canvases.
+  let resolveOld!: () => void
+  request.mockReturnValueOnce(new Promise<void>(resolve => { resolveOld = resolve }))
+  request.mockResolvedValueOnce(undefined)
   input.current!.request()
   canvas = document.createElement('canvas')
   canvas.requestPointerLock = old.requestPointerLock
@@ -214,6 +218,8 @@ it('survives StrictMode remount and drops only the old canvas late lock', async 
   expect(exit).not.toHaveBeenCalled()
   change(null)
   change(old)
+  resolveOld()
+  await Promise.resolve()
   expect(exit).toHaveBeenCalledOnce()
   expect(status).toBe('idle')
   change(null)
@@ -222,6 +228,38 @@ it('survives StrictMode remount and drops only the old canvas late lock', async 
   await act(async () => root.render(null))
   expect(input.current).toBeNull()
   expect(exit).toHaveBeenCalledTimes(2)
+})
+
+it.each(['error', 'success'])('requires a fresh gesture after the previous canvas legacy %s', async outcome => {
+  settings('free-look')
+  const old = canvas
+  input.current!.request()
+  expect(status).toBe('pending')
+  canvas = document.createElement('canvas')
+  canvas.requestPointerLock = old.requestPointerLock
+  await act(async () => root.render(<StrictMode>{world()}</StrictMode>))
+  input.current!.request()
+  expect(request).toHaveBeenCalledOnce()
+  expect(status).toBe('failed')
+  if (outcome === 'error') {
+    document.dispatchEvent(new Event('pointerlockerror'))
+    expect(exit).not.toHaveBeenCalled()
+  } else {
+    change(old)
+    expect(exit).toHaveBeenCalledOnce()
+    change(null)
+  }
+  expect(request).toHaveBeenCalledOnce()
+  expect(status).toBe('failed')
+  expect(input.current!.release()).toBe(false)
+  input.current!.request()
+  expect(request).toHaveBeenCalledTimes(2)
+  expect(status).toBe('pending')
+  change(canvas)
+  expect(status).toBe('locked')
+  expect(input.current!.release()).toBe(true)
+  expect(exit).toHaveBeenCalledTimes(outcome === 'error' ? 1 : 2)
+  change(null)
 })
 
 it('keeps drag after unavailable, thrown or rejected capture and handles legacy errors', async () => {

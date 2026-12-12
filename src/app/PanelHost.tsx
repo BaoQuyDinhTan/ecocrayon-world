@@ -33,7 +33,14 @@ export function PanelHost() {
       getReturnFocus={getWorldFocus}
     >
       <p>{school ? COPY['school.unavailable'] : COPY['panel.unavailableMessage']}</p>
-      <Button onClick={closePanel}>{COPY['panel.returnToVillage']}</Button>
+      <Button
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' && event.repeat) event.preventDefault()
+        }}
+        onClick={closePanel}
+      >
+        {COPY['panel.returnToVillage']}
+      </Button>
     </PanelShell>
   )
 }

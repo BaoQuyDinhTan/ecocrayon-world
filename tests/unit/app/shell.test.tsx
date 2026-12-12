@@ -276,6 +276,12 @@ it.each(['button', 'Escape'])('returns from the actual school trigger via %s and
   tickTrigger()
   const back = returnDialog('Lớp học', 'Lớp học đang được chuẩn bị.')
 
+  expect(press(back, 'Enter', { repeat: true })).toBe(true)
+  expect(useSession.getState().panel).toBe('school')
+  expect(document.activeElement).toBe(back)
+  // jsdom does not synthesize the native click from an unprevented keydown.
+  expect(press(back, 'Enter')).toBe(false)
+  expect(press(back, ' ')).toBe(false)
   requestInteract()
   if (closeWith === 'button') act(() => back.click())
   else expect(press(back, 'Escape')).toBe(true)
@@ -301,6 +307,9 @@ it.each(['achievements', 'certificate', 'credits'] as const)('can dismiss the fa
   const saved = localStorage.getItem('ecocrayon-save')
   act(() => useSession.getState().openPanel(panel))
   const back = returnDialog('Chưa sẵn sàng', 'Nội dung đang được chuẩn bị.')
+  expect(press(back, 'Enter', { repeat: true })).toBe(true)
+  expect(useSession.getState().panel).toBe(panel)
+  expect(press(back, 'Enter')).toBe(false)
   expect(press(back, 'Escape')).toBe(true)
   expect(container.querySelector('[role="dialog"]')).toBeNull()
   expect(document.activeElement).toBe(world)

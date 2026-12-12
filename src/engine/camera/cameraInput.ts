@@ -24,6 +24,8 @@ function frozen() {
 // Lock events carry no request id. Don't reuse a canvas until its previous
 // native request has settled, even if the owning rig was unmounted.
 const awaiting = new WeakMap<HTMLCanvasElement, () => void>()
+// Legacy errors identify only the document, even across canvas replacements.
+const legacyOwner = new WeakMap<Document, HTMLCanvasElement>()
 
 export function bindCameraInput(
   canvas: HTMLCanvasElement,
@@ -90,7 +92,7 @@ export function bindCameraInput(
     if (disposed || frozen() || settings().mode !== 'free-look') return
     if (status === 'pending' || status === 'locked') return
     if (!canvas.requestPointerLock || !doc.exitPointerLock) return publish('unsupported')
-    if (doc.pointerLockElement || awaiting.has(canvas)) return publish('failed')
+    if (doc.pointerLockElement || awaiting.has(canvas) || legacyOwner.has(doc)) return publish('failed')
     exiting = false
     cancelDrag()
     publish('pending')
@@ -101,6 +103,7 @@ export function bindCameraInput(
     function finish() {
       settled = true
       awaiting.delete(canvas)
+      if (legacyOwner.get(doc) === canvas) legacyOwner.delete(doc)
       doc.removeEventListener('pointerlockchange', acquired)
       doc.removeEventListener('pointerlockerror', failed)
     }
@@ -128,7 +131,10 @@ export function bindCameraInput(
       // A document error can belong to an earlier attempt. Only legacy
       // requests lack their own rejection channel.
       if (result) result.then(acquired, failed)
-      else if (!settled) doc.addEventListener('pointerlockerror', failed)
+      else if (!settled) {
+        legacyOwner.set(doc, canvas)
+        doc.addEventListener('pointerlockerror', failed)
+      }
     } catch {
       failed()
     }
