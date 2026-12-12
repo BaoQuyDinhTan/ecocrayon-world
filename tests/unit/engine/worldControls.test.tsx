@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
-import { act, type ReactNode } from 'react'
+import { act, StrictMode, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { PerspectiveCamera, Vector3 } from 'three'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { World } from '../../../src/engine/World'
-import { getPlayerPose } from '../../../src/engine/player/pose'
+import { World, type CameraInput, type CameraStatus } from '../../../src/engine/World'
+import { consumeInteract, getPlayerPose } from '../../../src/engine/player/pose'
 import { useGame } from '../../../src/game/store'
 import { useSession } from '../../../src/game/session'
 
@@ -12,6 +12,29 @@ const frames: ((state: unknown, dt: number) => void)[] = []
 let root: Root
 let canvas: HTMLCanvasElement
 let camera: PerspectiveCamera
+const input = { current: null as CameraInput | null }
+let status: CameraStatus
+let locked: Element | null
+const exit = vi.fn()
+const request = vi.fn<() => Promise<void> | void>()
+
+function world() {
+  return <World frameloop="always" cameraInputRef={input} onCameraStatus={next => { status = next }} />
+}
+
+function change(element: Element | null) {
+  locked = element
+  document.dispatchEvent(new Event('pointerlockchange'))
+}
+
+function move() {
+  document.dispatchEvent(Object.assign(new MouseEvent('mousemove'), { movementX: 100, movementY: 20 }))
+}
+
+function settings(mode: 'drag' | 'free-look', sensitivity = 1) {
+  const state = useGame.getState().state
+  useGame.setState({ state: { ...state, settings: { ...state.settings, camera: { mode, sensitivity } } } })
+}
 
 // Drive the real control components and camera without a WebGL renderer.
 vi.mock('@react-three/fiber', () => ({
@@ -42,11 +65,17 @@ beforeEach(async () => {
   canvas.setPointerCapture = () => {}
   canvas.hasPointerCapture = () => false
   root = createRoot(document.createElement('div'))
-  await act(async () => root.render(<World frameloop="always" />))
+  locked = null
+  Object.defineProperty(document, 'pointerLockElement', { configurable: true, get: () => locked })
+  document.exitPointerLock = exit.mockReset()
+  canvas.requestPointerLock = request.mockReset() as HTMLCanvasElement['requestPointerLock']
+  await act(async () => root.render(world()))
 })
 
 afterEach(async () => {
   await act(async () => root.unmount())
+  Reflect.deleteProperty(document, 'pointerLockElement')
+  Reflect.deleteProperty(document, 'exitPointerLock')
   vi.unstubAllGlobals()
 })
 
@@ -60,6 +89,170 @@ function pointer(type: string, x: number, y: number) {
   const event = new MouseEvent(type, { clientX: x, clientY: y, button: 0 })
   canvas.dispatchEvent(Object.assign(event, { pointerId: 1, pointerType: 'mouse' }))
 }
+
+function yaw() {
+  tick()
+  const direction = camera.getWorldDirection(new Vector3())
+  return Math.atan2(direction.x, direction.z)
+}
+
+it('scales drag and locked movement on one orbit, only after explicit ownership', async () => {
+  settings('drag', 2)
+  pointer('pointerdown', 0, 0)
+  pointer('pointermove', 100, 20)
+  expect(yaw()).toBeCloseTo(-0.7)
+  input.current!.request()
+  settings('free-look', 0.5)
+  pointer('pointermove', 200, 40)
+  move()
+  expect(request).not.toHaveBeenCalled()
+  request.mockResolvedValueOnce(undefined)
+  input.current!.request()
+  expect(request).toHaveBeenCalledTimes(1)
+  await Promise.resolve()
+  expect(status).toBe('pending')
+  move()
+  expect(yaw()).toBeCloseTo(-0.7)
+  change(canvas)
+  expect(status).toBe('locked')
+  move()
+  expect(yaw()).toBeCloseTo(-0.875)
+  expect(camera.getWorldDirection(new Vector3()).y).toBeCloseTo(-Math.sin(0.37))
+  settings('drag')
+  expect(exit).toHaveBeenCalledOnce()
+  move()
+  change(null)
+  expect(yaw()).toBeCloseTo(-0.875)
+})
+
+it.each(['blur', 'panel', 'freeze', 'mode', 'reset', 'native', 'escape'])(
+  'discards held keys, queued interaction and deltas on %s without recapture', reason => {
+    settings('free-look')
+    input.current!.request()
+    change(canvas)
+    for (const code of ['KeyW', 'KeyE']) window.dispatchEvent(new KeyboardEvent('keydown', { code }))
+    const session = useSession.getState()
+    switch (reason) {
+      case 'blur': window.dispatchEvent(new Event('blur')); break
+      case 'panel': session.openPanel('bag'); break
+      case 'freeze': session.setFrameloop('never'); break
+      case 'mode': settings('drag'); break
+      case 'reset': session.resetWorld(); break
+      case 'native': change(null); break
+      case 'escape': expect(input.current!.release()).toBe(true); break
+    }
+    move()
+    expect(exit).toHaveBeenCalledTimes(reason === 'native' ? 0 : 1)
+    change(null)
+    if (reason === 'panel' || reason === 'freeze') {
+      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE' }))
+      pointer('pointerdown', 0, 0)
+      pointer('pointermove', 100, 0)
+      input.current!.request()
+      session.closePanel()
+    }
+    expect(input.current!.release()).toBe(false)
+    expect(consumeInteract()).toBe(false)
+    expect(yaw()).toBeCloseTo(0)
+    expect(getPlayerPose().z).toBe(0)
+    expect(request).toHaveBeenCalledOnce()
+    expect(status).toBe('idle')
+  },
+)
+
+it('cancels pending legacy capture, releases late success and allows explicit retry', () => {
+  settings('free-look')
+  input.current!.request()
+  expect(input.current!.release()).toBe(true)
+  change(canvas)
+  move()
+  expect(yaw()).toBeCloseTo(0)
+  expect(exit).toHaveBeenCalledOnce()
+  change(null)
+  input.current!.request()
+  change(canvas)
+  expect(status).toBe('locked')
+})
+
+it('retries when cancellation sees native ownership before the queued change event', () => {
+  settings('free-look')
+  input.current!.request()
+  locked = canvas
+  useSession.getState().openPanel('pause')
+  expect(exit).toHaveBeenCalledOnce()
+  change(null)
+  useSession.getState().closePanel()
+  input.current!.request()
+  expect(request).toHaveBeenCalledTimes(2)
+  change(canvas)
+  expect(status).toBe('locked')
+})
+
+it('releases delayed promise success after unmount without notifying the replacement', async () => {
+  settings('free-look')
+  let resolve!: () => void
+  request.mockReturnValueOnce(new Promise<void>(done => { resolve = done }))
+  input.current!.request()
+  await act(async () => root.render(null))
+  locked = canvas
+  resolve()
+  await Promise.resolve()
+  expect(exit).toHaveBeenCalledOnce()
+  expect(status).toBe('idle')
+})
+
+it('survives StrictMode remount and drops only the old canvas late lock', async () => {
+  settings('free-look')
+  const old = canvas
+  input.current!.request()
+  canvas = document.createElement('canvas')
+  canvas.requestPointerLock = old.requestPointerLock
+  await act(async () => root.render(<StrictMode>{world()}</StrictMode>))
+  input.current!.request()
+  change(canvas)
+  expect(status).toBe('locked')
+  expect(exit).not.toHaveBeenCalled()
+  change(null)
+  change(old)
+  expect(exit).toHaveBeenCalledOnce()
+  expect(status).toBe('idle')
+  change(null)
+  input.current!.request()
+  change(canvas)
+  await act(async () => root.render(null))
+  expect(input.current).toBeNull()
+  expect(exit).toHaveBeenCalledTimes(2)
+})
+
+it('keeps drag after unavailable, thrown or rejected capture and ignores duplicate failures', async () => {
+  settings('free-look')
+  Reflect.deleteProperty(canvas, 'requestPointerLock')
+  input.current!.request()
+  expect(status).toBe('unsupported')
+  canvas.requestPointerLock = request as HTMLCanvasElement['requestPointerLock']
+  request.mockImplementationOnce(() => { throw new Error('denied') })
+  input.current!.request()
+  expect(status).toBe('failed')
+  request.mockRejectedValueOnce(new Error('denied'))
+  input.current!.request()
+  await Promise.resolve()
+  expect(status).toBe('failed')
+  pointer('pointerdown', 0, 0)
+  pointer('pointermove', 100, 0)
+  expect(yaw()).toBeCloseTo(-0.35)
+  let reject!: () => void
+  request.mockReturnValueOnce(new Promise<void>((_, fail) => { reject = fail }))
+  input.current!.request()
+  document.dispatchEvent(new Event('pointerlockerror'))
+  expect(status).toBe('failed')
+  input.current!.request()
+  reject()
+  await Promise.resolve()
+  expect(status).toBe('pending')
+  change(canvas)
+  document.dispatchEvent(new Event('pointerlockerror'))
+  expect(status).toBe('locked')
+})
 
 it('keeps the chosen camera orientation while movement remains held after release', () => {
   window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' }))

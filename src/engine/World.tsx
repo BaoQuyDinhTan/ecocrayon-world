@@ -12,6 +12,8 @@ import {
   INITIAL_CAMERA_TARGET,
 } from './camera/CameraRig'
 import { INITIAL_ORBIT } from './camera/orbit'
+import type { CameraInputProps } from './camera/cameraInput'
+export type { CameraInput, CameraStatus } from './camera/cameraInput'
 import { Lights } from './Lights'
 import { Player } from './player/Player'
 import { Village } from './village/Village'
@@ -22,10 +24,11 @@ import { Village } from './village/Village'
  * is already framed, with no lerp from the Stage 1 overhead placeholder.
  * `frameloop` freezes rendering while a panel is open (panel-over-frozen-3D).
  */
-export function World({ frameloop }: { frameloop: Session['frameloop'] }) {
+export function World({ frameloop, ...controls }: { frameloop: Session['frameloop'] } & CameraInputProps) {
   const savedReducedMotion = useGame((store) => store.state.settings.reducedMotion)
   const reducedMotion = useReducedMotion(savedReducedMotion)
   const orbitRef = useRef({ ...INITIAL_ORBIT })
+  const keysRef = useRef(new Set<string>())
 
   return (
     <Canvas
@@ -41,8 +44,8 @@ export function World({ frameloop }: { frameloop: Session['frameloop'] }) {
       <color attach="background" args={[palette.sky]} />
       <Lights />
       <Village />
-      <Player reducedMotion={reducedMotion} orbitRef={orbitRef} />
-      <CameraRig reducedMotion={reducedMotion} orbitRef={orbitRef} />
+      <Player reducedMotion={reducedMotion} orbitRef={orbitRef} keysRef={keysRef} />
+      <CameraRig reducedMotion={reducedMotion} orbitRef={orbitRef} keysRef={keysRef} {...controls} />
     </Canvas>
   )
 }

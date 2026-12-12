@@ -32,7 +32,7 @@ export function projectMovement(input: InputFrame, viewYaw: number): InputFrame 
 
 /**
  * Whether a keyboard event may reach gameplay: never while a panel is
- * open, and never when the focus sits in a text field. A missing target
+ * open, and never when focus sits in an interactive control. A missing target
  * is treated like the page body, so keyboard play fails open.
  */
 export function shouldHandleGameKey(target: EventTarget | null, panelOpen: boolean): boolean {
@@ -41,5 +41,5 @@ export function shouldHandleGameKey(target: EventTarget | null, panelOpen: boole
   const element = target as HTMLElement
   if (element.isContentEditable) return false
   const tag = element.tagName
-  return tag !== 'INPUT' && tag !== 'TEXTAREA'
+  return !['INPUT', 'TEXTAREA', 'BUTTON', 'SELECT', 'A'].includes(tag)
 }

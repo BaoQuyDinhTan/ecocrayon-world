@@ -38,9 +38,10 @@ const SPAWN: PlayerState = {
  * it once per frame. The pure `stepPlayer` owns physics and target heading;
  * this component eases the displayed heading without touching React state.
  */
-export function Player({ reducedMotion, orbitRef }: {
+export function Player({ reducedMotion, orbitRef, keysRef }: {
   reducedMotion: boolean
   orbitRef: RefObject<Orbit>
+  keysRef: RefObject<Set<string>>
 }) {
   const groupRef = useRef<Group>(null)
   const armLeftRef = useRef<Group>(null)
@@ -49,7 +50,6 @@ export function Player({ reducedMotion, orbitRef }: {
   const legRightRef = useRef<Group>(null)
   const stateRef = useRef<PlayerState>(SPAWN)
   const displayedYawRef = useRef(SPAWN.yaw)
-  const keysRef = useRef<Set<string>>(new Set())
   const swingRef = useRef({ phase: 0, amplitude: 0 })
 
   const preset = useGame((store) => store.state.player.preset)
@@ -82,24 +82,14 @@ export function Player({ reducedMotion, orbitRef }: {
     const onKeyUp = (event: KeyboardEvent) => {
       keys.delete(event.code)
     }
-    const onBlur = () => {
-      keys.clear()
-    }
-    const unsubscribe = useSession.subscribe((next, previous) => {
-      if (next.panel !== previous.panel || next.frameloop !== previous.frameloop) keys.clear()
-    })
-
     window.addEventListener('keydown', onKeyDown)
     window.addEventListener('keyup', onKeyUp)
-    window.addEventListener('blur', onBlur)
     return () => {
-      unsubscribe()
       window.removeEventListener('keydown', onKeyDown)
       window.removeEventListener('keyup', onKeyUp)
-      window.removeEventListener('blur', onBlur)
       keys.clear()
     }
-  }, [])
+  }, [keysRef])
 
   useFrame((_, dt) => {
     const next = stepPlayer(

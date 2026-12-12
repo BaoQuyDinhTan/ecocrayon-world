@@ -12,6 +12,11 @@ it('ignores game keys while typing or a panel is open', () => {
   expect(shouldHandleGameKey({ tagName: 'BODY' } as unknown as EventTarget, true)).toBe(false)
   expect(shouldHandleGameKey({ tagName: 'BODY' } as unknown as EventTarget, false)).toBe(true)
 })
+it('blocks gameplay keys while a UI control owns focus', () => {
+  for (const tagName of ['BUTTON', 'SELECT', 'A']) {
+    expect(shouldHandleGameKey({ tagName } as unknown as EventTarget, false)).toBe(false)
+  }
+})
 it('maps every WASD and arrow direction', () => {
   expect(readInput(new Set(['KeyS']))).toEqual({ moveX: 0, moveZ: -1, run: false })
   expect(readInput(new Set(['KeyA']))).toEqual({ moveX: -1, moveZ: 0, run: false })

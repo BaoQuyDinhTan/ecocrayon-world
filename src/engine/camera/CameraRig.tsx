@@ -12,7 +12,8 @@ import { clampCameraHeight } from './clampCamera'
 import { stepCameraDistance } from './distanceStep'
 import { cameraState } from './cameraState'
 import { cameraBlockerBoxes } from './cameraBlockers'
-import { dragOrbit, INITIAL_ORBIT, type Orbit } from './orbit'
+import { INITIAL_ORBIT, type Orbit } from './orbit'
+import { bindCameraInput, type CameraInputProps } from './cameraInput'
 
 const PIVOT_HEIGHT = 1.4
 const DEFAULT_DISTANCE = 3.5
@@ -54,10 +55,11 @@ function clampDt(dt: number): number {
  * is the actual raycast hit, so the camera can never enter geometry. Manual
  * drag sets the orbit, and the wheel and `-`/`=` zoom.
  */
-export function CameraRig({ reducedMotion, orbitRef }: {
+export function CameraRig({ reducedMotion, orbitRef, keysRef, cameraInputRef, onCameraStatus }: {
   reducedMotion: boolean
   orbitRef: RefObject<Orbit>
-}) {
+  keysRef: RefObject<Set<string>>
+} & CameraInputProps) {
   const camera = useThree((state) => state.camera)
   const gl = useThree((state) => state.gl)
   const gardenUnlocked = useGame((store) => isUnlocked(store.state, 'garden'))
@@ -71,9 +73,7 @@ export function CameraRig({ reducedMotion, orbitRef }: {
 
   const desiredRef = useRef(DEFAULT_DISTANCE)
   const distanceRef = useRef(DEFAULT_DISTANCE)
-  const draggingRef = useRef(false)
-  const pointerIdRef = useRef<number | null>(null)
-  const lastPointerRef = useRef({ x: 0, y: 0 })
+  const notify = useRef(onCameraStatus)
   const vignetteRef = useRef<HTMLDivElement | null>(null)
   const vignetteOpacityRef = useRef(0)
 
@@ -83,70 +83,19 @@ export function CameraRig({ reducedMotion, orbitRef }: {
     blockersRef.current?.updateMatrixWorld(true)
   }, [gardenUnlocked])
 
-  useEffect(() => {
-    const canvas = gl.domElement
-    const isFrozen = () => {
-      const session = useSession.getState()
-      return session.panel !== null || session.frameloop === 'never'
-    }
-
-    const onWheel = (event: WheelEvent) => {
-      // Ctrl/Cmd/Alt+wheel belongs to the browser (page or pinch zoom).
-      if (event.ctrlKey || event.metaKey || event.altKey) return
-      if (isFrozen()) return
-      event.preventDefault()
-      desiredRef.current = clampDistance(desiredRef.current + Math.sign(event.deltaY) * WHEEL_STEP)
-    }
-
-    const onPointerDown = (event: PointerEvent) => {
-      if (isFrozen()) return
-      if (event.pointerType === 'mouse' && event.button !== 0) return
-      draggingRef.current = true
-      pointerIdRef.current = event.pointerId
-      lastPointerRef.current.x = event.clientX
-      lastPointerRef.current.y = event.clientY
-      canvas.setPointerCapture(event.pointerId)
-    }
-
-    const onPointerMove = (event: PointerEvent) => {
-      if (!draggingRef.current || event.pointerId !== pointerIdRef.current) return
-      const dx = event.clientX - lastPointerRef.current.x
-      const dy = event.clientY - lastPointerRef.current.y
-      lastPointerRef.current.x = event.clientX
-      lastPointerRef.current.y = event.clientY
-      dragOrbit(orbitRef.current, dx, dy)
-    }
-
-    const endDrag = (event: PointerEvent) => {
-      if (event.pointerId !== pointerIdRef.current) return
-      cancelDrag()
-    }
-    function cancelDrag() {
-      const pointerId = pointerIdRef.current
-      draggingRef.current = false
-      pointerIdRef.current = null
-      if (pointerId !== null && canvas.hasPointerCapture(pointerId)) canvas.releasePointerCapture(pointerId)
-    }
-    const unsubscribe = useSession.subscribe(() => {
-      if (isFrozen()) cancelDrag()
-    })
-
-    canvas.addEventListener('wheel', onWheel, { passive: false })
-    canvas.addEventListener('pointerdown', onPointerDown)
-    canvas.addEventListener('pointermove', onPointerMove)
-    canvas.addEventListener('pointerup', endDrag)
-    canvas.addEventListener('pointercancel', endDrag)
-
+  useLayoutEffect(() => { notify.current = onCameraStatus }, [onCameraStatus])
+  const canvas = gl.domElement
+  useLayoutEffect(() => {
+    const input = bindCameraInput(canvas, orbitRef.current, keysRef.current,
+      status => notify.current?.(status),
+      step => { desiredRef.current = clampDistance(desiredRef.current + step * WHEEL_STEP) },
+    )
+    if (cameraInputRef) cameraInputRef.current = input
     return () => {
-      unsubscribe()
-      canvas.removeEventListener('wheel', onWheel)
-      canvas.removeEventListener('pointerdown', onPointerDown)
-      canvas.removeEventListener('pointermove', onPointerMove)
-      canvas.removeEventListener('pointerup', endDrag)
-      canvas.removeEventListener('pointercancel', endDrag)
-      cancelDrag()
+      if (cameraInputRef?.current === input) cameraInputRef.current = null
+      input.dispose()
     }
-  }, [gl, orbitRef])
+  }, [canvas, orbitRef, keysRef, cameraInputRef])
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
