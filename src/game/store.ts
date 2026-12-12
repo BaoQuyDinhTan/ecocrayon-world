@@ -46,7 +46,7 @@ export const useGame = create<Store>()(
       },
       reset: () => {
         set({ state: initialSave() })
-        // Persist writes on set(), so clearing must be the last storage operation.
+        // Persist writes on set(), so remove the main save first, then companion images.
         api.persist.clearStorage()
         clearStoredPaintings()
       },
