@@ -227,6 +227,8 @@ Full-screen DOM over a frozen 3D backdrop; `frameloop` stops while open.
 
 ### Movement
 
+For the Stage 2 UX checkpoint, the [approved UX amendment](2026-12-12-ecocrayon-stage-2-ux-design.md) supersedes the control and HUD behavior described here where they differ.
+
 | Property | Value |
 |---|---|
 | Collision | circle r 0.4 in XZ |
@@ -435,7 +437,7 @@ metadata. Item changes are visible immediately so every hand-off is legible.
 | Move | WASD / arrows | — |
 | Run | Shift | — |
 | Interact / confirm | E or Enter | click |
-| Camera orbit | auto-align (no keys needed) | drag |
+| Camera orbit | auto-align at the original checkpoint; see the [UX amendment](2026-12-12-ecocrayon-stage-2-ux-design.md) | drag |
 | Camera zoom | `-` / `=` | wheel |
 | Menus, panels | Tab / arrows / Enter / Esc | click |
 | Lesson answers | Tab, arrows, Enter | click |

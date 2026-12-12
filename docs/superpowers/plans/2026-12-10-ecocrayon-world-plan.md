@@ -397,6 +397,8 @@ git tag stage-1
 
 # Stage 2 — World, Movement, Camera
 
+Tasks 6–11 describe the original `stage-2` checkpoint. The subsequent approved UX refinement has its own [implementation plan](2026-12-12-ecocrayon-stage-2-ux.md).
+
 ## Task 6: Collision resolution
 
 **Files:**
