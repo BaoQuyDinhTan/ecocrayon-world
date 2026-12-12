@@ -3,6 +3,7 @@ import { act, createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { PanelHost } from '../../../src/app/PanelHost'
+import { COPY } from '../../../src/game/data/copy.vi'
 import { initialSave } from '../../../src/game/initial'
 import { useSession } from '../../../src/game/session'
 import { useGame } from '../../../src/game/store'
@@ -39,6 +40,28 @@ function button(label: string) {
   const result = Array.from(container.querySelectorAll('button')).find((element) => element.textContent === label)
   if (!result) throw new Error(`Missing button: ${label}`)
   return result
+}
+
+function control(role: 'radio' | 'slider', name: string) {
+  const type = role === 'radio' ? 'radio' : 'range'
+  const result = Array.from(container.querySelectorAll<HTMLInputElement>(`input[type="${type}"]`))
+    .find((element) => element.getAttribute('aria-label') === name)
+  if (!result) throw new Error(`Missing ${role}: ${name}`)
+  return result
+}
+
+function setRange(input: HTMLInputElement, value: string) {
+  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
+  setter?.call(input, value)
+  input.dispatchEvent(new Event('input', { bubbles: true }))
+  input.dispatchEvent(new Event('change', { bubbles: true }))
+}
+
+function renderSettings() {
+  act(() => {
+    root.render(createElement(PanelHost))
+    useSession.getState().openPanel('settings')
+  })
 }
 
 it('uses a bounded volume for settings', () => {
@@ -151,6 +174,90 @@ it('persists mute and reduced motion through the settings controls', () => {
   expect(JSON.parse(localStorage.getItem('ecocrayon-save') ?? '{}')).toMatchObject({
     state: { settings: { muted: true, reducedMotion: true } },
   })
+})
+
+it('exposes both camera mode controls and the sensitivity slider with legacy defaults', () => {
+  renderSettings()
+
+  const drag = control('radio', COPY['settings.cameraDrag'])
+  const freeLook = control('radio', COPY['settings.cameraFreeLook'])
+  const sensitivity = control('slider', COPY['settings.cameraSensitivity'])
+  expect(drag.checked).toBe(true)
+  expect(freeLook.checked).toBe(false)
+  expect(sensitivity).toMatchObject({ min: '0.5', max: '2', step: '0.1', value: '1' })
+  expect(container.textContent).toContain('1.0×')
+  expect(useGame.getState().state.settings).not.toHaveProperty('camera')
+})
+
+it('writes complete camera preferences from both controls and keeps the slider shared', () => {
+  renderSettings()
+
+  act(() => control('radio', COPY['settings.cameraFreeLook']).click())
+  expect(useGame.getState().state.settings.camera).toEqual({ mode: 'free-look', sensitivity: 1 })
+  expect(control('radio', COPY['settings.cameraFreeLook']).checked).toBe(true)
+
+  const sensitivity = control('slider', COPY['settings.cameraSensitivity'])
+  act(() => setRange(sensitivity, '1.4'))
+  expect(useGame.getState().state.settings.camera).toEqual({ mode: 'free-look', sensitivity: 1.4 })
+  expect(container.textContent).toContain('1.4×')
+
+  act(() => control('radio', COPY['settings.cameraDrag']).click())
+  expect(useGame.getState().state.settings.camera).toEqual({ mode: 'drag', sensitivity: 1.4 })
+  expect(control('slider', COPY['settings.cameraSensitivity']).value).toBe('1.4')
+})
+
+it('does not request pointer lock while changing camera preferences', () => {
+  const requestPointerLock = vi.fn()
+  Object.defineProperty(document.documentElement, 'requestPointerLock', {
+    configurable: true,
+    value: requestPointerLock,
+  })
+  try {
+    renderSettings()
+    act(() => control('radio', COPY['settings.cameraFreeLook']).click())
+    act(() => setRange(control('slider', COPY['settings.cameraSensitivity']), '1.7'))
+    expect(requestPointerLock).not.toHaveBeenCalled()
+    expect(document.pointerLockElement ?? null).toBeNull()
+  } finally {
+    delete (document.documentElement as { requestPointerLock?: unknown }).requestPointerLock
+  }
+})
+
+it('restarts with identity and camera preferences and reloads them afterwards', async () => {
+  useGame.getState().setSave((save) => {
+    save.player = { name: 'Bin', preset: 2 }
+    save.settings = {
+      muted: true, volume: 0.4, reducedMotion: true,
+      camera: { mode: 'free-look', sensitivity: 1.6 },
+    }
+    return save
+  })
+  renderSettings()
+
+  act(() => button('Bắt đầu lại').click())
+  act(() => button('Xác nhận').click())
+
+  const expected = {
+    ...initialSave(),
+    player: { name: 'Bin', preset: 2 },
+    settings: {
+      muted: true, volume: 0.4, reducedMotion: true,
+      camera: { mode: 'free-look', sensitivity: 1.6 },
+    },
+  }
+  expect(useGame.getState().state).toEqual(expected)
+  const raw = localStorage.getItem('ecocrayon-save')
+  expect(JSON.parse(raw ?? '{}')).toMatchObject({
+    state: { settings: { camera: { mode: 'free-look', sensitivity: 1.6 } } }, version: 1,
+  })
+
+  await act(async () => {
+    useGame.getState().reset()
+    localStorage.setItem('ecocrayon-save', raw ?? '')
+    await useGame.persist.rehydrate()
+  })
+  expect(useGame.getState().state).toEqual(expected)
+  expect(localStorage.getItem('ecocrayon-save')).toBe(raw)
 })
 
 it('advances the non-modal tutorial by click and Enter without changing the save', () => {

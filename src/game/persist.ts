@@ -1,4 +1,9 @@
 import type { PersistStorage, StorageValue } from 'zustand/middleware'
+import {
+  CAMERA_MODES,
+  CAMERA_SENSITIVITY_MAX,
+  CAMERA_SENSITIVITY_MIN,
+} from './cameraSettings'
 import { assertDurableInvariants, CHAPTER_ORDER, FACTORY_STEP_ORDER } from './invariants'
 import type { BadgeId, LessonId, SaveState, ZoneId } from './types'
 
@@ -26,19 +31,30 @@ const arrayOf = (check: Check): Check => (value) => {
   return true
 }
 
-function record(fields: Record<string, Check>): Check {
+function record(fields: Record<string, Check>, optional: Record<string, Check> = {}): Check {
   const entries = Object.entries(fields)
+  const optionalEntries = Object.entries(optional)
   return (value) => {
     if (value === null || typeof value !== 'object' || Array.isArray(value)) return false
     const data = value as Record<string, unknown>
-    return Object.keys(data).length === entries.length &&
-      entries.every(([key, check]) => Object.hasOwn(data, key) && check(data[key]))
+    if (!entries.every(([key, check]) => Object.hasOwn(data, key) && check(data[key]))) return false
+    return Object.keys(data).every((key) => {
+      if (entries.some(([name]) => name === key)) return true
+      const entry = optionalEntries.find(([name]) => name === key)
+      return entry !== undefined && entry[1](data[key])
+    })
   }
 }
 
 const position = record({ x: isFiniteNumber, y: isFiniteNumber, z: isFiniteNumber })
 const itemCount = oneOf([0, 1])
 const painting = record({ id: isString, title: isString, createdAt: isFiniteNumber })
+const cameraSettings = record({
+  mode: oneOf(CAMERA_MODES),
+  sensitivity: (value) => isFiniteNumber(value)
+    && value >= CAMERA_SENSITIVITY_MIN
+    && value <= CAMERA_SENSITIVITY_MAX,
+})
 
 const saveShape = record({
   version: oneOf([SAVE_VERSION]),
@@ -61,11 +77,14 @@ const saveShape = record({
     stars: isCount, greenPoints: isCount, badges: arrayOf(oneOf(badges)), awarded: arrayOf(isString),
   }),
   paintings: arrayOf(painting),
-  settings: record({
-    muted: isBoolean,
-    volume: (value) => isFiniteNumber(value) && value >= 0 && value <= 1,
-    reducedMotion: isBoolean,
-  }),
+  settings: record(
+    {
+      muted: isBoolean,
+      volume: (value) => isFiniteNumber(value) && value >= 0 && value <= 1,
+      reducedMotion: isBoolean,
+    },
+    { camera: cameraSettings },
+  ),
   flags: record({
     certificateSeen: isBoolean,
     creditsSeen: isBoolean,

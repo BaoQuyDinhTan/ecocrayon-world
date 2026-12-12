@@ -61,6 +61,13 @@ export interface PaintingMeta {
   createdAt: number
 }
 
+export type CameraMode = 'drag' | 'free-look'
+
+export interface CameraSettings {
+  mode: CameraMode
+  sensitivity: number
+}
+
 export interface SaveState {
   version: 1
   player: { name: string; preset: 0 | 1 | 2 }
@@ -80,7 +87,12 @@ export interface SaveState {
   progress: { lessonsDone: LessonId[]; factoryStepsDone: FactoryStepId[] }
   rewards: { stars: number; greenPoints: number; badges: BadgeId[]; awarded: string[] }
   paintings: PaintingMeta[]
-  settings: { muted: boolean; volume: number; reducedMotion: boolean }
+  settings: {
+    muted: boolean
+    volume: number
+    reducedMotion: boolean
+    camera?: CameraSettings
+  }
   flags: { certificateSeen: boolean; creditsSeen: boolean; certificateAt: number | null }
 }
 

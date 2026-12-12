@@ -58,6 +58,61 @@ it('requires the carrot grant in a durable save even after receive consumes it',
   expect(sanitizeStoredSave(wrap(state), 1)).toEqual(state)
 })
 
+it('accepts every complete camera preference and round-trips it unchanged', () => {
+  const preferences = [
+    { mode: 'drag', sensitivity: 1 },
+    { mode: 'drag', sensitivity: 1.3 },
+    { mode: 'free-look', sensitivity: 1.7 },
+    { mode: 'free-look', sensitivity: 2 },
+  ] as const
+  for (const camera of preferences) {
+    const state = initialSave()
+    state.settings = { ...state.settings, camera }
+    expect(sanitizeStoredSave(wrap(state), 1)).toEqual(state)
+  }
+})
+
+it('accepts the boundary camera sensitivities 0.5 and 2', () => {
+  for (const sensitivity of [0.5, 2]) {
+    const state = initialSave()
+    state.settings = { ...state.settings, camera: { mode: 'drag', sensitivity } }
+    expect(sanitizeStoredSave(wrap(state), 1)).toEqual(state)
+  }
+})
+
+it.each([0.49, 2.01, 0, -1])('rejects out-of-range camera sensitivity %s', (sensitivity) => {
+  const state = initialSave()
+  state.settings = { ...state.settings, camera: { mode: 'drag', sensitivity } }
+  expect(sanitizeStoredSave(wrap(state), 1)).toBeNull()
+})
+
+it('rejects camera preference overloads, partial records, and unknown modes', () => {
+  const base = initialSave().settings
+  const invalidCameras = [
+    { mode: 'orbit', sensitivity: 1 },
+    { mode: 'DRAG', sensitivity: 1 },
+    { mode: 'drag' },
+    { sensitivity: 1 },
+    { mode: 'drag', sensitivity: 1, invert: true },
+    { mode: 'drag', sensitivity: 1, extra: true },
+    null,
+    [],
+  ]
+  for (const camera of invalidCameras) {
+    const state = initialSave()
+    state.settings = { ...base, camera } as unknown as typeof base
+    expect(sanitizeStoredSave(wrap(state), 1), JSON.stringify(camera)).toBeNull()
+  }
+})
+
+it('rejects a camera sensitivity that overflows or is not finite', () => {
+  const state = initialSave()
+  state.settings = { ...state.settings, camera: { mode: 'drag', sensitivity: 1 } }
+  const raw = wrap(state)
+  expect(sanitizeStoredSave(raw.replace('"sensitivity":1', '"sensitivity":1e400'), 1)).toBeNull()
+  expect(sanitizeStoredSave(raw.replace('"sensitivity":1', '"sensitivity":null'), 1)).toBeNull()
+})
+
 const invalidPatches = [
   { player: undefined },
   { player: { name: 3, preset: 0 } },

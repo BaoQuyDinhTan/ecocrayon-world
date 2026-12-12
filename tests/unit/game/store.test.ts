@@ -72,6 +72,39 @@ it('hydrates a stored save under state without overwriting store actions', async
   expect(useGame.getState().reset).toBeTypeOf('function')
 })
 
+it('hydrates a legacy v1 save exactly and does not rewrite it to add camera defaults', async () => {
+  const legacy = initialSave()
+  legacy.player.name = 'Cũ'
+  legacy.settings = { muted: true, volume: 0.35, reducedMotion: true }
+  const raw = JSON.stringify({ state: legacy, version: 1 })
+  localStorage.setItem(key, raw)
+
+  await useGame.persist.rehydrate()
+
+  expect(useGame.getState().state).toEqual(legacy)
+  expect(useGame.getState().state.settings).not.toHaveProperty('camera')
+  expect(localStorage.getItem(key)).toBe(raw)
+})
+
+it.each([
+  { mode: 'drag', sensitivity: 1.2 },
+  { mode: 'free-look', sensitivity: 1.8 },
+] as const)('persists and reloads the camera preference %j', async (camera) => {
+  useGame.getState().setSave((save) => ({
+    ...save,
+    settings: { ...save.settings, camera },
+  }))
+  const raw = localStorage.getItem(key)
+  expect(JSON.parse(raw ?? '{}')).toMatchObject({ state: { settings: { camera } }, version: 1 })
+
+  useGame.getState().reset()
+  localStorage.setItem(key, raw ?? '')
+  await useGame.persist.rehydrate()
+
+  expect(useGame.getState().state.settings.camera).toEqual(camera)
+  expect(localStorage.getItem(key)).toBe(raw)
+})
+
 it.each([null, '{bad json', '{"state":{"version":1},"version":1}', '{"state":{},"version":2}'])(
   'rehydrates missing or unusable data (%j) to a fresh initial save',
   async (raw) => {
@@ -483,6 +516,36 @@ it('rehydrates the restarted profile without reseeding adventure progress', asyn
   expect(useGame.getState().state).toEqual(restartedFrom(1))
   expect(useGame.getState().state.paintings).toEqual([])
   expect(useGame.getState().state.quest.chapter).toBe('intro')
+})
+
+it('retains camera preferences through adventure restart and reload', async () => {
+  advancedSave(1)
+  useGame.getState().setSave((save) => ({
+    ...save,
+    settings: { ...save.settings, camera: { mode: 'free-look', sensitivity: 1.6 } },
+  }))
+
+  useGame.getState().restartAdventure()
+
+  const expected = {
+    ...restartedFrom(1),
+    settings: {
+      muted: true, volume: 0.35, reducedMotion: true,
+      camera: { mode: 'free-look', sensitivity: 1.6 },
+    },
+  }
+  expect(useGame.getState().state).toEqual(expected)
+  const raw = localStorage.getItem(key)
+  expect(JSON.parse(raw ?? '{}')).toMatchObject({
+    state: { settings: { camera: { mode: 'free-look', sensitivity: 1.6 } } }, version: 1,
+  })
+
+  useGame.getState().reset()
+  localStorage.setItem(key, raw ?? '')
+  await useGame.persist.rehydrate()
+
+  expect(useGame.getState().state).toEqual(expected)
+  expect(localStorage.getItem(key)).toBe(raw)
 })
 
 it('keeps full reset independent from adventure restart', () => {
