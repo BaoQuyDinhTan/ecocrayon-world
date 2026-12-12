@@ -13,7 +13,7 @@ export function ControlsReminder({ freeLook, cameraStatus, onCapture }: {
         {COPY['controls.move']} <kbd className="hud-keycap">{COPY['controls.key.move']}</kbd> {COPY['controls.moveAlternative']}
       </li>
       <li>{COPY['controls.run']} <kbd className="hud-keycap">{COPY['controls.key.run']}</kbd></li>
-      {!freeLook && <li>{COPY['controls.camera']}</li>}
+      {(!freeLook || cameraStatus === 'idle') && <li>{COPY['controls.camera']}</li>}
       <li>{COPY['controls.interact']} <kbd className="hud-keycap">{COPY['controls.key.interact']}</kbd></li>
       {freeLook && <li className="hud-camera">
         <span role="status" aria-live="polite">

@@ -68,7 +68,8 @@ it('requests only from the labelled click, restores world focus and presents tru
   expect(input.request).not.toHaveBeenCalled()
   const capture = button('Bật nhìn bằng chuột')
   expect(capture).toBeDefined()
-  expect(container.querySelector('.hud-controls')?.textContent).not.toContain('Kéo chuột')
+  const dragHints = () => container.querySelector('.hud-controls')?.textContent?.match(/Kéo chuột để nhìn quanh/g) ?? []
+  expect(dragHints()).toHaveLength(1)
   let inClick = false
   vi.mocked(input.request).mockImplementation(() => expect(inClick).toBe(true))
   act(() => {
@@ -79,16 +80,20 @@ it('requests only from the labelled click, restores world focus and presents tru
   expect(input.request).toHaveBeenCalledOnce()
   expect(document.activeElement?.id).toBe('world-heading')
   status('pending')
+  expect(dragHints()).toHaveLength(0)
   expect(button('Bật nhìn bằng chuột')).toBeUndefined()
   status('locked')
   expect(container.textContent).toContain('Nhấn Esc để thả chuột.')
   expect(container.querySelector('.hud-controls')?.textContent).not.toContain('Kéo chuột')
   status('failed')
-  expect(container.textContent).toContain('Kéo chuột')
+  expect(dragHints()).toHaveLength(1)
   expect(button('Bật nhìn bằng chuột')).toBeDefined()
   status('unsupported')
-  expect(container.textContent).toContain('Kéo chuột')
+  expect(dragHints()).toHaveLength(1)
   expect(button('Bật nhìn bằng chuột')).toBeUndefined()
+  status('idle')
+  expect(dragHints()).toHaveLength(1)
+  expect(button('Bật nhìn bằng chuột')).toBeDefined()
 })
 
 it('releases before pause, ignores repeat and never recaptures on panel close', async () => {

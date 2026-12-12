@@ -65,21 +65,19 @@ export function bindCameraInput(
   }
 
   function release() {
-    const active = status === 'pending' || status === 'locked'
-    if (active) {
-      // Ownership can become visible before the queued change event. An
-      // immediate exit may leave that event observing null instead.
-      if (status === 'pending' && owns()) awaiting.get(canvas)?.()
-      clear()
-      publish('idle')
-      exit()
-    }
-    return active || (exiting && owns())
+    if (status !== 'pending' && status !== 'locked' && !(exiting && owns())) return false
+    invalidate()
+    return true
   }
 
   function invalidate() {
-    if (!release()) clear()
+    const active = status === 'pending' || status === 'locked'
+    // Ownership can become visible before the queued change event. An
+    // immediate exit may leave that event observing null instead.
+    if (status === 'pending' && owns()) awaiting.get(canvas)?.()
+    clear()
     publish('idle')
+    if (active) exit()
   }
 
   function lockChanged() {
@@ -109,8 +107,12 @@ export function bindCameraInput(
     function acquired() {
       if (settled || !owns()) return
       finish()
-      if (disposed || status !== 'pending') exit()
-      else publish('locked')
+      if (disposed || status !== 'pending') {
+        // Fallback drag may have started after cancellation. A disposed rig
+        // must not consume the replacement world's interaction edge.
+        if (!disposed) clear()
+        exit()
+      } else publish('locked')
     }
     function failed() {
       if (settled) return
@@ -120,11 +122,13 @@ export function bindCameraInput(
     }
     awaiting.set(canvas, finish)
     doc.addEventListener('pointerlockchange', acquired)
-    doc.addEventListener('pointerlockerror', failed)
     try {
       // The project's DOM declarations only describe the legacy void return.
       const result = canvas.requestPointerLock() as void | Promise<void>
-      result?.then(acquired, failed)
+      // A document error can belong to an earlier attempt. Only legacy
+      // requests lack their own rejection channel.
+      if (result) result.then(acquired, failed)
+      else if (!settled) doc.addEventListener('pointerlockerror', failed)
     } catch {
       failed()
     }

@@ -32,8 +32,8 @@ export function projectMovement(input: InputFrame, viewYaw: number): InputFrame 
 
 /**
  * Whether a keyboard event may reach gameplay: never while a panel is
- * open, and never when focus sits in an interactive control. A missing target
- * is treated like the page body, so keyboard play fails open.
+ * open or while editing. HUD buttons retain focus after a panel closes;
+ * movement, E and zoom do not conflict with native Enter/Space activation.
  */
 export function shouldHandleGameKey(target: EventTarget | null, panelOpen: boolean): boolean {
   if (panelOpen) return false
@@ -41,5 +41,5 @@ export function shouldHandleGameKey(target: EventTarget | null, panelOpen: boole
   const element = target as HTMLElement
   if (element.isContentEditable) return false
   const tag = element.tagName
-  return !['INPUT', 'TEXTAREA', 'BUTTON', 'SELECT', 'A'].includes(tag)
+  return !['INPUT', 'TEXTAREA', 'SELECT', 'A'].includes(tag)
 }

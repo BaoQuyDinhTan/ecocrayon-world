@@ -224,7 +224,7 @@ it('survives StrictMode remount and drops only the old canvas late lock', async 
   expect(exit).toHaveBeenCalledTimes(2)
 })
 
-it('keeps drag after unavailable, thrown or rejected capture and ignores duplicate failures', async () => {
+it('keeps drag after unavailable, thrown or rejected capture and handles legacy errors', async () => {
   settings('free-look')
   Reflect.deleteProperty(canvas, 'requestPointerLock')
   input.current!.request()
@@ -240,18 +240,100 @@ it('keeps drag after unavailable, thrown or rejected capture and ignores duplica
   pointer('pointerdown', 0, 0)
   pointer('pointermove', 100, 0)
   expect(yaw()).toBeCloseTo(-0.35)
-  let reject!: () => void
-  request.mockReturnValueOnce(new Promise<void>((_, fail) => { reject = fail }))
   input.current!.request()
   document.dispatchEvent(new Event('pointerlockerror'))
   expect(status).toBe('failed')
   input.current!.request()
-  reject()
-  await Promise.resolve()
   expect(status).toBe('pending')
   change(canvas)
   document.dispatchEvent(new Event('pointerlockerror'))
   expect(status).toBe('locked')
+})
+
+it.each(['before rejection', 'after retry'])('ignores unscoped error %s for Promise requests', async order => {
+  settings('free-look')
+  let reject!: () => void
+  request.mockReturnValueOnce(new Promise<void>((_, fail) => { reject = fail }))
+  input.current!.request()
+  if (order === 'before rejection') {
+    document.dispatchEvent(new Event('pointerlockerror'))
+    expect(status).toBe('pending')
+  }
+  reject()
+  await Promise.resolve()
+  expect(status).toBe('failed')
+  request.mockResolvedValueOnce(undefined)
+  input.current!.request()
+  if (order === 'after retry') document.dispatchEvent(new Event('pointerlockerror'))
+  change(canvas)
+  await Promise.resolve()
+  expect(status).toBe('locked')
+  expect(input.current!.release()).toBe(true)
+  expect(exit).toHaveBeenCalledOnce()
+  change(null)
+})
+
+it.each(['blur', 'panel', 'mode'])('clears input on %s even while native exit is pending', reason => {
+  settings('free-look')
+  input.current!.request()
+  change(canvas)
+  expect(input.current!.release()).toBe(true)
+  for (const code of ['KeyW', 'KeyE']) window.dispatchEvent(new KeyboardEvent('keydown', { code }))
+  if (reason === 'blur') window.dispatchEvent(new Event('blur'))
+  if (reason === 'panel') useSession.getState().openPanel('bag')
+  if (reason === 'mode') settings('drag')
+  change(null)
+  expect(consumeInteract()).toBe(false)
+  if (reason === 'panel') useSession.getState().closePanel()
+  tick()
+  expect(getPlayerPose().z).toBe(0)
+  expect(exit).toHaveBeenCalledOnce()
+})
+
+it('discards fallback drag, keys and interaction when a canceled request acquires late', () => {
+  settings('free-look')
+  input.current!.request()
+  input.current!.release()
+  pointer('pointerdown', 10, 0)
+  pointer('pointermove', 110, 0)
+  expect(yaw()).toBeCloseTo(-0.35)
+  for (const code of ['KeyW', 'KeyE']) window.dispatchEvent(new KeyboardEvent('keydown', { code }))
+  change(canvas)
+  expect(exit).toHaveBeenCalledOnce()
+  change(null)
+  pointer('pointermove', 410, 0)
+  expect(yaw()).toBeCloseTo(-0.35)
+  expect(getPlayerPose().z).toBe(0)
+  expect(consumeInteract()).toBe(false)
+})
+
+it('keeps zoom, E and movement on a focused HUD opener without taking Enter or Space', () => {
+  const opener = document.createElement('button')
+  document.body.append(opener)
+  try {
+    useSession.getState().openPanel('bag')
+    useSession.getState().closePanel()
+    opener.focus()
+    expect(document.activeElement).toBe(opener)
+    const press = (code: string) => opener.dispatchEvent(new KeyboardEvent('keydown', {
+      code, bubbles: true, cancelable: true,
+    }))
+    expect(press('Enter')).toBe(true)
+    expect(press('Space')).toBe(true)
+    expect(consumeInteract()).toBe(false)
+    tick()
+    const before = camera.position.z
+    press('Equal')
+    tick(10)
+    expect(camera.position.z).toBeGreaterThan(before)
+    press('KeyE')
+    expect(consumeInteract()).toBe(true)
+    press('KeyW')
+    tick()
+    expect(getPlayerPose().z).toBeGreaterThan(0)
+  } finally {
+    opener.remove()
+  }
 })
 
 it('keeps the chosen camera orientation while movement remains held after release', () => {
