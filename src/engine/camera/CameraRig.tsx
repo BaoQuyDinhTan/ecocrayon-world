@@ -1,5 +1,6 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import type { RefObject } from 'react'
 import { Raycaster, Vector3 } from 'three'
 import type { Group, Intersection } from 'three'
 import { useSession } from '../../game/session'
@@ -11,6 +12,7 @@ import { clampCameraHeight } from './clampCamera'
 import { stepCameraDistance } from './distanceStep'
 import { cameraState } from './cameraState'
 import { cameraBlockerBoxes } from './cameraBlockers'
+import { dragOrbit, INITIAL_ORBIT, type Orbit } from './orbit'
 
 const PIVOT_HEIGHT = 1.4
 const DEFAULT_DISTANCE = 3.5
@@ -19,17 +21,7 @@ const MAX_DISTANCE = 6
 const ZOOM_STEP = 0.5
 const WHEEL_STEP = 0.5
 
-const INITIAL_PITCH = 0.22
-const MIN_PITCH = (-10 * Math.PI) / 180
-const MAX_PITCH = (55 * Math.PI) / 180
-const PITCH_SENSITIVITY = 0.005
-const YAW_SENSITIVITY = 0.005
-const YAW_DAMP_TAU = 0.18
-
 const MAX_FRAME_DT = 0.05
-const AUTO_ALIGN_AFTER = 0.5
-const MANUAL_HOLD = 2
-const MOVED_EPSILON = 0.001
 const VIGNETTE_FADE = 0.15
 const VIGNETTE_GRADIENT =
   'radial-gradient(ellipse at center, rgba(20, 26, 20, 0) 42%, rgba(20, 26, 20, 0.72) 100%)'
@@ -39,21 +31,15 @@ export const CAMERA_NEAR = 0.1
 
 // Player SPAWN is (0, 0) with yaw 0 (+Z); the camera starts behind it, at
 // negative z, and looks south over the plaza toward the factory and studio.
-const INITIAL_ORBIT_YAW = Math.PI
-const INITIAL_COS_PITCH = Math.cos(INITIAL_PITCH)
 export const INITIAL_CAMERA_POSITION: [number, number, number] = [
-  Math.sin(INITIAL_ORBIT_YAW) * INITIAL_COS_PITCH * DEFAULT_DISTANCE,
-  PIVOT_HEIGHT + Math.sin(INITIAL_PITCH) * DEFAULT_DISTANCE,
-  Math.cos(INITIAL_ORBIT_YAW) * INITIAL_COS_PITCH * DEFAULT_DISTANCE,
+  -Math.sin(INITIAL_ORBIT.yaw) * Math.cos(INITIAL_ORBIT.pitch) * DEFAULT_DISTANCE,
+  PIVOT_HEIGHT + Math.sin(INITIAL_ORBIT.pitch) * DEFAULT_DISTANCE,
+  -Math.cos(INITIAL_ORBIT.yaw) * Math.cos(INITIAL_ORBIT.pitch) * DEFAULT_DISTANCE,
 ]
 export const INITIAL_CAMERA_TARGET: [number, number, number] = [0, PIVOT_HEIGHT, 0]
 
 function clampDistance(distance: number): number {
   return Math.min(MAX_DISTANCE, Math.max(MIN_DISTANCE, distance))
-}
-
-function clampPitch(pitch: number): number {
-  return Math.min(MAX_PITCH, Math.max(MIN_PITCH, pitch))
 }
 
 function clampDt(dt: number): number {
@@ -66,10 +52,12 @@ function clampDt(dt: number): number {
  * frame from the head-height pivot toward the desired camera point; the
  * rendered arm is damped once toward the ladder target, and the only hard cap
  * is the actual raycast hit, so the camera can never enter geometry. Manual
- * drag orbits, the wheel and `-`/`=` zoom, and auto-align trails movement after
- * 0.5 s.
+ * drag sets the orbit, and the wheel and `-`/`=` zoom.
  */
-export function CameraRig({ reducedMotion }: { reducedMotion: boolean }) {
+export function CameraRig({ reducedMotion, orbitRef }: {
+  reducedMotion: boolean
+  orbitRef: RefObject<Orbit>
+}) {
   const camera = useThree((state) => state.camera)
   const gl = useThree((state) => state.gl)
   const gardenUnlocked = useGame((store) => isUnlocked(store.state, 'garden'))
@@ -83,11 +71,6 @@ export function CameraRig({ reducedMotion }: { reducedMotion: boolean }) {
 
   const desiredRef = useRef(DEFAULT_DISTANCE)
   const distanceRef = useRef(DEFAULT_DISTANCE)
-  const orbitYawRef = useRef(INITIAL_ORBIT_YAW)
-  const pitchRef = useRef(INITIAL_PITCH)
-  const movedTimeRef = useRef(0)
-  const manualHoldRef = useRef(0)
-  const lastPlayerRef = useRef({ x: Number.NaN, z: Number.NaN })
   const draggingRef = useRef(false)
   const pointerIdRef = useRef<number | null>(null)
   const lastPointerRef = useRef({ x: 0, y: 0 })
@@ -123,7 +106,6 @@ export function CameraRig({ reducedMotion }: { reducedMotion: boolean }) {
       lastPointerRef.current.x = event.clientX
       lastPointerRef.current.y = event.clientY
       canvas.setPointerCapture(event.pointerId)
-      manualHoldRef.current = MANUAL_HOLD
     }
 
     const onPointerMove = (event: PointerEvent) => {
@@ -132,9 +114,7 @@ export function CameraRig({ reducedMotion }: { reducedMotion: boolean }) {
       const dy = event.clientY - lastPointerRef.current.y
       lastPointerRef.current.x = event.clientX
       lastPointerRef.current.y = event.clientY
-      orbitYawRef.current -= dx * YAW_SENSITIVITY
-      pitchRef.current = clampPitch(pitchRef.current + dy * PITCH_SENSITIVITY)
-      manualHoldRef.current = MANUAL_HOLD
+      dragOrbit(orbitRef.current, dx, dy)
     }
 
     const endDrag = (event: PointerEvent) => {
@@ -166,7 +146,7 @@ export function CameraRig({ reducedMotion }: { reducedMotion: boolean }) {
       canvas.removeEventListener('pointercancel', endDrag)
       cancelDrag()
     }
-  }, [gl])
+  }, [gl, orbitRef])
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -221,38 +201,13 @@ export function CameraRig({ reducedMotion }: { reducedMotion: boolean }) {
     const dt = clampDt(delta)
     const pose = getPlayerPose()
 
-    // Auto-align uses continuous player displacement, not velocity, so it also
-    // works with the player's own collision slide.
-    const lastPlayer = lastPlayerRef.current
-    if (Number.isFinite(lastPlayer.x) && Number.isFinite(lastPlayer.z)) {
-      const moved = Math.hypot(pose.x - lastPlayer.x, pose.z - lastPlayer.z)
-      movedTimeRef.current = moved > MOVED_EPSILON ? movedTimeRef.current + dt : 0
-    } else {
-      movedTimeRef.current = 0
-    }
-    lastPlayer.x = pose.x
-    lastPlayer.z = pose.z
-    manualHoldRef.current = Math.max(0, manualHoldRef.current - dt)
-
-    if (
-      movedTimeRef.current >= AUTO_ALIGN_AFTER &&
-      manualHoldRef.current === 0 &&
-      !draggingRef.current
-    ) {
-      const targetYaw = pose.yaw + Math.PI
-      const turn = Math.atan2(
-        Math.sin(targetYaw - orbitYawRef.current),
-        Math.cos(targetYaw - orbitYawRef.current),
-      )
-      orbitYawRef.current += turn * (1 - Math.exp(-dt / YAW_DAMP_TAU))
-    }
-
-    const pitch = pitchRef.current
+    const { yaw, pitch } = orbitRef.current
     const cosPitch = Math.cos(pitch)
+    // The arm extends opposite the horizontal look direction.
     direction.set(
-      Math.sin(orbitYawRef.current) * cosPitch,
+      -Math.sin(yaw) * cosPitch,
       Math.sin(pitch),
-      Math.cos(orbitYawRef.current) * cosPitch,
+      -Math.cos(yaw) * cosPitch,
     )
     pivot.set(pose.x, PIVOT_HEIGHT, pose.z)
 

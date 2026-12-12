@@ -1,5 +1,6 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
+import type { RefObject } from 'react'
 import type { Group } from 'three'
 import { useGame } from '../../game/store'
 import { useSession } from '../../game/session'
@@ -7,9 +8,11 @@ import { isUnlocked } from '../../game/world'
 import { palette } from '../../theme'
 import type { PlayerState } from '../../game/types'
 import { cameraState } from '../camera/cameraState'
+import type { Orbit } from '../camera/orbit'
 import { getAsset } from '../assets/registry'
 import { GARDEN_GATE_BAR, VILLAGE_COLLIDERS, WORLD_BOUNDS } from '../worldLayout'
-import { readInput, shouldHandleGameKey } from './input'
+import { easeFacing } from './facing'
+import { projectMovement, readInput, shouldHandleGameKey } from './input'
 import { requestInteract, setPlayerPose } from './pose'
 import { stepPlayer } from './stepPlayer'
 
@@ -32,16 +35,20 @@ const SPAWN: PlayerState = {
 
 /**
  * The player avatar. Owns the authoritative `PlayerState` in a ref and steps
- * it once per frame — movement, collision, bounds and yaw all come from the
- * pure `stepPlayer`, and nothing here touches React state per frame.
+ * it once per frame. The pure `stepPlayer` owns physics and target heading;
+ * this component eases the displayed heading without touching React state.
  */
-export function Player({ reducedMotion }: { reducedMotion: boolean }) {
+export function Player({ reducedMotion, orbitRef }: {
+  reducedMotion: boolean
+  orbitRef: RefObject<Orbit>
+}) {
   const groupRef = useRef<Group>(null)
   const armLeftRef = useRef<Group>(null)
   const armRightRef = useRef<Group>(null)
   const legLeftRef = useRef<Group>(null)
   const legRightRef = useRef<Group>(null)
   const stateRef = useRef<PlayerState>(SPAWN)
+  const displayedYawRef = useRef(SPAWN.yaw)
   const keysRef = useRef<Set<string>>(new Set())
   const swingRef = useRef({ phase: 0, amplitude: 0 })
 
@@ -97,18 +104,20 @@ export function Player({ reducedMotion }: { reducedMotion: boolean }) {
   useFrame((_, dt) => {
     const next = stepPlayer(
       stateRef.current,
-      readInput(keysRef.current),
+      projectMovement(readInput(keysRef.current), orbitRef.current.yaw),
       dt,
       colliders,
       WORLD_BOUNDS,
     )
     stateRef.current = next
+    const displayedYaw = easeFacing(displayedYawRef.current, next.yaw, dt, reducedMotion)
+    displayedYawRef.current = displayedYaw
 
     const group = groupRef.current
     if (group) {
       group.visible = !cameraState.hidePlayer
       group.position.set(next.position.x, next.position.y, next.position.z)
-      group.rotation.y = next.yaw
+      group.rotation.y = displayedYaw
     }
 
     // Simple limb bob, eased in with speed and disabled for reduced motion.
@@ -123,7 +132,7 @@ export function Player({ reducedMotion }: { reducedMotion: boolean }) {
     if (legLeftRef.current) legLeftRef.current.rotation.x = -angle * 0.8
     if (legRightRef.current) legRightRef.current.rotation.x = angle * 0.8
 
-    setPlayerPose({ x: next.position.x, z: next.position.z, yaw: next.yaw })
+    setPlayerPose({ x: next.position.x, z: next.position.z, yaw: displayedYaw })
   })
 
   const color = PRESET_COLORS[preset]

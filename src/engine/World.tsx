@@ -1,4 +1,5 @@
 import { Canvas } from '@react-three/fiber'
+import { useRef } from 'react'
 import type { Session } from '../game/session'
 import { useGame } from '../game/store'
 import { useReducedMotion } from '../lib/useReducedMotion'
@@ -10,6 +11,7 @@ import {
   INITIAL_CAMERA_POSITION,
   INITIAL_CAMERA_TARGET,
 } from './camera/CameraRig'
+import { INITIAL_ORBIT } from './camera/orbit'
 import { Lights } from './Lights'
 import { Player } from './player/Player'
 import { Village } from './village/Village'
@@ -23,6 +25,7 @@ import { Village } from './village/Village'
 export function World({ frameloop }: { frameloop: Session['frameloop'] }) {
   const savedReducedMotion = useGame((store) => store.state.settings.reducedMotion)
   const reducedMotion = useReducedMotion(savedReducedMotion)
+  const orbitRef = useRef({ ...INITIAL_ORBIT })
 
   return (
     <Canvas
@@ -38,8 +41,8 @@ export function World({ frameloop }: { frameloop: Session['frameloop'] }) {
       <color attach="background" args={[palette.sky]} />
       <Lights />
       <Village />
-      <Player reducedMotion={reducedMotion} />
-      <CameraRig reducedMotion={reducedMotion} />
+      <Player reducedMotion={reducedMotion} orbitRef={orbitRef} />
+      <CameraRig reducedMotion={reducedMotion} orbitRef={orbitRef} />
     </Canvas>
   )
 }
