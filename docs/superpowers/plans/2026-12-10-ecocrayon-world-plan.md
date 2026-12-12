@@ -691,7 +691,7 @@ git commit -m "feat: proximity triggers, locked gates, zone entry"
 - [x] **Step 2: Implement the HUD** — stats, item strip, objective pill with `aria-live="polite"`, SVG minimap, guide bubble, and a four-line tutorial sequence. The sequence calls its `onComplete` prop; T13 wires that to `advance({ type: 'TUTORIAL_DONE' })`.
 - [x] **Step 3: Implement settings, bag, and accessibility** — mute, volume slider, reduced-motion toggle (mirrored to `prefers-reduced-motion`), reset with confirmation, bag panel, focus trap in every overlay, visible 3 px focus ring, labelled icon buttons, and logical tab order. Five SFX wired to click, correct, wrong, harvest, stamp; no autoplay before the first click.
 - [x] **Step 4: Visual acceptance** — HUD is legible at 1280×720 and 1920×1080 with no overlap; item counts update after seed/carrot/box grants; mute survives reload; reduced motion removes transitions and confetti travel; Tab never escapes an open panel; `Ctrl+Shift+D` opens the dev panel in a hooks build and does nothing in production.
-- [ ] **Step 5: Commit and tag**
+- [x] **Step 5: Commit and tag**
 
 ```bash
 git add src/ui src/lib src/styles tests/unit/ui
