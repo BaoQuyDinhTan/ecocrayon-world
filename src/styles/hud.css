@@ -2,14 +2,15 @@
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  grid-template-rows: auto auto auto 1fr auto auto;
+  grid-template-rows: auto auto auto 1fr auto auto auto;
   grid-template-areas:
     'player location stats'
     '. . inventory'
     '. . actions'
     '. . guide'
     'map prompt .'
-    'map objective .';
+    'map objective .'
+    'controls controls controls';
   align-items: start;
   gap: var(--space-medium);
   min-height: 100dvh;
@@ -144,21 +145,53 @@
   grid-area: prompt;
   align-self: end;
   justify-self: center;
+}
+
+.hud-interact-pill {
   display: flex;
   align-items: center;
   gap: var(--space-small);
   max-width: min(30rem, 85vw);
-  margin: 0;
-  padding: var(--space-small) var(--space-medium);
   border: 2px solid var(--ink);
+  font-size: 1.125rem;
   font-weight: 700;
   animation: hud-enter 140ms ease-out;
+}
+
+.hud-keycap {
+  display: inline-block;
+  min-width: 1.5em;
+  padding: 0 0.35em;
+  border: 1px solid var(--ink);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  font: inherit;
+  font-weight: 750;
+  text-align: center;
+}
+
+.hud-interact-pill .hud-keycap {
+  background: var(--sun);
 }
 
 .hud-interact-icon {
   flex-shrink: 0;
   font-size: 1.35rem;
   line-height: 1;
+}
+
+.hud-controls {
+  grid-area: controls;
+  justify-self: center;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-small) var(--space-medium);
+  margin: 0;
+  list-style: none;
+  font-size: 0.9375rem;
+  text-align: center;
+  pointer-events: none;
 }
 
 .panel-backdrop {
@@ -258,13 +291,13 @@
   }
 }
 
-.app-shell[data-reduced-motion='true'] :is(.hud-interact, .panel-card, .star-burst) {
+.app-shell[data-reduced-motion='true'] :is(.hud-interact-pill, .panel-card, .star-burst) {
   animation: none;
   transition: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :is(.hud-interact, .panel-card, .star-burst) {
+  :is(.hud-interact-pill, .panel-card, .star-burst) {
     animation: none;
     transition: none;
   }
@@ -273,7 +306,7 @@
 @media (max-width: 640px) {
   .world-screen {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: auto auto auto 1fr auto auto auto;
+    grid-template-rows: auto auto auto 1fr auto auto auto auto;
     grid-template-areas:
       'location location'
       'player stats'
@@ -281,7 +314,8 @@
       'map actions'
       'guide guide'
       'prompt prompt'
-      'objective objective';
+      'objective objective'
+      'controls controls';
     padding: var(--space-medium);
   }
 }

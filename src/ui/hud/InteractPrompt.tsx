@@ -2,26 +2,29 @@ import { COPY } from '../../game/data/copy.vi'
 import { ZONES } from '../../game/data/zones'
 import { useSession } from '../../game/session'
 import { useGame } from '../../game/store'
+import { isUnlocked } from '../../game/world'
 
 /**
  * The proximity pill. It reads the ephemeral `nearbyZone` bridge published by
- * `ZoneTrigger`, renders nothing while a panel is open, and never writes game
- * state — the engine owns dispatches and the readable text comes from copy.
+ * `ZoneTrigger` and clears the status text while a panel is open.
  */
 export function InteractPrompt() {
   const nearbyZone = useSession((session) => session.nearbyZone)
   const panel = useSession((session) => session.panel)
-  const unlockedZones = useGame((store) => store.state.world.unlockedZones)
-
-  if (nearbyZone === null || panel !== null) return null
-
-  const unlocked = nearbyZone === 'plaza' || unlockedZones.includes(nearbyZone)
-  const zone = ZONES[nearbyZone]
+  const unlocked = useGame(({ state }) => nearbyZone !== null && isUnlocked(state, nearbyZone))
+  const zone = nearbyZone !== null && panel === null ? ZONES[nearbyZone] : null
 
   return (
-    <p className="hud-chip hud-interact" aria-live="polite" aria-atomic="true">
-      <span className="hud-interact-icon" aria-hidden="true">{unlocked ? '✨' : '🔒'}</span>
-      <span>{unlocked ? COPY[zone.promptKey] : COPY[zone.lockedKey]}</span>
-    </p>
+    <div className="hud-interact" role="status" aria-live="polite" aria-atomic="true">
+      {zone && (
+        <p className="hud-chip hud-interact-pill">
+          {unlocked && zone.entry !== 'walk' && (
+            <><kbd className="hud-keycap">{COPY['controls.key.interact']}</kbd>{' '}</>
+          )}
+          {!unlocked && <span className="hud-interact-icon" aria-hidden="true">🔒</span>}
+          <span>{COPY[unlocked ? zone.promptKey : zone.lockedKey]}</span>
+        </p>
+      )}
+    </div>
   )
 }

@@ -5,7 +5,9 @@ import { HERO_FOOTPRINTS, WORLD_BOUNDS, ZONE_ANCHORS } from '../engine/worldLayo
 import { COPY } from '../game/data/copy.vi'
 import { useSession } from '../game/session'
 import { useGame } from '../game/store'
+import { entryFor, isUnlocked } from '../game/world'
 import { isWorldEnter } from '../lib/worldEnter'
+import { ControlsReminder } from '../ui/hud/ControlsReminder'
 import { HudActions } from '../ui/hud/HudActions'
 import { InteractPrompt } from '../ui/hud/InteractPrompt'
 import { InventoryStrip } from '../ui/hud/InventoryStrip'
@@ -62,8 +64,10 @@ function WorldMiniMap({ visible }: { visible: boolean }) {
 // the world listener running first and canceling the event.
 function zoneClaimsEnter() {
   const { nearbyZone, panel, frameloop, mode } = useSession.getState()
-  return nearbyZone !== null && panel === null && frameloop === 'always' && mode === 'quest' &&
-    useGame.getState().state.world.sceneId === 'village'
+  if (nearbyZone === null || panel !== null || frameloop !== 'always' || mode !== 'quest') return false
+  const save = useGame.getState().state
+  // A locked walk-in still records the same denial attempt as a locked door.
+  return save.world.sceneId === 'village' && (!isUnlocked(save, nearbyZone) || entryFor(nearbyZone) !== 'walk')
 }
 
 function WorldScreen() {
@@ -106,6 +110,7 @@ function WorldScreen() {
       <WorldMiniMap key={`map-${worldEpoch}`} visible={mapVisible} />
       <InteractPrompt />
       <ObjectiveBar />
+      <ControlsReminder />
       {chapter === 'intro' && tutorialDoneForEpoch !== worldEpoch && (
         <TutorialSequence key={worldEpoch} zoneClaimsEnter={zoneClaimsEnter} onComplete={() => {
           setTutorialDoneForEpoch(worldEpoch)

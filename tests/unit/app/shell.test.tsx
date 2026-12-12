@@ -93,7 +93,7 @@ it('persists the chosen profile before displaying the HUD and resumes it after r
   const raw = localStorage.getItem('ecocrayon-save')
   expect(JSON.parse(raw ?? '{}')).toMatchObject({ version: 1, state: { player: { name: 'Bin', preset: 2 } } })
   expect(document.activeElement?.textContent).toBe('Quảng trường')
-  expect(find('[aria-live="polite"]').textContent).toContain('Khám phá làng Ecocrayon')
+  expect(find('.hud-objective[aria-live="polite"]').textContent).toContain('Khám phá làng Ecocrayon')
   expect(find('[role="img"]').getAttribute('aria-label')).toBe('Nhân vật: Mặt trời')
   expect(container.textContent).toContain('Bin')
   expect(container.querySelector('canvas')).not.toBeNull()
@@ -234,10 +234,75 @@ function press(target: Element, key: string, options: KeyboardEventInit = {}) {
   return event.defaultPrevented
 }
 
+it('updates the same polite proximity status from empty to nearby and clears it when a panel opens', async () => {
+  await enterWorld()
+  const status = find('.hud-interact[role="status"][aria-live="polite"]')
+  expect(status.textContent).toBe('')
+
+  act(() => useSession.getState().setNearbyZone('school'))
+  expect(find('.hud-interact[role="status"]')).toBe(status)
+  expect(status.textContent).toContain('Vào lớp học')
+
+  act(() => useSession.getState().openPanel('school'))
+  expect(find('.hud-interact[role="status"]')).toBe(status)
+  expect(status.textContent).toBe('')
+})
+
+it('shows a distinct E keycap and short action for the unlocked school door', async () => {
+  await enterWorld()
+  act(() => useSession.getState().setNearbyZone('school'))
+  expect(container.querySelector('.hud-interact kbd')?.textContent).toBe('E')
+  expect(find('.hud-interact').textContent).toBe('E Vào lớp học')
+})
+
+it.each([
+  { unlocked: false, message: 'Hoàn thành bài học để mở vườn nhé!' },
+  { unlocked: true, message: 'Đi qua cổng để vào vườn' },
+])('shows the garden prompt without a keycap (unlocked: $unlocked)', async ({ unlocked, message }) => {
+  await enterWorld()
+  act(() => {
+    if (unlocked) useGame.getState().setSave((save) => {
+      save.world.unlockedZones.push('garden')
+      return save
+    })
+    useSession.getState().setNearbyZone('garden')
+  })
+  expect(find('.hud-interact').textContent).toContain(message)
+  expect(container.querySelector('.hud-interact kbd')).toBeNull()
+})
+
+it('keeps the movement, run, camera and interaction reminder after dismissing the tutorial', async () => {
+  const world = await enterWorld()
+  const reminder = container.querySelector('.hud-controls')
+
+  for (let step = 0; step < 4; step++) expect(press(world, 'Enter')).toBe(true)
+
+  expect(container.querySelector('.hud-guide')).toBeNull()
+  expect(container.querySelector('.hud-controls')).toBe(reminder)
+  const controls = find('.hud-controls').textContent
+  for (const hint of ['WASD', 'mũi tên', 'Shift', 'Chạy', 'Kéo chuột', 'E', 'Tương tác']) {
+    expect(controls).toContain(hint)
+  }
+})
+
+it('lets Enter advance the tutorial at the unlocked garden without queuing an interaction', async () => {
+  const world = await enterWorld()
+  act(() => {
+    useGame.getState().setSave((save) => {
+      save.world.unlockedZones.push('garden')
+      return save
+    })
+    useSession.getState().setNearbyZone('garden')
+  })
+
+  expect(press(world, 'Enter')).toBe(true)
+  expect(consumeInteract()).toBe(false)
+  expect(find('.hud-guide').textContent).toContain('WASD')
+})
+
 it('routes Enter at the active zone prompt to the interact edge before the tutorial', async () => {
   const world = await enterWorld()
   act(() => useSession.getState().setNearbyZone('school'))
-  expect(find('.hud-interact').textContent).toContain('Nhấn E để vào lớp học')
 
   expect(press(world, 'Enter')).toBe(true)
   expect(consumeInteract()).toBe(true)
