@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ECOCRAYON WORLD · Visual proposal</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="review.css">
+<header class="review">
+  <div class="review-title"><strong>The Village Notebook</strong><span> ECOCRAYON WORLD visual proposal · design study, not game footage</span></div>
+  <nav aria-label="Choose a screen">
+    <button data-screen="hud">Gameplay</button><button data-screen="settings">Settings</button><button data-screen="camera">Mouse-look</button><button data-screen="bag">Inventory</button><button data-screen="school">School</button><button data-screen="pause">Pause</button><button data-screen="start">Start</button><button data-screen="avatar">Avatar</button>
+  </nav>
+  <div class="review-options"><button data-view="after">Proposal</button><button data-view="before">Before</button><button data-view="both">Side by side</button><label>Before size <select id="size"><option>1280</option><option>1920</option></select></label><label id="camera-demo" hidden>Mouse-look state <select id="camera-state"><option value="idle">Ready</option><option value="pending">Pending</option><option value="locked">Active</option><option value="failed">Retry</option><option value="unsupported">Unsupported</option></select></label></div>
+</header>
+<main class="comparison">
+  <figure class="baseline" hidden><img alt="Stage 2 UX v2 game screenshot"><figcaption>Before · actual Stage 2 UX v2 capture</figcaption></figure>
+  <div id="stage" class="stage" lang="vi"></div>
+</main>
+<script src="review.js"></script>
+</html>

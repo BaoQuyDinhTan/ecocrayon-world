@@ -1,0 +1,50 @@
+# Art direction: The Village Notebook
+
+**Cozy Eco Adventure · approved UI foundation.** Stage 2 UX v2 (`c6712e6`) is the functional baseline. The 3D art brief and external asset candidates remain proposals outside the approved UI pass.
+
+## Visual audit
+
+Inspected Stage 2 UX v2 in Chromium at **1280×720** and **1920×1080**. The [comparison prototype](mockups/index.html) pairs proposed screens with actual captures. The school fallback uses the verified Stage 2 UX v2 capture; the other states were inspected in the running app. Camera active refers to the real lock state in the baseline, not a simulated screenshot.
+
+| Surface | What reads unfinished | What to keep |
+|---|---|---|
+| HUD, map and prompts | Cream capsules of similar weight compete with the scene. The prominent yellow map selection reads like a primary action, while the actual objective is low in the frame. A tiny plotted map gives limited landmark recognition, and a wide sentence-like controls strip becomes less scannable beside the guide. | Existing anchors, visible item hand-offs, live north-up position and facing, the map toggle, persistent controls, high-contrast `E` and polite proximity status. |
+| Camera activation | An unstyled rectangular button sits inside the reminder. When locked it becomes one quiet line in the same strip, easy to miss in peripheral vision. | Explicit activation, browser-owned status, exact Escape guidance, drag fallback and existing focus/input lifecycle. |
+| Settings, Pause, bag, fallback | A shared cream card is useful structurally, but it offers little context. At 720p, Settings is a long single column of stock checkboxes/radios/ranges; restart and close sit at the same level. The bag is a list of labels and sentences rather than identifiable objects. The fallback communicates safely but looks like a system alert. | Native controls, modal focus/trap and return, short copy, confirmed restart, clear dismissal. |
+| Title, avatar, typography and icons | The generic gradient and small flower don't introduce the village or its craft. Three near-identical badges communicate preset choice mostly by hue. System fonts are legible but lack a voice; emoji, text symbols and SVG badges create inconsistent visual weight. Uniform corner radii and shadows flatten the hierarchy. | Short setup, nickname and three presets; no new customization or extra setup step. Preserve visible focus and quiet/reduced motion. |
+| 3D village | The box-shaped avatar is readable but stiff; trees repeat one silhouette. Cream walls repeat even where building silhouettes differ. Saturated sky, a hard horizon, large flat grass, straight paths, and limited ground contact make forms look placed on a test plane. The project deliberately uses shadow-free ambient/directional lighting, flat rendering, Lambert surfaces and simple geometry; the screenshots do not establish FPS. | Stable path/door geometry, instant low-poly readability, warm daylight, landmark identities and clear approach lanes. |
+
+## Direction choice
+
+| Approach | Benefit | Trade-off |
+|---|---|---|
+| **Illustrated village notebook (recommended)** | Cream paper, dark green ink, wax-color stamps and wooden-sign shapes connect the HUD, wayfinding and the crayon story. | Needs a disciplined icon vocabulary and contrast checks against varied sky/grass. |
+| Toy diorama | Strong toy-like silhouettes, dimensional buttons and colorful forms. | Easy to overdo the depth; greater mesh and lighting cost before the educational journey is playable. |
+| Wildlife field guide | Quiet wayfinding, small specimen-style illustrations and clear observation. | Can make the factory, studio and painting finale feel secondary to nature collecting. |
+
+**Reference principles:** take approachable scale and welcoming home-like landmarks from *Animal Crossing*; readable paths, sunlit landscape layers and local environmental details from *Alba: A Wildlife Adventure*; one short action and encouraging feedback from children's learning games. No borrowed assets, characters, type treatments, HUD layouts or recognizable icon silhouettes.
+
+**Art rules:** paper is an interface material; wax color is a signal. Use quiet matte terrain, richer color on buildings and the strongest accent on the next action. Give every landmark one silhouette and one original stamp. Put subtle paper tooth into borders, illustrations or large surfaces; keep controls and glyphs clean. Favor warmth, not a beige wash: retain the approved leaf/sun/sky/carrot identities, with coordinated light/dark companions. Use textures and decorations where they teach, identify a destination, or add depth.
+
+## 3D art brief
+
+Use the original [v0.4 specification](../superpowers/specs/2026-12-10-ecocrayon-world-design.md) §§6, 10–11 and the [Stage 2 UX v2 amendment](../superpowers/specs/2026-12-12-ecocrayon-stage-2-ux-v2-design.md) as constraints. The SVG in the prototype is an original color-and-shape study, not a proposed world layout or a 3D render.
+
+| Layer | Proposed treatment | Boundary |
+|---|---|---|
+| Player | Round head and cheeks, shorter rounded cuboid limbs, chunky shoes, cap brim and a small pigment patch visible from behind. Distinguish existing Mầm xanh / Mây xanh / Mặt trời via leaf/cloud/sun shapes as well as color. The objective of the later art pass is to match badge, preview and rear-facing costume; the 2D pass can ship against the current three 3D presets. | Render shell within the present gameplay envelope; keep capsule, eye target, pose, reduced-motion facing and bob contracts. Three presets only. |
+| School and garden | School: book-shaped sign below the bell silhouette, warm plaster, tiled overhang and blue door trim. Garden: seed stamp, timber/trellis rhythm, raised beds and compact watering props. | Keep door/gate openings, sign/camera blockers, trigger centers and sightlines. Keep the locked gate visibly closed. |
+| Factory, studio, gallery | Factory: wide chimney with pigment bands, crate stack and wax batch sign; no smoke plume. Studio: easel silhouette, paint swatch pennant or sketch-board sign. Gallery: prominent inset frame, warm entrance and simple bench set back. | No new entry, station, collectibles or NPCs. Reuse the same landmark glyph on map and signage. Bevel/recess within existing collision and camera-blocker coverage. |
+| Terrain and decor | Sand-colored gently edged paths with occasional short stone inlays. Two low foliage heights; group flowers and stones beside, not across, routes. Use taller canopy clusters outside prompt and camera corridors; stagger patch sizes and avoid a uniform ring of identical trees. | Preserve navigation and bounds. Keep set dressing non-solid and low enough to avoid misleading collisions; no heightfield, new traversable terrain, or simulation. |
+| Lighting and surfaces | Warm soft key and sky fill, slightly warmer ground bounce, blue-gray distance haze, restrained near-contact grounding under feet/props. Matte colored plaster, timber end-grain accents and opaque paper-like paint; tone accents down in peripheral objects. | First evaluate flat contact decals; Stage 8 may test the approved single tight 1024 shadow map. Avoid mandatory AO/postprocessing, animated noise, dense transparency, real-time reflections or a new quality setting. |
+| Storytelling | Repeat seed → carrot → wax → artwork through signs, quiet prop groups and path junction stamps. Test recognition in grayscale and from normal player framing. | No extra reward, unlock, readable wall of text or separate progression track. Share art with later zones only as their approved gameplay arrives. |
+
+## Asset pipeline and candidates
+
+- **Current pipeline:** `src/assets/registry.json` registers five generated landmark descriptors and `generated.player`. `HeroBuilding`, `Player`, `Village` and instanced tree batches are the runtime starting point; `worldLayout`, collision and camera blockers remain authoritative. Prefer project-authored geometry and a shared palette. Keep DOM overlays outside the canvas and per-frame changes out of React state.
+- **Preferred external trial, only if approved:** [Kenney Nature Kit](https://kenney.nl/assets/nature-kit), publisher-listed CC0. Try one shrub or stone family and a restrained recolor; reject any model whose silhouette competes with routes or adds material slots without a visible benefit.
+- **Alternative:** [Quaternius Ultimate Nature Pack](https://quaternius.com/packs/ultimatenature.html), publisher-listed CC0, FBX/OBJ/Blend. Useful for alternate canopy and flower silhouettes; entails a conversion/scale/material pass. Select single props, not a complete environment. Verify exact redistribution terms on the downloaded release; neither pack was imported.
+- For approved imports: keep origin/version/license and author, optimize and export only selected variants, record size/triangle/material totals, register each shipped artifact with SHA-256 and attribution metadata, regenerate credits with the existing script and run `npm run audit:assets`. Originals use the project designation only for project-authored descriptors. The docs-only SVG is not a shipped game asset.
+- Budget: **≤6 MB gzipped total, ≤1.5 MB/GLB**. Preserve instancing, batch repeated materials and compare draw calls with baseline; >80 is a warning. Stage 8 measures the existing frame-time, visible-triangle and memory targets on the reference machine; screenshot runs are not performance certification.
+
+See [design system](DESIGN-SYSTEM.md) and [proposal and implementation priorities](VISUAL-REFINEMENT.md).
