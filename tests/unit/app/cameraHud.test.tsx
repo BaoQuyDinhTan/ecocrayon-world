@@ -1,0 +1,114 @@
+// @vitest-environment jsdom
+import { act } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import type { CameraInput, CameraInputProps, CameraStatus } from '../../../src/engine/camera/cameraInput'
+import { App } from '../../../src/app/App'
+import { useGame } from '../../../src/game/store'
+import { useSession } from '../../../src/game/session'
+
+let props: CameraInputProps
+const input: CameraInput = { request: vi.fn(), release: vi.fn(() => false) }
+vi.mock('../../../src/engine/World', () => ({
+  World: (next: CameraInputProps) => {
+    props = next
+    if (next.cameraInputRef) next.cameraInputRef.current = input
+    return <canvas />
+  },
+}))
+
+let container: HTMLDivElement
+let root: Root
+beforeEach(() => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  useGame.getState().reset()
+  vi.clearAllMocks()
+  vi.mocked(input.request).mockReset()
+  vi.mocked(input.release).mockReset().mockReturnValue(false)
+  container = document.createElement('div')
+  document.body.append(container)
+  root = createRoot(container)
+})
+afterEach(async () => {
+  await act(async () => root.unmount())
+  container.remove()
+  useSession.getState().closePanel()
+  useGame.getState().reset()
+  vi.unstubAllGlobals()
+})
+
+async function enter(mode: 'drag' | 'free-look') {
+  useGame.getState().setSave((save) => ({
+    ...save, player: { name: 'Bin', preset: 0 },
+    settings: { ...save.settings, camera: { mode, sensitivity: 1 } },
+  }))
+  await act(async () => root.render(<App />))
+  act(() => container.querySelector('button')?.click())
+}
+function button(label: string) {
+  return Array.from(container.querySelectorAll('button')).find((b) => b.textContent === label)
+}
+function status(next: CameraStatus) {
+  act(() => props.onCameraStatus?.(next))
+}
+function escape(target: Element, repeat = false) {
+  const event = new KeyboardEvent('keydown', { key: 'Escape', repeat, bubbles: true, cancelable: true })
+  act(() => target.dispatchEvent(event))
+  return event.defaultPrevented
+}
+
+it('keeps drag mode free of capture controls', async () => {
+  await enter('drag')
+  expect(button('Bật nhìn bằng chuột')).toBeUndefined()
+  expect(container.querySelector('.hud-controls')?.textContent).toContain('Kéo chuột')
+})
+
+it('requests only from the labelled click, restores world focus and presents truthful statuses', async () => {
+  await enter('free-look')
+  expect(input.request).not.toHaveBeenCalled()
+  const capture = button('Bật nhìn bằng chuột')
+  expect(capture).toBeDefined()
+  expect(container.querySelector('.hud-controls')?.textContent).not.toContain('Kéo chuột')
+  let inClick = false
+  vi.mocked(input.request).mockImplementation(() => expect(inClick).toBe(true))
+  act(() => {
+    inClick = true
+    capture?.click()
+    inClick = false
+  })
+  expect(input.request).toHaveBeenCalledOnce()
+  expect(document.activeElement?.id).toBe('world-heading')
+  status('pending')
+  expect(button('Bật nhìn bằng chuột')).toBeUndefined()
+  status('locked')
+  expect(container.textContent).toContain('Nhấn Esc để thả chuột.')
+  expect(container.querySelector('.hud-controls')?.textContent).not.toContain('Kéo chuột')
+  status('failed')
+  expect(container.textContent).toContain('Kéo chuột')
+  expect(button('Bật nhìn bằng chuột')).toBeDefined()
+  status('unsupported')
+  expect(container.textContent).toContain('Kéo chuột')
+  expect(button('Bật nhìn bằng chuột')).toBeUndefined()
+})
+
+it('releases before pause, ignores repeat and never recaptures on panel close', async () => {
+  await enter('free-look')
+  const world = container.querySelector('#world-heading')!
+  act(() => button('Bật nhìn bằng chuột')?.click())
+  vi.mocked(input.release).mockReturnValueOnce(true).mockReturnValue(false)
+  expect(escape(world, true)).toBe(false)
+  expect(input.release).not.toHaveBeenCalled()
+  expect(escape(world)).toBe(true)
+  expect(input.release).toHaveBeenCalledOnce()
+  expect(useSession.getState().panel).toBeNull()
+  expect(escape(world)).toBe(true)
+  expect(useSession.getState().panel).toBe('pause')
+  const dialogButton = container.querySelector('[role="dialog"] button')!
+  expect(escape(dialogButton)).toBe(true)
+  expect(useSession.getState().panel).toBeNull()
+  expect(input.request).toHaveBeenCalledOnce()
+  act(() => button('Cài đặt')?.click())
+  expect(useSession.getState().panel).toBe('settings')
+  expect(escape(container.querySelector('[role="dialog"] button')!)).toBe(true)
+  expect(input.request).toHaveBeenCalledOnce()
+})

@@ -194,6 +194,14 @@
   pointer-events: none;
 }
 
+.hud-camera button {
+  pointer-events: auto;
+}
+
+.hud-camera span:not(:empty) {
+  margin-right: var(--space-small);
+}
+
 .panel-backdrop {
   position: fixed;
   z-index: 5;

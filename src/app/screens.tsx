@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { World } from '../engine/World'
+import { World, type CameraInput, type CameraStatus } from '../engine/World'
 import { getPlayerPose, requestInteract, resetPlayerPose, SPAWN_PLAYER_POSE } from '../engine/player/pose'
 import { HERO_FOOTPRINTS, WORLD_BOUNDS, ZONE_ANCHORS } from '../engine/worldLayout'
 import { COPY } from '../game/data/copy.vi'
@@ -76,6 +76,9 @@ function WorldScreen() {
   const chapter = useGame((store) => store.state.quest.chapter)
   const [tutorialDoneForEpoch, setTutorialDoneForEpoch] = useState<number | null>(null)
   const [mapVisible, setMapVisible] = useState(true)
+  const cameraMode = useGame((store) => store.state.settings.camera?.mode ?? 'drag')
+  const [cameraStatus, setCameraStatus] = useState<CameraStatus>('idle')
+  const cameraInput = useRef<CameraInput | null>(null)
   const heading = useRef<HTMLHeadingElement>(null)
 
   useEffect(() => {
@@ -90,7 +93,7 @@ function WorldScreen() {
       const session = useSession.getState()
       event.preventDefault()
       if (session.panel !== null) session.closePanel()
-      else if (session.frameloop === 'always') session.openPanel('pause')
+      else if (session.frameloop === 'always' && !cameraInput.current?.release()) session.openPanel('pause')
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
@@ -99,7 +102,7 @@ function WorldScreen() {
   return (
     <main className="world-screen" aria-labelledby="world-heading">
       <div className="world-scene">
-        <World key={worldEpoch} frameloop={frameloop} />
+        <World key={worldEpoch} frameloop={frameloop} cameraInputRef={cameraInput} onCameraStatus={setCameraStatus} />
       </div>
       <h1 id="world-heading" className="hud-chip hud-location" tabIndex={-1} ref={heading}>
         {COPY['hud.plaza']}
@@ -110,7 +113,10 @@ function WorldScreen() {
       <WorldMiniMap key={`map-${worldEpoch}`} visible={mapVisible} />
       <InteractPrompt />
       <ObjectiveBar />
-      <ControlsReminder />
+      <ControlsReminder freeLook={cameraMode === 'free-look'} cameraStatus={cameraStatus} onCapture={() => {
+        cameraInput.current?.request()
+        heading.current?.focus()
+      }} />
       {chapter === 'intro' && tutorialDoneForEpoch !== worldEpoch && (
         <TutorialSequence key={worldEpoch} zoneClaimsEnter={zoneClaimsEnter} onComplete={() => {
           setTutorialDoneForEpoch(worldEpoch)
