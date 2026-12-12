@@ -163,6 +163,15 @@ function clickButton(selector: string, label: string) {
   act(() => button.click())
 }
 
+it('keeps the four illustrated tools directly named and exposes the map toggle state', async () => {
+  await enterWorld()
+  const tools = Array.from(container.querySelectorAll('.hud-actions button'))
+  expect(tools.map((tool) => tool.textContent)).toEqual(['Bản đồ', 'Túi đồ', 'Cài đặt', 'Tạm dừng'])
+  expect(tools.every((tool) => tool.querySelector('svg[aria-hidden="true"]'))).toBe(true)
+  expect(tools[0]?.getAttribute('aria-pressed')).toBe('true')
+  expect(find('#world-minimap figcaption').textContent).toBe('Bản đồ nhỏ')
+})
+
 it('renders the world footprint centers and a non-color mark for locked zones', async () => {
   await enterWorld()
   const markers = Array.from(container.querySelectorAll('#world-minimap [data-zone]'))

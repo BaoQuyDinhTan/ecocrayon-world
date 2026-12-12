@@ -4,6 +4,7 @@ import { levelFor } from '../../game/level'
 import { useGame } from '../../game/store'
 import type { SaveState } from '../../game/types'
 import { AvatarBadge, avatarLabels } from '../common/AvatarBadge'
+import { NotebookIcon } from '../common/NotebookIcon'
 import { StarBurst } from '../common/StarBurst'
 
 export function formatStats(state: SaveState): { stars: string; green: string; level: string } {
@@ -14,37 +15,42 @@ export function formatStats(state: SaveState): { stars: string; green: string; l
   }
 }
 
-export function StatsBar() {
+export function PlayerCard() {
   const state = useGame((store) => store.state)
-  const { player, rewards } = state
-  const stats = formatStats(state)
+  const { player } = state
+  return (
+    <div className="hud-chip hud-player">
+      <div className="hud-portrait">
+        <AvatarBadge preset={player.preset} label={`${COPY['hud.avatar']}: ${avatarLabels[player.preset]}`} />
+      </div>
+      <div>
+        <strong className="hud-name">{player.name}</strong>
+        <span>{formatStats(state).level}</span>
+      </div>
+    </div>
+  )
+}
+
+export function StatsBar() {
+  const rewards = useGame((store) => store.state.rewards)
   const [starChange, setStarChange] = useState({ total: rewards.stars, increased: false })
   if (starChange.total !== rewards.stars) {
     setStarChange({ total: rewards.stars, increased: rewards.stars > starChange.total })
   }
 
   return (
-    <>
-      <div className="hud-chip hud-player">
-        <AvatarBadge preset={player.preset} label={`${COPY['hud.avatar']}: ${avatarLabels[player.preset]}`} />
-        <div>
-          <strong className="hud-name">{player.name}</strong>
-          <span>{stats.level}</span>
-        </div>
+    <dl className="hud-stats" aria-label={COPY['hud.stats']}>
+      <div>
+        <dt><NotebookIcon name="star" />{COPY['hud.stars']}</dt>
+        <dd>
+          {rewards.stars}
+          {starChange.increased && <StarBurst key={starChange.total} />}
+        </dd>
       </div>
-      <dl className="hud-chip hud-stats" aria-label={COPY['hud.stats']}>
-        <div>
-          <dt>{COPY['hud.stars']}</dt>
-          <dd>
-            {stats.stars}
-            {starChange.increased && <StarBurst key={starChange.total} />}
-          </dd>
-        </div>
-        <div>
-          <dt>{COPY['hud.greenPoints']}</dt>
-          <dd>{stats.green}</dd>
-        </div>
-      </dl>
-    </>
+      <div>
+        <dt><NotebookIcon name="seed" />{COPY['hud.greenPoints']}</dt>
+        <dd>{rewards.greenPoints}</dd>
+      </div>
+    </dl>
   )
 }

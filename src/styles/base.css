@@ -1,6 +1,27 @@
 :root {
-  font-family: system-ui, sans-serif;
-  line-height: 1.45;
+  --notebook-paper: #fff8e7;
+  --notebook-inset: #f1e3c6;
+  --notebook-ink: #263b2d;
+  --notebook-quiet: #4e6248;
+  --notebook-action: #ffc93c;
+  --notebook-action-hover: #ffd66b;
+  --notebook-active: #365f43;
+  --notebook-selected: #e1ebcf;
+  --notebook-focus: #215988;
+  --notebook-edge: #806548;
+  --notebook-seam: #d1bd96;
+  --notebook-sign: #ead19a;
+  --notebook-map-ground: #c9dba7;
+  --notebook-map-grove: #a6bc82;
+  --notebook-map-path: #f8e9bd;
+  --notebook-lift: 0 4px 0 #52433447, 0 10px 24px #263b2d27;
+  --notebook-edge-lift: 0 3px 0 var(--notebook-ink);
+  --notebook-radius-slot: 10px;
+  --notebook-radius-button: 14px;
+  --notebook-radius-hud: 18px;
+  --notebook-radius-panel: 24px;
+  font-family: "Nunito", "Trebuchet MS", system-ui, sans-serif;
+  line-height: 1.5;
 }
 
 * {
@@ -15,7 +36,7 @@ p {
 
 .app-shell {
   min-height: 100dvh;
-  color: var(--ink);
+  color: var(--notebook-ink);
   background: var(--cream);
 }
 
@@ -29,9 +50,25 @@ p {
 
 .card,
 .hud-chip {
-  border-radius: var(--space-large);
-  background: var(--cream);
-  box-shadow: 0 8px 24px #2e3a2f29;
+  border: 1px solid var(--notebook-edge);
+  background: var(--notebook-paper);
+  box-shadow: var(--notebook-lift);
+}
+
+.card {
+  border-radius: var(--notebook-radius-panel);
+}
+
+.hud-chip {
+  border-radius: var(--notebook-radius-hud);
+}
+
+.notebook-icon {
+  display: inline-block;
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  vertical-align: middle;
 }
 
 .menu-card {
@@ -72,28 +109,58 @@ button[data-variant] {
   min-width: 56px;
   min-height: 56px;
   padding: var(--space-small) var(--space-large);
-  border: 2px solid var(--ink);
-  border-radius: var(--space-large);
+  border: 2px solid var(--notebook-ink);
+  border-radius: var(--notebook-radius-button);
+  color: var(--notebook-ink);
+  background: var(--notebook-button-fill, var(--notebook-paper));
+  box-shadow: var(--notebook-edge-lift);
   font-weight: 750;
   cursor: pointer;
-  transition: box-shadow 150ms ease;
+  transition: background-color 100ms ease, box-shadow 100ms ease;
 }
 
 button[data-variant='accent'] {
-  background: var(--sun);
+  --notebook-button-fill: var(--notebook-action);
+  --notebook-button-hover: var(--notebook-action-hover);
 }
 
-button[data-variant='plain'] {
-  background: var(--cream);
+button[data-variant]:hover:not(:disabled) {
+  background: var(--notebook-button-hover, var(--notebook-selected));
 }
 
-button[data-variant]:hover {
-  box-shadow: 0 3px 0 var(--ink);
+button[data-variant]:active:not(:disabled) {
+  box-shadow: 0 1px 0 var(--notebook-ink);
+}
+
+button[data-variant]:disabled {
+  background: var(--notebook-inset);
+  border-color: var(--notebook-edge);
+  box-shadow: none;
+  cursor: default;
 }
 
 :focus-visible {
-  outline: 3px solid var(--ink);
-  outline-offset: 3px;
+  outline: 3px solid var(--notebook-focus);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--notebook-paper);
+}
+
+button[data-variant]:focus-visible {
+  box-shadow: 0 0 0 2px var(--notebook-paper);
+}
+
+.hud-keycap {
+  display: inline-block;
+  min-width: 1.5em;
+  padding: 0.05em 0.35em;
+  border: 1px solid var(--notebook-edge);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  color: var(--notebook-ink);
+  background: var(--notebook-inset);
+  font: inherit;
+  font-weight: 800;
+  text-align: center;
 }
 
 .avatar-form,

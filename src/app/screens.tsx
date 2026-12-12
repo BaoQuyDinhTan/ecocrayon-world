@@ -13,7 +13,7 @@ import { InteractPrompt } from '../ui/hud/InteractPrompt'
 import { InventoryStrip } from '../ui/hud/InventoryStrip'
 import { MiniMap } from '../ui/hud/MiniMap'
 import { ObjectiveBar } from '../ui/hud/ObjectiveBar'
-import { StatsBar } from '../ui/hud/StatsBar'
+import { PlayerCard, StatsBar } from '../ui/hud/StatsBar'
 import { TutorialSequence } from '../ui/hud/TutorialSequence'
 import { AvatarSetup } from '../ui/screens/AvatarSetup'
 import { DevPanel, isDevPanelAvailable } from '../ui/screens/DevPanel'
@@ -107,16 +107,23 @@ function WorldScreen() {
       <h1 id="world-heading" className="hud-chip hud-location" tabIndex={-1} ref={heading}>
         {COPY['hud.plaza']}
       </h1>
-      <StatsBar />
-      <InventoryStrip className="hud-chip hud-inventory inventory-strip" />
-      <HudActions mapVisible={mapVisible} onToggleMap={() => setMapVisible(!mapVisible)} />
+      <PlayerCard />
+      <div className="hud-pocket">
+        <div className="hud-chip hud-rewards">
+          <StatsBar />
+          <InventoryStrip className="hud-inventory inventory-strip" />
+        </div>
+        <HudActions mapVisible={mapVisible} onToggleMap={() => setMapVisible(!mapVisible)} />
+      </div>
       <WorldMiniMap key={`map-${worldEpoch}`} visible={mapVisible} />
-      <InteractPrompt />
-      <ObjectiveBar />
-      <ControlsReminder freeLook={cameraMode === 'free-look'} cameraStatus={cameraStatus} onCapture={() => {
-        cameraInput.current?.request()
-        heading.current?.focus()
-      }} />
+      <div className="hud-lower">
+        <InteractPrompt />
+        <ObjectiveBar />
+        <ControlsReminder freeLook={cameraMode === 'free-look'} cameraStatus={cameraStatus} onCapture={() => {
+          cameraInput.current?.request()
+          heading.current?.focus()
+        }} />
+      </div>
       {chapter === 'intro' && tutorialDoneForEpoch !== worldEpoch && (
         <TutorialSequence key={worldEpoch} zoneClaimsEnter={zoneClaimsEnter} onComplete={() => {
           setTutorialDoneForEpoch(worldEpoch)

@@ -60,7 +60,31 @@ function escape(target: Element, repeat = false) {
 it('keeps drag mode free of capture controls', async () => {
   await enter('drag')
   expect(button('Bật nhìn bằng chuột')).toBeUndefined()
+  expect(container.querySelector('.hud-camera')).toBeNull()
+  expect(input.request).not.toHaveBeenCalled()
   expect(container.querySelector('.hud-controls')?.textContent).toContain('Kéo chuột')
+})
+
+it('illustrates the native capture button without adding to its name', async () => {
+  await enter('free-look')
+  const capture = button('Bật nhìn bằng chuột')
+  expect(capture?.getAttribute('type')).toBe('button')
+  expect(capture?.querySelector('svg[aria-hidden="true"]')).not.toBeNull()
+  expect(capture?.getAttribute('aria-label')).toBeNull()
+  expect(capture?.getAttribute('aria-labelledby')).toBeNull()
+})
+
+it('illustrates confirmed capture in the existing live region without a second Escape announcement', async () => {
+  await enter('free-look')
+  const liveRegion = container.querySelector('.hud-camera [role="status"]')
+  status('pending')
+  expect(liveRegion?.querySelector('kbd')).toBeNull()
+  status('locked')
+
+  expect(Array.from(container.querySelectorAll('.hud-camera :is([role="status"], [aria-live])'))).toEqual([liveRegion])
+  expect(liveRegion?.querySelector('svg[aria-hidden="true"]')).not.toBeNull()
+  expect(liveRegion?.querySelector('kbd[aria-hidden="true"]')?.textContent).toBe('Esc')
+  expect(liveRegion?.querySelector('span:not([aria-hidden])')?.textContent).toBe('Nhấn Esc để thả chuột.')
 })
 
 it('requests only from the labelled click, restores world focus and presents truthful statuses', async () => {

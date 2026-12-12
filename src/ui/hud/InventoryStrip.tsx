@@ -1,6 +1,13 @@
 import { COPY } from '../../game/data/copy.vi'
 import { useGame } from '../../game/store'
 import type { SaveState } from '../../game/types'
+import { NotebookIcon } from '../common/NotebookIcon'
+
+const items = [
+  { count: 'seeds', label: 'item.seeds', icon: 'seed' },
+  { count: 'carrots', label: 'item.carrot', icon: 'carrot' },
+  { count: 'crayonBoxes', label: 'item.crayonbox', icon: 'crayon' },
+] as const
 
 export function formatItems(state: SaveState): { seeds: string; carrot: string; box: string } {
   const { seeds, carrots, crayonBoxes } = state.inventory
@@ -12,12 +19,15 @@ export function formatItems(state: SaveState): { seeds: string; carrot: string; 
 }
 
 export function InventoryStrip({ className }: { className?: string }) {
-  const { seeds, carrot, box } = formatItems(useGame((store) => store.state))
+  const inventory = useGame((store) => store.state.inventory)
   return (
     <ul className={className} aria-label={COPY['hud.inventory']}>
-      <li><span aria-hidden="true">🌱 </span>{seeds}</li>
-      <li><span aria-hidden="true">🥕 </span>{carrot}</li>
-      <li><span aria-hidden="true">🖍️ </span>{box}</li>
+      {items.map(({ count, label, icon }) => (
+        <li className="notebook-item" key={count} data-held={inventory[count] > 0}>
+          <NotebookIcon name={icon} />
+          <span>{COPY[label]} <strong>{inventory[count]}</strong></span>
+        </li>
+      ))}
     </ul>
   )
 }

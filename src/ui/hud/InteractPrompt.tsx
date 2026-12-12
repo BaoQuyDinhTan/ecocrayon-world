@@ -3,6 +3,7 @@ import { ZONES } from '../../game/data/zones'
 import { useSession } from '../../game/session'
 import { useGame } from '../../game/store'
 import { isUnlocked } from '../../game/world'
+import { NotebookIcon } from '../common/NotebookIcon'
 
 /**
  * The proximity pill. It reads the ephemeral `nearbyZone` bridge published by
@@ -21,7 +22,8 @@ export function InteractPrompt() {
           {unlocked && zone.entry !== 'walk' && (
             <><kbd className="hud-keycap">{COPY['controls.key.interact']}</kbd>{' '}</>
           )}
-          {!unlocked && <span className="hud-interact-icon" aria-hidden="true">🔒</span>}
+          {!unlocked && <NotebookIcon name="lock" />}
+          {unlocked && zone.entry === 'walk' && <NotebookIcon name="arrow" />}
           <span>{COPY[unlocked ? zone.promptKey : zone.lockedKey]}</span>
         </p>
       )}
