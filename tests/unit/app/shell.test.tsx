@@ -4,7 +4,8 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { App } from '../../../src/app/App'
 import { ErrorBoundary } from '../../../src/app/ErrorBoundary'
-import { consumeInteract } from '../../../src/engine/player/pose'
+import { consumeInteract, setPlayerPose } from '../../../src/engine/player/pose'
+import { COPY } from '../../../src/game/data/copy.vi'
 import { initialSave } from '../../../src/game/initial'
 import { useSession } from '../../../src/game/session'
 import { useGame } from '../../../src/game/store'
@@ -32,6 +33,7 @@ afterEach(async () => {
   useSession.getState().setNearbyZone(null)
   consumeInteract()
   useGame.getState().reset()
+  vi.useRealTimers()
   vi.unstubAllGlobals()
 })
 
@@ -135,6 +137,96 @@ async function enterWorld() {
   await act(async () => find<HTMLButtonElement>('button').click())
   return find<HTMLElement>('#world-heading')
 }
+
+function markerTransform() {
+  return container.querySelector('#world-minimap-player')?.getAttribute('transform') ?? null
+}
+
+function advanceMapClock(ms: number) {
+  act(() => { vi.advanceTimersByTime(ms) })
+}
+
+function clickButton(selector: string, label: string) {
+  const button = Array.from(container.querySelectorAll<HTMLButtonElement>(selector))
+    .find((element) => element.textContent === label)
+  if (!button) throw new Error(`Expected a button labeled ${label}`)
+  act(() => button.click())
+}
+
+it('renders the world footprint centers and a non-color mark for locked zones', async () => {
+  await enterWorld()
+  const markers = Array.from(container.querySelectorAll('#world-minimap [data-zone]'))
+  expect(markers.map((marker) => {
+    const dot = marker.querySelector('circle')
+    return [marker.getAttribute('data-zone'), dot?.getAttribute('cx'), dot?.getAttribute('cy')]
+  })).toEqual([
+    ['plaza', '48', '38'], ['school', '48', '21'], ['garden', '64.5', '35'],
+    ['factory', '62', '53'], ['studio', '34', '53'], ['gallery', '31.5', '35'],
+  ])
+  expect(markers.filter((marker) => marker.querySelector('path')).map((marker) => marker.getAttribute('data-zone')))
+    .toEqual(['garden', 'factory', 'studio', 'gallery'])
+})
+
+it('samples the latest published avatar position and displayed heading every 100 ms without writing the save', async () => {
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+  await enterWorld()
+  const saved = localStorage.getItem('ecocrayon-save')
+  expect(markerTransform()).toBe('translate(48 38) rotate(0)')
+
+  setPlayerPose({ x: 2, z: 4, yaw: 0 })
+  advanceMapClock(99)
+  expect(markerTransform()).toBe('translate(48 38) rotate(0)')
+  setPlayerPose({ x: 10, z: -10, yaw: Math.PI / 2 })
+  advanceMapClock(1)
+  expect(markerTransform()).toBe('translate(58 28) rotate(-90)')
+
+  setPlayerPose({ x: 10, z: -10, yaw: -Math.PI / 2 })
+  advanceMapClock(100)
+  expect(markerTransform()).toBe('translate(58 28) rotate(90)')
+  setPlayerPose({ x: 10, z: -10, yaw: -Math.PI / 2 })
+  advanceMapClock(200)
+  expect(markerTransform()).toBe('translate(58 28) rotate(90)')
+  expect(localStorage.getItem('ecocrayon-save')).toBe(saved)
+})
+
+it('stops sampling while hidden and seeds from the newest pose immediately on reopening', async () => {
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+  await enterWorld()
+  const toggle = find<HTMLButtonElement>('.hud-actions [aria-pressed]')
+  expect(toggle.getAttribute('aria-pressed')).toBe('true')
+  expect(vi.getTimerCount()).toBe(1)
+  act(() => toggle.click())
+  expect(toggle.getAttribute('aria-pressed')).toBe('false')
+  expect(markerTransform()).toBeNull()
+  expect(vi.getTimerCount()).toBe(0)
+
+  setPlayerPose({ x: -5, z: 9, yaw: Math.PI })
+  act(() => toggle.click())
+  expect(toggle.getAttribute('aria-pressed')).toBe('true')
+  expect(markerTransform()).toBe('translate(43 47) rotate(-180)')
+  expect(vi.getTimerCount()).toBe(1)
+})
+
+it.each([true, false])('resets the away-from-spawn pose with map visibility %s', async (visible) => {
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+  await enterWorld()
+  setPlayerPose({ x: -5, z: 9, yaw: Math.PI })
+  advanceMapClock(100)
+  expect(markerTransform()).toBe('translate(43 47) rotate(-180)')
+  const toggle = find<HTMLButtonElement>('.hud-actions [aria-pressed]')
+  if (!visible) act(() => toggle.click())
+
+  clickButton('.hud-actions button', COPY['settings.title'])
+  clickButton('[role="dialog"] button', COPY['settings.reset'])
+  clickButton('[role="dialog"] button', COPY['settings.confirm'])
+  expect(toggle.getAttribute('aria-pressed')).toBe(String(visible))
+  if (!visible) act(() => toggle.click())
+  expect(markerTransform()).toBe('translate(48 38) rotate(0)')
+
+  // No WebGL frame has run since reset. A subsequent sample must still be at spawn.
+  advanceMapClock(100)
+  expect(markerTransform()).toBe('translate(48 38) rotate(0)')
+})
 
 function press(target: Element, key: string, options: KeyboardEventInit = {}) {
   const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...options })

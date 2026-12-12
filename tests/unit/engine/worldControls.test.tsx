@@ -89,3 +89,16 @@ it('publishes the eased facing while stepping to view-right at spawn', () => {
   tick()
   expect(getPlayerPose().yaw).toBeLessThan(first.yaw)
 })
+
+it('keeps the pose consumed by the map unchanged during idle camera orbit', () => {
+  tick()
+  const pose = getPlayerPose()
+  const direction = camera.getWorldDirection(new Vector3())
+
+  pointer('pointerdown', 0, 0)
+  pointer('pointermove', 123, 40)
+  tick(5)
+  pointer('pointerup', 123, 40)
+  expect(camera.getWorldDirection(new Vector3()).distanceTo(direction)).toBeGreaterThan(0.1)
+  expect(getPlayerPose()).toEqual(pose)
+})

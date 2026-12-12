@@ -9,7 +9,14 @@ export interface PlayerPose {
   yaw: number
 }
 
-let pose: PlayerPose = { x: 0, z: 0, yaw: 0 }
+export const SPAWN_PLAYER_POSE: Readonly<PlayerPose> = { x: 0, z: 0, yaw: 0 }
+
+let pose: PlayerPose = SPAWN_PLAYER_POSE
+
+/** Clear the old avatar's snapshot before the replacement world publishes a frame. */
+export function resetPlayerPose(): void {
+  pose = SPAWN_PLAYER_POSE
+}
 
 /** Replace the shared pose. Called exactly once per rendered frame. */
 export function setPlayerPose(next: PlayerPose): void {

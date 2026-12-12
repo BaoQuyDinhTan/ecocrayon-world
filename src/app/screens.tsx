@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { World } from '../engine/World'
-import { requestInteract } from '../engine/player/pose'
+import { getPlayerPose, requestInteract, resetPlayerPose, SPAWN_PLAYER_POSE } from '../engine/player/pose'
+import { HERO_FOOTPRINTS, WORLD_BOUNDS, ZONE_ANCHORS } from '../engine/worldLayout'
 import { COPY } from '../game/data/copy.vi'
 import { useSession } from '../game/session'
 import { useGame } from '../game/store'
@@ -21,6 +22,41 @@ export type ScreenId = 'title' | 'avatar' | 'world'
 // Keep the direct env comparison for dead-code elimination in the Vite build.
 const WorldDevPanel = import.meta.env.VITE_TEST_HOOKS === '1' && isDevPanelAvailable(import.meta.env)
   ? DevPanel : null
+
+const villageLayout = {
+  bounds: WORLD_BOUNDS,
+  landmarks: [
+    { zone: 'plaza', ...ZONE_ANCHORS.plaza },
+    ...(['school', 'garden', 'factory', 'studio', 'gallery'] as const)
+      .map((zone) => ({ zone, ...HERO_FOOTPRINTS[zone] })),
+  ],
+} as const
+
+function WorldMiniMap({ visible }: { visible: boolean }) {
+  const lastSample = useRef(SPAWN_PLAYER_POSE)
+  const [pose, setPose] = useState(SPAWN_PLAYER_POSE)
+
+  // This bridge is keyed by world epoch, even while its map is hidden.
+  // Clear the previous world's pose before seeding the visible marker.
+  useLayoutEffect(resetPlayerPose, [])
+  useLayoutEffect(() => {
+    if (!visible) return
+
+    function sample() {
+      const next = getPlayerPose()
+      const previous = lastSample.current
+      if (next.x === previous.x && next.z === previous.z && next.yaw === previous.yaw) return
+      lastSample.current = next
+      setPose(next)
+    }
+
+    sample()
+    const timer = window.setInterval(sample, 100)
+    return () => window.clearInterval(timer)
+  }, [visible])
+
+  return visible ? <MiniMap layout={villageLayout} pose={pose} /> : null
+}
 
 // Both handlers consult the same claim: the tutorial never depends on
 // the world listener running first and canceling the event.
@@ -67,7 +103,7 @@ function WorldScreen() {
       <StatsBar />
       <InventoryStrip className="hud-chip hud-inventory inventory-strip" />
       <HudActions mapVisible={mapVisible} onToggleMap={() => setMapVisible(!mapVisible)} />
-      {mapVisible && <MiniMap />}
+      <WorldMiniMap key={`map-${worldEpoch}`} visible={mapVisible} />
       <InteractPrompt />
       <ObjectiveBar />
       {chapter === 'intro' && tutorialDoneForEpoch !== worldEpoch && (
