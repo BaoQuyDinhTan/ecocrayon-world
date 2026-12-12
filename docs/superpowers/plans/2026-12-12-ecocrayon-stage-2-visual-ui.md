@@ -32,10 +32,10 @@
 
 **Interface:** `NotebookIcon({name, className?})` exports a typed set of original decorative inline glyphs (inventory, tool, map/lock, book, mouse, pause, arrow, and preset symbols) with `aria-hidden`; no label from icon. Preserve formatting exports in `StatsBar`/`InventoryStrip`, public map helpers, `.hud-camera` and current capture status messages. A shared inventory visual modifier may be used by Task 3.
 
-- [ ] Add failing shell/HUD assertions for an illustrated capture button with accessible unchanged name and an illustrated confirmed-lock status with an Esc keycap. Assert no extra live announcement and no capture in drag mode; keep actual requests, stale state and Escape assertions.
-- [ ] Run `npm test -- tests/unit/app/cameraHud.test.tsx tests/unit/app/shell.test.tsx tests/unit/ui/formatStats.test.ts`; observe missing visual semantics and retain the baseline tests.
-- [ ] Implement approved token system and shared restyled buttons/card/focus/keycaps. HUD: paper portrait and placard, right rewards/item cluster and one row of four tools, unobstructed center, low objective/prompt, labeled map with distinct player/locks, guide and compact keyboard row. Preserve normal canvas hits, action semantics, positive feedback, SVG projection/yaw/DOM ID and muted/fallback copy. Capture stays the same synchronous native button path (no new sound behavior). Use CSS-only spacing/adaptation and reduced motion.
-- [ ] Run focused suites, full `npm test`, typecheck/lint/diff. Capture a 1280×720 HUD preview for comparison, commit scoped code/tests, and obtain independent spec/code-quality review.
+- [x] Add failing shell/HUD assertions for an illustrated capture button with accessible unchanged name and an illustrated confirmed-lock status with an Esc keycap. Assert no extra live announcement and no capture in drag mode; keep actual requests, stale state and Escape assertions.
+- [x] Run `npm test -- tests/unit/app/cameraHud.test.tsx tests/unit/app/shell.test.tsx tests/unit/ui/formatStats.test.ts`; observe missing visual semantics and retain the baseline tests.
+- [x] Implement approved token system and shared restyled buttons/card/focus/keycaps. HUD: paper portrait and placard, right rewards/item cluster and one row of four tools, unobstructed center, low objective/prompt, labeled map with distinct player/locks, guide and compact keyboard row. Preserve normal canvas hits, action semantics, positive feedback, SVG projection/yaw/DOM ID and muted/fallback copy. Capture stays the same synchronous native button path (no new sound behavior). Use CSS-only spacing/adaptation and reduced motion.
+- [x] Run focused suites, full `npm test`, typecheck/lint/diff. Capture a 1280×720 HUD preview for comparison, commit scoped code/tests, and obtain independent spec/code-quality review.
 
 ## Task 2 — Accessible notebook Settings tabs
 
