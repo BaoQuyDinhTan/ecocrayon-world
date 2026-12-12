@@ -37,7 +37,9 @@ export const useGame = create<Store>()(
           version: SAVE_VERSION,
         })
         assertDurableInvariants(state)
-        // A restart replaces the snapshot: INV6 intentionally forbids this via setSave.
+        // Snapshot replacement intentionally bypasses the transition guard: a
+        // restart regresses chapters, zones, rewards and other monotonic sections.
+        // The replacement is still shape- and durable-invariant validated above.
         set({ state })
         // Persist writes on set(), so clear companion image data afterwards.
         clearStoredPaintings()
@@ -46,6 +48,7 @@ export const useGame = create<Store>()(
         set({ state: initialSave() })
         // Persist writes on set(), so clearing must be the last storage operation.
         api.persist.clearStorage()
+        clearStoredPaintings()
       },
     }),
     {

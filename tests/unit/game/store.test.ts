@@ -217,6 +217,24 @@ it('clears the main save on reset and leaves unrelated keys intact', async () =>
   }
 })
 
+it('clears painting images on reset while removing the save and keeping unrelated keys', async () => {
+  rename('An')
+  localStorage.setItem(paintingsKey, 'image-bytes')
+  localStorage.setItem('unrelated', 'keep')
+  try {
+    useGame.getState().reset()
+    expect(useGame.getState().state).toEqual(initialSave())
+    expect(localStorage.getItem(key)).toBeNull()
+    expect(localStorage.getItem(paintingsKey)).toBeNull()
+    await useGame.persist.rehydrate()
+    expect(localStorage.getItem(key)).toBeNull()
+    expect(localStorage.getItem(paintingsKey)).toBeNull()
+    expect(localStorage.getItem('unrelated')).toBe('keep')
+  } finally {
+    localStorage.removeItem('unrelated')
+  }
+})
+
 it('hydrates from memory after a quota failure even when an older browser save still exists', async () => {
   rename('older')
   const original = localStorage.getItem(key)
@@ -364,8 +382,10 @@ function advancedSave(preset: 0 | 1 | 2) {
     save.player = { name: 'Bé An', preset }
     save.settings = { muted: true, volume: 0.35, reducedMotion: true }
     save.quest.chapter = 'gallery'
+    save.world.sceneId = 'factory'
     save.world.unlockedZones.push('garden', 'factory', 'studio', 'gallery')
     save.world.positions.village = { x: 9, y: 0, z: -4 }
+    save.world.positions.factory = { x: 2, y: 0, z: 7 }
     save.inventory.seeds = 1
     save.progress.lessonsDone.push('name.carrot')
     save.rewards.awarded.push('item.seeds', 'lesson.name.carrot')
@@ -409,9 +429,7 @@ it.each([0, 1, 2] as const)('restarts an advanced adventure with preset %i and t
   useGame.getState().restartAdventure()
 
   expect(useGame.getState().state).toEqual(restartedFrom(preset))
-  expect(JSON.parse(localStorage.getItem(key) ?? '{}')).toEqual({
-    state: restartedFrom(preset), version: 1,
-  })
+  expect(localStorage.getItem(key)).toBe(JSON.stringify({ state: restartedFrom(preset), version: 1 }))
   expect(localStorage.getItem(paintingsKey)).toBeNull()
   expect(localStorage.getItem('unrelated')).toBe('keep')
   localStorage.removeItem('unrelated')
@@ -432,6 +450,23 @@ it('validates the restart through persistence and leaves bytes untouched when se
 
   expect(() => useGame.getState().restartAdventure()).toThrow(/save shape/i)
   expect(localStorage.getItem(key)).toBe(raw)
+})
+
+it('publishes the restarted save when companion painting cleanup fails', () => {
+  advancedSave(2)
+  localStorage.setItem(paintingsKey, 'image-bytes')
+  const remove = vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {
+    throw new DOMException('Blocked', 'SecurityError')
+  })
+  try {
+    expect(() => useGame.getState().restartAdventure()).not.toThrow()
+    expect(useGame.getState().state).toEqual(restartedFrom(2))
+    expect(localStorage.getItem(key)).toBe(JSON.stringify({ state: restartedFrom(2), version: 1 }))
+    expect(localStorage.getItem(paintingsKey)).toBe('image-bytes')
+  } finally {
+    remove.mockRestore()
+    localStorage.removeItem(paintingsKey)
+  }
 })
 
 it('rehydrates the restarted profile without reseeding adventure progress', async () => {

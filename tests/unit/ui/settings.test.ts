@@ -79,7 +79,7 @@ it('restarts with the profile only after inline confirmation and clears adventur
     settings: { muted: true, volume: 0.4, reducedMotion: true },
   }
   expect(useGame.getState().state).toEqual(expected)
-  expect(JSON.parse(localStorage.getItem('ecocrayon-save') ?? '{}')).toEqual({ state: expected, version: 1 })
+  expect(localStorage.getItem('ecocrayon-save')).toBe(JSON.stringify({ state: expected, version: 1 }))
   expect(localStorage.getItem('ecocrayon-paintings-v1')).toBeNull()
   expect(useSession.getState()).toMatchObject({
     worldEpoch: epoch + 1, nearbyZone: null, lockedAttempt: null, panel: null, frameloop: 'always',
