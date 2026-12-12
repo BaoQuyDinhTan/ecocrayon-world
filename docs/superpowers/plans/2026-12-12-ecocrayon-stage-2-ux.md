@@ -10,6 +10,8 @@
 
 **Spec:** [Approved Stage 2 UX amendment](../specs/2026-12-12-ecocrayon-stage-2-ux-design.md).
 
+For the follow-up to the `stage-2-ux` playtest, see the [UX v2 implementation plan](2026-12-12-ecocrayon-stage-2-ux-v2.md).
+
 ## Constraints and baseline
 
 - Existing `ecocrayon-stage-2` worktree, base `f17ab85`. Preserve the original tag. No Stage 3 or merge.

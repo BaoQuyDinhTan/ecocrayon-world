@@ -2,6 +2,8 @@
 
 **Status:** Approved for the Stage 2 UX refinement. Amends §§6 and 8 of the approved v0.4 design. The `stage-2` tag at `f17ab85` remains the original technical checkpoint.
 
+The [approved UX v2 amendment](2026-12-12-ecocrayon-stage-2-ux-v2-design.md) adds safe unfinished destinations, profile-preserving restart, and optional free mouse-look after the `stage-2-ux` checkpoint.
+
 ## Findings
 
 - `Player.tsx` passes the raw keyboard axes into `stepPlayer.ts`, which treats them as world X/Z. Orbiting changes the view, but the same input still follows the same world axis. Even at spawn, world `+X` is screen-left when looking along `+Z`. The avatar mesh also takes the computed velocity heading without smoothing.
