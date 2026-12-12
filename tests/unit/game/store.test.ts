@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { initialSave } from '../../../src/game/initial'
+import { initialSave, restartSave } from '../../../src/game/initial'
 import { saveStorage } from '../../../src/game/persist'
 import { useGame } from '../../../src/game/store'
-import type { PaintingMeta } from '../../../src/game/types'
+import type { PaintingMeta, SaveState } from '../../../src/game/types'
 
 const key = 'ecocrayon-save'
+const paintingsKey = 'ecocrayon-paintings-v1'
 
 beforeEach(() => useGame.getState().reset())
 afterEach(() => {
@@ -356,6 +357,108 @@ it('keeps a pending value in memory while the browser baseline cannot be read', 
   expect(localStorage.getItem(key)).toBe(raw)
   await useGame.persist.rehydrate()
   expect(JSON.parse(localStorage.getItem(key) ?? '{}').state.player.name).toBe('pending')
+})
+
+function advancedSave(preset: 0 | 1 | 2) {
+  useGame.getState().setSave((save) => {
+    save.player = { name: 'Bé An', preset }
+    save.settings = { muted: true, volume: 0.35, reducedMotion: true }
+    save.quest.chapter = 'gallery'
+    save.world.unlockedZones.push('garden', 'factory', 'studio', 'gallery')
+    save.world.positions.village = { x: 9, y: 0, z: -4 }
+    save.inventory.seeds = 1
+    save.progress.lessonsDone.push('name.carrot')
+    save.rewards.awarded.push('item.seeds', 'lesson.name.carrot')
+    save.rewards.stars = 2
+    save.paintings = [{ id: 'art', title: 'Tranh của em', createdAt: 1 }]
+    save.flags.certificateSeen = true
+    save.flags.creditsSeen = true
+    return save
+  })
+}
+
+function restartedFrom(preset: 0 | 1 | 2): SaveState {
+  return {
+    ...initialSave(),
+    player: { name: 'Bé An', preset },
+    settings: { muted: true, volume: 0.35, reducedMotion: true },
+  }
+}
+
+it('builds a fresh adventure snapshot that copies the whole profile and settings objects', () => {
+  const previous = initialSave()
+  previous.player = { name: 'Bé An', preset: 2 }
+  const settings = {
+    muted: true, volume: 0.4, reducedMotion: true,
+    camera: { mode: 'free-look', sensitivity: 1.4 },
+  } as unknown as SaveState['settings']
+  previous.settings = settings
+
+  const next = restartSave(previous)
+  expect(next).toEqual({ ...initialSave(), player: { name: 'Bé An', preset: 2 }, settings })
+  expect(next.player).not.toBe(previous.player)
+  expect(next.settings).not.toBe(settings)
+})
+
+it.each([0, 1, 2] as const)('restarts an advanced adventure with preset %i and the exact profile', (preset) => {
+  advancedSave(preset)
+  localStorage.setItem(paintingsKey, 'image-bytes')
+  localStorage.setItem('unrelated', 'keep')
+  expect(useGame.getState().restartAdventure).toBeTypeOf('function')
+
+  useGame.getState().restartAdventure()
+
+  expect(useGame.getState().state).toEqual(restartedFrom(preset))
+  expect(JSON.parse(localStorage.getItem(key) ?? '{}')).toEqual({
+    state: restartedFrom(preset), version: 1,
+  })
+  expect(localStorage.getItem(paintingsKey)).toBeNull()
+  expect(localStorage.getItem('unrelated')).toBe('keep')
+  localStorage.removeItem('unrelated')
+})
+
+it('replaces a completed snapshot directly instead of applying the chapter transition guard', () => {
+  useGame.getState().setSave((save) => ({ ...save, quest: { chapter: 'complete' } }))
+
+  expect(() => useGame.getState().restartAdventure()).not.toThrow()
+  expect(useGame.getState().state.quest.chapter).toBe('intro')
+})
+
+it('validates the restart through persistence and leaves bytes untouched when settings are malformed', () => {
+  rename('An')
+  const raw = localStorage.getItem(key)
+  const live = useGame.getState().state
+  ;(live.settings as { volume: number }).volume = 2
+
+  expect(() => useGame.getState().restartAdventure()).toThrow(/save shape/i)
+  expect(localStorage.getItem(key)).toBe(raw)
+})
+
+it('rehydrates the restarted profile without reseeding adventure progress', async () => {
+  advancedSave(1)
+  useGame.getState().restartAdventure()
+  const raw = localStorage.getItem(key)
+  expect(raw).not.toBeNull()
+  localStorage.removeItem(paintingsKey)
+
+  useGame.getState().reset()
+  localStorage.setItem(key, raw ?? '')
+  await useGame.persist.rehydrate()
+
+  expect(useGame.getState().state).toEqual(restartedFrom(1))
+  expect(useGame.getState().state.paintings).toEqual([])
+  expect(useGame.getState().state.quest.chapter).toBe('intro')
+})
+
+it('keeps full reset independent from adventure restart', () => {
+  advancedSave(0)
+  useGame.getState().restartAdventure()
+  expect(useGame.getState().state.player.name).toBe('Bé An')
+
+  useGame.getState().reset()
+
+  expect(useGame.getState().state).toEqual(initialSave())
+  expect(localStorage.getItem(key)).toBeNull()
 })
 
 it.each([null, 'existing'])('recovers a previously unreadable key with browser value %j', (browserName) => {

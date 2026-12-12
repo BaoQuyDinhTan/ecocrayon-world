@@ -3,6 +3,7 @@ import { assertDurableInvariants, CHAPTER_ORDER, FACTORY_STEP_ORDER } from './in
 import type { BadgeId, LessonId, SaveState, ZoneId } from './types'
 
 export const SAVE_VERSION = 1
+export const PAINTINGS_STORAGE_KEY = 'ecocrayon-paintings-v1'
 
 const zones: readonly ZoneId[] = ['plaza', 'school', 'garden', 'factory', 'studio', 'gallery']
 const lessons: readonly LessonId[] = ['name.carrot', 'color.match', 'shape.carrot']
@@ -135,6 +136,15 @@ function readWithFallback(name: string): string | null {
   confirmedValues.set(name, browser)
   pendingValues.delete(name)
   return browser
+}
+
+// Painting images are a best-effort companion store; the validated main save is authoritative.
+export function clearStoredPaintings(): void {
+  try {
+    localStorage.removeItem(PAINTINGS_STORAGE_KEY)
+  } catch {
+    // Storage may be unavailable; the in-memory save has already been replaced.
+  }
 }
 
 export const saveStorage: PersistStorage<SaveState, void> = {

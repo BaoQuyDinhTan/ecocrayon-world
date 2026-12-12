@@ -16,8 +16,8 @@ export function Settings() {
     useGame.getState().setSave((save) => ({ ...save, settings: { ...save.settings, ...change } }))
   }
 
-  function reset() {
-    useGame.getState().reset()
+  function restartAdventure() {
+    useGame.getState().restartAdventure()
     useSession.getState().resetWorld()
     closePanel()
   }
@@ -45,7 +45,7 @@ export function Settings() {
         <Button variant="plain" onClick={() => setConfirming(!confirming)}>
           {COPY[confirming ? 'settings.cancel' : 'settings.reset']}
         </Button>
-        {confirming && <Button aria-describedby="reset-question" onClick={reset}>{COPY['settings.confirm']}</Button>}
+        {confirming && <Button aria-describedby="reset-question" onClick={restartAdventure}>{COPY['settings.confirm']}</Button>}
         <Button variant={confirming ? 'plain' : 'accent'} onClick={closePanel}>{COPY['panel.close']}</Button>
       </div>
     </PanelShell>

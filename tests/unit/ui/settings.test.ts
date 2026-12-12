@@ -28,6 +28,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount())
   useSession.getState().closePanel()
+  localStorage.removeItem('ecocrayon-paintings-v1')
   container.remove()
   opener.remove()
   vi.useRealTimers()
@@ -44,11 +45,20 @@ it('uses a bounded volume for settings', () => {
   expect([-1, 0.5, 2].map(clampVolume)).toEqual([0, 0.5, 1])
 })
 
-it('resets the save and world epoch only after inline confirmation', () => {
+it('restarts with the profile only after inline confirmation and clears adventure data', () => {
   useGame.getState().setSave((save) => {
-    save.player.name = 'Bin'
+    save.player = { name: 'Bin', preset: 2 }
+    save.settings = { muted: true, volume: 0.4, reducedMotion: true }
+    save.quest.chapter = 'gallery'
+    save.inventory.seeds = 1
+    save.progress.lessonsDone.push('name.carrot')
+    save.rewards.awarded.push('item.seeds', 'lesson.name.carrot')
+    save.rewards.stars = 2
+    save.paintings = [{ id: 'art', title: 'Tranh', createdAt: 1 }]
     return save
   })
+  localStorage.setItem('ecocrayon-paintings-v1', 'image-bytes')
+  const saved = localStorage.getItem('ecocrayon-save')
   const session = useSession.getState()
   const epoch = session.worldEpoch
   act(() => {
@@ -60,14 +70,55 @@ it('resets the save and world epoch only after inline confirmation', () => {
   expect(container.querySelector('[role="dialog"]')?.getAttribute('aria-modal')).toBe('true')
   act(() => button('Bắt đầu lại').click())
   expect(useGame.getState().state.player.name).toBe('Bin')
+  expect(localStorage.getItem('ecocrayon-save')).toBe(saved)
   expect(useSession.getState().worldEpoch).toBe(epoch)
   act(() => button('Xác nhận').click())
-  expect(useGame.getState().state).toEqual(initialSave())
-  expect(localStorage.getItem('ecocrayon-save')).toBeNull()
+  const expected = {
+    ...initialSave(),
+    player: { name: 'Bin', preset: 2 },
+    settings: { muted: true, volume: 0.4, reducedMotion: true },
+  }
+  expect(useGame.getState().state).toEqual(expected)
+  expect(JSON.parse(localStorage.getItem('ecocrayon-save') ?? '{}')).toEqual({ state: expected, version: 1 })
+  expect(localStorage.getItem('ecocrayon-paintings-v1')).toBeNull()
   expect(useSession.getState()).toMatchObject({
     worldEpoch: epoch + 1, nearbyZone: null, lockedAttempt: null, panel: null, frameloop: 'always',
   })
   expect(document.activeElement).toBe(opener)
+})
+
+it('leaves the save bytes and world/session state untouched when restart is cancelled', () => {
+  useGame.getState().setSave((save) => {
+    save.player = { name: 'Bin', preset: 1 }
+    save.quest.chapter = 'garden'
+    save.inventory.seeds = 1
+    save.rewards.awarded.push('item.seeds')
+    return save
+  })
+  localStorage.setItem('ecocrayon-paintings-v1', 'image-bytes')
+  const saved = localStorage.getItem('ecocrayon-save')
+  const session = useSession.getState()
+  const epoch = session.worldEpoch
+  act(() => {
+    root.render(createElement(PanelHost))
+    session.openPanel('settings')
+    session.noteLockedAttempt('garden')
+  })
+  act(() => button('Bắt đầu lại').click())
+  const world = { ...useSession.getState() }
+  act(() => button('Hủy').click())
+
+  expect(useGame.getState().state).toMatchObject({
+    player: { name: 'Bin', preset: 1 }, quest: { chapter: 'garden' }, inventory: { seeds: 1 },
+  })
+  expect(localStorage.getItem('ecocrayon-save')).toBe(saved)
+  expect(localStorage.getItem('ecocrayon-paintings-v1')).toBe('image-bytes')
+  expect(useSession.getState()).toMatchObject({
+    worldEpoch: epoch, panel: world.panel, frameloop: world.frameloop,
+    nearbyZone: world.nearbyZone, lockedAttempt: world.lockedAttempt,
+  })
+  expect(container.querySelector('[role="status"]')).toBeNull()
+  localStorage.removeItem('ecocrayon-paintings-v1')
 })
 
 it('wraps focus in both directions and restores the opener on close', () => {

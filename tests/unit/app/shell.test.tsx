@@ -217,7 +217,7 @@ it('stops sampling while hidden and seeds from the newest pose immediately on re
   expect(vi.getTimerCount()).toBe(1)
 })
 
-it.each([true, false])('resets the away-from-spawn pose with map visibility %s', async (visible) => {
+it.each([true, false])('restarts the away-from-spawn pose with map visibility %s', async (visible) => {
   vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
   await enterWorld()
   setPlayerPose({ x: -5, z: 9, yaw: Math.PI })
@@ -225,15 +225,17 @@ it.each([true, false])('resets the away-from-spawn pose with map visibility %s',
   expect(markerTransform()).toBe('translate(43 47) rotate(-180)')
   const toggle = find<HTMLButtonElement>('.hud-actions [aria-pressed]')
   if (!visible) act(() => toggle.click())
+  const epoch = useSession.getState().worldEpoch
 
   clickButton('.hud-actions button', COPY['settings.title'])
   clickButton('[role="dialog"] button', COPY['settings.reset'])
   clickButton('[role="dialog"] button', COPY['settings.confirm'])
+  expect(useSession.getState().worldEpoch).toBe(epoch + 1)
   expect(toggle.getAttribute('aria-pressed')).toBe(String(visible))
   if (!visible) act(() => toggle.click())
   expect(markerTransform()).toBe('translate(48 38) rotate(0)')
 
-  // No WebGL frame has run since reset. A subsequent sample must still be at spawn.
+  // No WebGL frame has run since restart. A subsequent sample must still be at spawn.
   advanceMapClock(100)
   expect(markerTransform()).toBe('translate(48 38) rotate(0)')
 })

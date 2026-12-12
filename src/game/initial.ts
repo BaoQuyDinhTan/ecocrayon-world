@@ -18,3 +18,12 @@ export function initialSave(): SaveState {
     flags: { certificateSeen: false, creditsSeen: false, certificateAt: null },
   }
 }
+
+export function restartSave(previous: SaveState): SaveState {
+  const fresh = initialSave()
+  return {
+    ...fresh,
+    player: { ...fresh.player, ...structuredClone(previous.player) },
+    settings: { ...fresh.settings, ...structuredClone(previous.settings) },
+  }
+}

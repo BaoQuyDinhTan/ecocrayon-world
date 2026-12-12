@@ -1,8 +1,8 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { initialSave } from './initial'
+import { initialSave, restartSave } from './initial'
 import { assertDurableInvariants, assertSaveTransition } from './invariants'
-import { encodeStoredSave, SAVE_VERSION, saveStorage } from './persist'
+import { clearStoredPaintings, encodeStoredSave, SAVE_VERSION, saveStorage } from './persist'
 import type { SaveState, ZoneId } from './types'
 import { enterZone as applyZoneEntry, isUnlocked, type GroundPoint } from './world'
 
@@ -10,6 +10,7 @@ interface Store {
   state: SaveState
   setSave: (updater: (state: SaveState) => SaveState) => void
   enterZone: (zone: ZoneId, fromPos: GroundPoint, spawn?: GroundPoint) => void
+  restartAdventure: () => void
   reset: () => void
 }
 
@@ -29,6 +30,17 @@ export const useGame = create<Store>()(
         const { state, setSave } = get()
         if (!isUnlocked(state, zone)) return
         setSave((draft) => applyZoneEntry(draft, zone, fromPos, spawn))
+      },
+      restartAdventure: () => {
+        const { state } = encodeStoredSave({
+          state: restartSave(get().state),
+          version: SAVE_VERSION,
+        })
+        assertDurableInvariants(state)
+        // A restart replaces the snapshot: INV6 intentionally forbids this via setSave.
+        set({ state })
+        // Persist writes on set(), so clear companion image data afterwards.
+        clearStoredPaintings()
       },
       reset: () => {
         set({ state: initialSave() })
