@@ -489,6 +489,36 @@
   }
 }
 
+/* At 1080p the camera control shares the reminder row, as in the approved
+   mockup. The 720p plate keeps its approved second line. */
+@media (min-width: 1600px) {
+  .hud-controls:has(.hud-camera) {
+    width: max-content;
+    max-width: min(100%, 60rem);
+    min-height: 70px;
+  }
+
+  .hud-camera {
+    flex: 0 1 auto;
+    flex-wrap: nowrap;
+    min-height: 0;
+    padding: 0;
+    border-top: 0;
+  }
+
+  .hud-camera-status[data-status='locked'] {
+    min-height: 56px;
+  }
+
+  .hud-guide {
+    max-width: 26rem;
+  }
+
+  .hud-guide p {
+    max-width: none;
+  }
+}
+
 @media (max-width: 960px) {
   .world-screen {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

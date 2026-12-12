@@ -37,7 +37,10 @@ export function MiniMap({ layout, pose }: { layout: MapLayout; pose: MapPosition
         <rect x={corner.x} y={corner.y} width={maxX - minX} height={maxZ - minZ} rx="4" fill="var(--notebook-map-ground)" />
         <path d="M4 13 17 7 32 14 48 8 63 13 79 7 92 14V5H4ZM4 53l14-2 5 13 13 7H4ZM75 71l6-14 11-4v18Z" fill="var(--notebook-map-grove)" />
         {plaza && points.filter(({ zone }) => zone !== 'plaza').map(({ zone, x, y }) => (
-          <path key={zone} d={`M${plaza.x} ${plaza.y}L${x} ${y}`} stroke="var(--notebook-map-path)" strokeWidth="4" />
+          <g key={zone}>
+            <path d={`M${plaza.x} ${plaza.y}L${x} ${y}`} stroke="var(--notebook-edge)" strokeOpacity=".35" strokeWidth="5" />
+            <path d={`M${plaza.x} ${plaza.y}L${x} ${y}`} stroke="var(--notebook-map-path)" strokeWidth="3" />
+          </g>
         ))}
         <path d="M84 20v-8m-2.5 3 2.5-3 2.5 3" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
         {points.map(({ zone, x, y, locked }) => (
