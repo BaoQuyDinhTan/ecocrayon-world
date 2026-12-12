@@ -123,3 +123,55 @@ it('discards the queued press on unmount', async () => {
   await act(async () => root.render(<ZoneTrigger />))
   expectFreshSchoolPress()
 })
+
+it('opens an ephemeral panel at the unlocked factory door and never transitions the durable scene', () => {
+  useGame.getState().setSave((save) => {
+    save.world.unlockedZones.push('factory')
+    return save
+  })
+  const saved = localStorage.getItem('ecocrayon-save')
+  const state = useGame.getState().state
+  setPlayerPose({ x: 14, z: 11.5, yaw: 0 })
+  frame()
+  expect(useSession.getState().nearbyZone).toBe('factory')
+
+  requestInteract()
+  frame()
+
+  expect(useGame.getState().state.world.sceneId).toBe('village')
+  expect(useSession.getState()).toMatchObject({ panel: 'factory', frameloop: 'never', nearbyZone: null })
+  expect(useGame.getState().state).toBe(state)
+  expect(localStorage.getItem('ecocrayon-save')).toBe(saved)
+})
+
+it.each([
+  { zone: 'garden', pose: { x: 11.5, z: -3, yaw: Math.PI / 2 } },
+  { zone: 'factory', pose: { x: 14, z: 11.5, yaw: 0 } },
+  { zone: 'studio', pose: { x: -14, z: 11.5, yaw: 0 } },
+  { zone: 'gallery', pose: { x: -12.5, z: -1.1, yaw: -Math.PI / 2 } },
+])('records a locked $zone attempt without opening a panel or modifying the save', ({ zone, pose }) => {
+  const state = useGame.getState().state
+  setPlayerPose(pose)
+  requestInteract()
+  frame()
+  expect(useSession.getState()).toMatchObject({ lockedAttempt: zone, panel: null, frameloop: 'always' })
+  expect(useGame.getState().state).toBe(state)
+  expect(localStorage.getItem('ecocrayon-save')).toBeNull()
+})
+
+it('leaves the unlocked garden walk-in active', () => {
+  useGame.getState().setSave((save) => {
+    save.world.unlockedZones.push('garden')
+    return save
+  })
+  const saved = localStorage.getItem('ecocrayon-save')
+  setPlayerPose({ x: 11.5, z: -3, yaw: Math.PI / 2 })
+  requestInteract()
+  frame()
+  expect(useSession.getState()).toMatchObject({ nearbyZone: 'garden', lockedAttempt: null, panel: null, frameloop: 'always' })
+
+  setPlayerPose({ x: 13, z: -3, yaw: Math.PI / 2 })
+  frame()
+  expect(useSession.getState().nearbyZone).toBeNull()
+  expect(localStorage.getItem('ecocrayon-save')).toBe(saved)
+})

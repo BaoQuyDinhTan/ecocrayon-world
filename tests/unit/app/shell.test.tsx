@@ -4,14 +4,23 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { App } from '../../../src/app/App'
 import { ErrorBoundary } from '../../../src/app/ErrorBoundary'
-import { consumeInteract, setPlayerPose } from '../../../src/engine/player/pose'
+import { consumeInteract, requestInteract, setPlayerPose, type PlayerPose } from '../../../src/engine/player/pose'
+import { ZoneTrigger } from '../../../src/engine/village/ZoneTrigger'
 import { COPY } from '../../../src/game/data/copy.vi'
 import { initialSave } from '../../../src/game/initial'
 import { useSession } from '../../../src/game/session'
 import { useGame } from '../../../src/game/store'
+import type { ZoneId } from '../../../src/game/types'
 
 let container: HTMLDivElement
 let root: Root | undefined
+let triggerFrame: (() => void) | undefined
+
+// Keep the normal Canvas DOM. Drive only the real trigger outside WebGL.
+vi.mock('@react-three/fiber', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@react-three/fiber')>(),
+  useFrame: (callback: () => void) => { triggerFrame = callback },
+}))
 
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
@@ -28,6 +37,7 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => root?.unmount())
   root = undefined
+  triggerFrame = undefined
   container.remove()
   useSession.getState().closePanel()
   useSession.getState().setNearbyZone(null)
@@ -37,9 +47,9 @@ afterEach(async () => {
   vi.unstubAllGlobals()
 })
 
-async function renderApp() {
+async function renderApp(withZoneTrigger = false) {
   root = createRoot(container)
-  await act(async () => root?.render(<App />))
+  await act(async () => root?.render(<><App />{withZoneTrigger && <ZoneTrigger />}</>))
 }
 
 function find<ElementType extends HTMLElement>(selector: string): ElementType {
@@ -131,9 +141,9 @@ it('offers a focused recovery action without exposing errors or changing the sav
   expect(localStorage.getItem('ecocrayon-save')).toBe(raw)
 })
 
-async function enterWorld() {
+async function enterWorld(withZoneTrigger = false) {
   useGame.getState().setSave((save) => ({ ...save, player: { name: 'Bin', preset: 0 } }))
-  await renderApp()
+  await renderApp(withZoneTrigger)
   await act(async () => find<HTMLButtonElement>('button').click())
   return find<HTMLElement>('#world-heading')
 }
@@ -233,6 +243,97 @@ function press(target: Element, key: string, options: KeyboardEventInit = {}) {
   act(() => target.dispatchEvent(event))
   return event.defaultPrevented
 }
+
+function tickTrigger() {
+  if (!triggerFrame) throw new Error('Expected ZoneTrigger to register a frame')
+  act(triggerFrame)
+}
+
+function returnDialog(title: string, message: string) {
+  const dialog = find('[role="dialog"][aria-modal="true"]')
+  const heading = document.getElementById(dialog.getAttribute('aria-labelledby') ?? '')
+  expect(dialog.contains(heading)).toBe(true)
+  expect(heading?.textContent).toBe(title)
+  expect(dialog.textContent).toContain(message)
+  const button = find<HTMLButtonElement>('[role="dialog"] button')
+  expect(button.textContent).toBe('Quay lại làng')
+  expect(document.activeElement).toBe(button)
+  expect(useSession.getState().frameloop).toBe('never')
+  return button
+}
+
+it.each(['button', 'Escape'])('returns from the actual school trigger via %s and needs fresh input', async (closeWith) => {
+  const world = await enterWorld(true)
+  const saved = localStorage.getItem('ecocrayon-save')
+  const state = useGame.getState().state
+  setPlayerPose({ x: 0, z: -14, yaw: Math.PI })
+  tickTrigger()
+  // A player who has clicked the canvas may no longer have the world heading focused.
+  world.blur()
+  expect(press(find('canvas'), 'Enter')).toBe(true)
+  tickTrigger()
+  const back = returnDialog('Lớp học', 'Lớp học đang được chuẩn bị.')
+
+  requestInteract()
+  if (closeWith === 'button') act(() => back.click())
+  else expect(press(back, 'Escape')).toBe(true)
+
+  expect(container.querySelector('[role="dialog"]')).toBeNull()
+  expect(document.activeElement).toBe(world)
+  expect(useSession.getState().frameloop).toBe('always')
+  tickTrigger()
+  expect(container.querySelector('[role="dialog"]')).toBeNull()
+  expect(useSession.getState().nearbyZone).toBe('school')
+  expect(press(world, 'Enter', { repeat: true })).toBe(false)
+  tickTrigger()
+  expect(container.querySelector('[role="dialog"]')).toBeNull()
+  expect(press(world, 'Enter')).toBe(true)
+  tickTrigger()
+  returnDialog('Lớp học', 'Lớp học đang được chuẩn bị.')
+  expect(useGame.getState().state).toBe(state)
+  expect(localStorage.getItem('ecocrayon-save')).toBe(saved)
+})
+
+it.each(['achievements', 'certificate', 'credits'] as const)('can dismiss the fallback for %s', async (panel) => {
+  const world = await enterWorld()
+  const saved = localStorage.getItem('ecocrayon-save')
+  act(() => useSession.getState().openPanel(panel))
+  const back = returnDialog('Chưa sẵn sàng', 'Nội dung đang được chuẩn bị.')
+  expect(press(back, 'Escape')).toBe(true)
+  expect(container.querySelector('[role="dialog"]')).toBeNull()
+  expect(document.activeElement).toBe(world)
+  expect(useSession.getState().frameloop).toBe('always')
+  expect(localStorage.getItem('ecocrayon-save')).toBe(saved)
+})
+
+const unfinishedDoors: { zone: ZoneId; pose: PlayerPose }[] = [
+  { zone: 'factory', pose: { x: 14, z: 11.5, yaw: 0 } },
+  { zone: 'studio', pose: { x: -14, z: 11.5, yaw: 0 } },
+  { zone: 'gallery', pose: { x: -12.5, z: -1.1, yaw: -Math.PI / 2 } },
+]
+
+it.each(unfinishedDoors)('shows a return dialog from the unlocked $zone door without changing the save', async ({ zone, pose }) => {
+  useGame.getState().setSave((save) => {
+    save.world.unlockedZones.push(zone)
+    return save
+  })
+  const world = await enterWorld(true)
+  const saved = localStorage.getItem('ecocrayon-save')
+  const state = useGame.getState().state
+  setPlayerPose(pose)
+  tickTrigger()
+  expect(useSession.getState().nearbyZone).toBe(zone)
+  expect(press(world, 'Enter')).toBe(true)
+  tickTrigger()
+  const back = returnDialog('Chưa sẵn sàng', 'Nội dung đang được chuẩn bị.')
+  expect(useGame.getState().state.world.sceneId).toBe('village')
+  act(() => back.click())
+  expect(container.querySelector('[role="dialog"]')).toBeNull()
+  expect(useSession.getState().frameloop).toBe('always')
+  expect(document.activeElement).toBe(world)
+  expect(useGame.getState().state).toBe(state)
+  expect(localStorage.getItem('ecocrayon-save')).toBe(saved)
+})
 
 it('updates the same polite proximity status from empty to nearby and clears it when a panel opens', async () => {
   await enterWorld()

@@ -6,13 +6,9 @@ import { isPanelZone } from '../../game/data/zones'
 import {
   isUnlocked,
   nearestTrigger,
-  type GroundPoint,
   type TriggerPoint,
 } from '../../game/world'
 import { consumeInteract, getPlayerPose } from '../player/pose'
-
-/** Factory interior spawn from spec §6: at the door, facing the stations. */
-const FACTORY_SPAWN: GroundPoint = { x: 0, y: 0, z: 4.4 }
 
 /**
  * Task 10 trigger points sit on the actual door/gate faces rather than at the
@@ -88,14 +84,9 @@ export function ZoneTrigger() {
       return
     }
 
-    if (isPanelZone(nearby)) {
+    // Stage 2 has no factory interior yet. Keep the player in the village.
+    if (isPanelZone(nearby) || nearby === 'factory') {
       session.openPanel(nearby)
-      return
-    }
-
-    if (nearby === 'factory') {
-      useGame.getState().enterZone(nearby, pose, FACTORY_SPAWN)
-      session.setNearbyZone(null)
     }
     // Walk zones (garden/plaza) need no key press; walking through is the entry.
   })

@@ -90,6 +90,26 @@ it('publishes the eased facing while stepping to view-right at spawn', () => {
   expect(getPlayerPose().yaw).toBeLessThan(first.yaw)
 })
 
+it('does not resume a held movement key after returning from the school panel', () => {
+  window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' }))
+  tick(5)
+  expect(getPlayerPose().z).toBeGreaterThan(0)
+
+  useSession.getState().openPanel('school')
+  useSession.getState().closePanel()
+  // Let the existing movement deceleration finish before testing the key repeat.
+  tick(5)
+  const beforeRepeat = getPlayerPose()
+  window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW', repeat: true }))
+  tick(5)
+  expect(getPlayerPose()).toEqual(beforeRepeat)
+
+  window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW' }))
+  window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' }))
+  tick(5)
+  expect(getPlayerPose().z).toBeGreaterThan(beforeRepeat.z)
+})
+
 it('keeps the pose consumed by the map unchanged during idle camera orbit', () => {
   tick()
   const pose = getPlayerPose()

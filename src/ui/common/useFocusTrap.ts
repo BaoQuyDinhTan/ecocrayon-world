@@ -9,7 +9,11 @@ function focusableElements(dialog: HTMLElement): HTMLElement[] {
   ))
 }
 
-export function useFocusTrap(ref: RefObject<HTMLElement | null>, active: boolean) {
+export function useFocusTrap(
+  ref: RefObject<HTMLElement | null>,
+  active: boolean,
+  getReturnFocus?: () => HTMLElement | null,
+) {
   useEffect(() => {
     const dialog = ref.current
     if (!active || !dialog) return
@@ -37,7 +41,8 @@ export function useFocusTrap(ref: RefObject<HTMLElement | null>, active: boolean
     return () => {
       document.removeEventListener('keydown', onKeyDown)
       document.removeEventListener('focusin', onFocusIn)
-      if (previous instanceof HTMLElement && previous.isConnected) previous.focus()
+      const target = getReturnFocus?.() ?? previous
+      if (target instanceof HTMLElement && target.isConnected) target.focus()
     }
-  }, [active, ref])
+  }, [active, ref, getReturnFocus])
 }

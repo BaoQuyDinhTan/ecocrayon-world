@@ -1,10 +1,14 @@
 import { useId, useRef, type ReactNode } from 'react'
 import { useFocusTrap } from './useFocusTrap'
 
-export function PanelShell({ title, children }: { title: string; children: ReactNode }) {
+export function PanelShell({ title, children, getReturnFocus }: {
+  title: string
+  children: ReactNode
+  getReturnFocus?: () => HTMLElement | null
+}) {
   const dialog = useRef<HTMLElement>(null)
   const headingId = useId()
-  useFocusTrap(dialog, true)
+  useFocusTrap(dialog, true, getReturnFocus)
 
   return (
     <div className="panel-backdrop">

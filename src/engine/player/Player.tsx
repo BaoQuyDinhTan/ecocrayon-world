@@ -68,11 +68,11 @@ export function Player({ reducedMotion, orbitRef }: {
       // Movement keys are ignored while a panel is open or focus sits in a
       // text field; `getState()` keeps this fresh without re-rendering.
       const session = useSession.getState()
-      if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey) return
+      // Auto-repeat must not reactivate keys cleared during a panel transition.
+      if (event.defaultPrevented || event.repeat || event.ctrlKey || event.altKey || event.metaKey) return
       if (!shouldHandleGameKey(event.target, session.panel !== null || session.frameloop === 'never')) return
       if (INTERACT_CODES.has(event.code)) {
-        // Interact is edge-triggered: auto-repeat must not spam it.
-        if (!event.repeat) requestInteract()
+        requestInteract()
         return
       }
       keys.add(event.code)
