@@ -70,3 +70,21 @@ export const FACTORY_STEPS: readonly FactoryStep[] = FACTORY_STEP_ORDER.map((id,
   order,
   ...STEP_COPY[id],
 }))
+
+/** One transient wax pot offered at station 6. */
+export interface FactoryColour {
+  id: 'orange' | 'red' | 'green'
+  /** Machine-only hex value; never written to the save. */
+  value: string
+  nameKey: CopyKey
+}
+
+/**
+ * The three wax pots for station 6. The chosen value only tints the pot and
+ * mix animation, so it deliberately lives outside `SaveState` (spec §Factory).
+ */
+export const FACTORY_COLOURS: readonly FactoryColour[] = Object.freeze([
+  { id: 'orange', value: '#F58220', nameKey: 'factory.colour.orange' },
+  { id: 'red', value: '#E5484D', nameKey: 'factory.colour.red' },
+  { id: 'green', value: '#4CAF50', nameKey: 'factory.colour.green' },
+])

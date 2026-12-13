@@ -109,16 +109,15 @@ it('advances wash through advance once receive is complete', () => {
   expect(() => assertSaveTransition(received, washed)).not.toThrow()
 })
 
-it('rolls out interaction in prefix order through cut and dry', () => {
-  expect(FACTORY_INTERACTIVE_STEPS).toEqual(FACTORY_STEP_ORDER.slice(0, 4))
-  expect(isFactoryStepInteractive('receive')).toBe(true)
-  expect(isFactoryStepInteractive('wash')).toBe(true)
-  expect(isFactoryStepInteractive('cut')).toBe(true)
-  expect(isFactoryStepInteractive('dry')).toBe(true)
+it('rolls out interaction in prefix order through grind and mix', () => {
+  expect(FACTORY_INTERACTIVE_STEPS).toEqual(FACTORY_STEP_ORDER.slice(0, 6))
+  for (const step of FACTORY_STEP_ORDER.slice(0, 6)) {
+    expect(isFactoryStepInteractive(step), step).toBe(true)
+  }
 })
 
 it('keeps the later stations non-interactive until their tasks wire them', () => {
-  for (const step of FACTORY_STEP_ORDER.slice(4)) {
+  for (const step of FACTORY_STEP_ORDER.slice(6)) {
     expect(isFactoryStepInteractive(step), step).toBe(false)
   }
 })

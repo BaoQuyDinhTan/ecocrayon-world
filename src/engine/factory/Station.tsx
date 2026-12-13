@@ -33,12 +33,15 @@ export function Station({
   z,
   status,
   showLabel,
+  colour = null,
 }: {
   step: FactoryStep
   x: number
   z: number
   status: FactoryStepStatus
   showLabel: boolean
+  /** Ephemeral station-6 pot choice; null everywhere else. */
+  colour?: string | null
 }) {
   const accent = STATUS_COLOR[status]
   return (
@@ -55,7 +58,7 @@ export function Station({
           emissiveIntensity={status === 'current' ? 0.55 : 0}
         />
       </mesh>
-      <MachineFx step={step.id} done={status === 'done'} />
+      <MachineFx step={step.id} done={status === 'done'} colour={colour} />
       {showLabel && (
         <Html center distanceFactor={8} position={[0, 1.85, 0]}>
           <div

@@ -10,7 +10,8 @@ import {
   setPlayerPose,
 } from '../../../../src/engine/player/pose'
 import { advance } from '../../../../src/game/advance'
-import { applyFactoryStep, FACTORY_SPAWN, FACTORY_STATIONS } from '../../../../src/game/factory'
+import { FACTORY_COLOURS } from '../../../../src/game/data/factoryProcess'
+import { applyFactoryStep, FACTORY_SPAWN, FACTORY_STATIONS, nextStep } from '../../../../src/game/factory'
 import { initialSave } from '../../../../src/game/initial'
 import { FACTORY_STEP_ORDER } from '../../../../src/game/invariants'
 import { useSession } from '../../../../src/game/session'
@@ -75,6 +76,19 @@ function pressAt(step: FactoryStepId): void {
 
 function tickFrames(count: number, delta = 0.05): void {
   for (let index = 0; index < count; index += 1) frame(undefined, delta)
+}
+
+function pressColour(code: string, init: KeyboardEventInit = {}, target?: HTMLElement): void {
+  const event = new KeyboardEvent('keydown', { code, bubbles: true, cancelable: true, ...init })
+  act(() => {
+    if (target) target.dispatchEvent(event)
+    else window.dispatchEvent(event)
+  })
+}
+
+/** Seed a state whose next station is mix. */
+function mixCurrent(): SaveState {
+  return factoryWithSteps(['receive', 'wash', 'cut', 'dry', 'grind'])
 }
 
 beforeEach(async () => {
@@ -231,8 +245,8 @@ it('does not advance from a future station press', () => {
   expect(useGame.getState().state).toBe(ready)
 })
 
-it('keeps grind through pack non-interactive while they are current', () => {
-  for (let index = 4; index < FACTORY_STEP_ORDER.length; index += 1) {
+it('keeps pour through pack non-interactive while they are current', () => {
+  for (let index = 6; index < FACTORY_STEP_ORDER.length; index += 1) {
     const step = FACTORY_STEP_ORDER[index]
     const station = FACTORY_STATIONS[index]
     if (!step || !station) throw new Error(`Expected station ${index}`)
@@ -393,6 +407,170 @@ it('leaves the step at cut when unmounted mid-bar and resets the running flag', 
 
   expect(useGame.getState().state.progress.factoryStepsDone).toEqual(['receive', 'wash', 'cut'])
   expect(useSession.getState().factoryDryRunning).toBe(false)
+})
+
+it('completes grind when E is pressed at the current grind station', () => {
+  const ready = factoryWithSteps(['receive', 'wash', 'cut', 'dry'])
+  useGame.setState({ state: ready })
+  pressAt('grind')
+
+  expect(useGame.getState().state.progress.factoryStepsDone).toEqual([
+    'receive', 'wash', 'cut', 'dry', 'grind',
+  ])
+  expect(nextStep(useGame.getState().state)).toBe('mix')
+  expect(useSession.getState().factoryColour).toBeNull()
+})
+
+it('does not start mix without a colour, consuming the press as a no-op', () => {
+  const ready = mixCurrent()
+  useGame.setState({ state: ready })
+  pressAt('mix')
+
+  expect(useGame.getState().state).toBe(ready)
+  expect(useSession.getState().nearbyFactory).toBe('mix')
+  expect(useSession.getState().factoryColour).toBeNull()
+})
+
+it('selects each colour pot with the digit and numpad keys at the current mix station', () => {
+  useGame.setState({ state: mixCurrent() })
+  standAt('mix')
+  frame()
+
+  for (const [index, colour] of FACTORY_COLOURS.entries()) {
+    pressColour(`Digit${index + 1}`)
+    expect(useSession.getState().factoryColour, `Digit${index + 1}`).toBe(colour.value)
+
+    pressColour(`Numpad${index + 1}`)
+    expect(useSession.getState().factoryColour, `Numpad${index + 1}`).toBe(colour.value)
+  }
+})
+
+it('ignores colour keys outside the factory scene', () => {
+  const ready = mixCurrent()
+  useGame.setState({
+    state: { ...ready, world: { ...ready.world, sceneId: 'village' } },
+  })
+  frame()
+  // Keep every other gate satisfied so only the scene check can reject this.
+  act(() => useSession.setState({ nearbyFactory: 'mix' }))
+  pressColour('Digit1')
+
+  expect(useSession.getState().factoryColour).toBeNull()
+})
+
+it('ignores colour keys when mix is not the current station', () => {
+  useGame.setState({ state: factoryWithSteps(['receive', 'wash', 'cut', 'dry']) })
+  standAt('mix')
+  frame()
+  expect(useSession.getState().nearbyFactory).toBe('mix')
+
+  pressColour('Digit1')
+  expect(useSession.getState().factoryColour).toBeNull()
+})
+
+it('ignores colour keys away from the mix station', () => {
+  useGame.setState({ state: mixCurrent() })
+  standAt('receive')
+  frame()
+
+  pressColour('Digit1')
+  expect(useSession.getState().factoryColour).toBeNull()
+})
+
+it('ignores colour keys while a panel freezes the loop', () => {
+  useGame.setState({ state: mixCurrent() })
+  standAt('mix')
+  frame()
+  act(() => useSession.getState().openPanel('bag'))
+
+  pressColour('Digit1')
+  expect(useSession.getState().factoryColour).toBeNull()
+})
+
+it('ignores repeated, modified and focused colour keys', () => {
+  useGame.setState({ state: mixCurrent() })
+  standAt('mix')
+  frame()
+
+  pressColour('Digit1', { repeat: true })
+  pressColour('Digit2', { ctrlKey: true })
+  pressColour('Digit3', { altKey: true })
+  pressColour('Digit1', { metaKey: true })
+
+  const input = document.createElement('input')
+  document.body.append(input)
+  pressColour('Digit1', {}, input)
+  input.remove()
+
+  expect(useSession.getState().factoryColour).toBeNull()
+})
+
+it('advances mix from E once a colour is selected and clears it afterwards', () => {
+  useGame.setState({ state: mixCurrent() })
+  standAt('mix')
+  frame()
+  pressColour('Digit1')
+  expect(useSession.getState().factoryColour).toBe('#F58220')
+
+  requestInteract()
+  frame()
+
+  expect(useGame.getState().state.progress.factoryStepsDone).toEqual([
+    'receive', 'wash', 'cut', 'dry', 'grind', 'mix',
+  ])
+  frame()
+  expect(useSession.getState().factoryColour).toBeNull()
+})
+
+it('returns to choose a colour after a reload-shaped session reset without losing progress', () => {
+  const ready = mixCurrent()
+  useGame.setState({ state: ready })
+  standAt('mix')
+  frame()
+  pressColour('Digit2')
+  expect(useSession.getState().factoryColour).toBe(FACTORY_COLOURS[1]?.value)
+
+  act(() => useSession.setState(useSession.getInitialState(), true))
+
+  expect(useSession.getState().factoryColour).toBeNull()
+  expect(nextStep(useGame.getState().state)).toBe('mix')
+  expect(useGame.getState().state.progress.factoryStepsDone).toEqual([
+    'receive', 'wash', 'cut', 'dry', 'grind',
+  ])
+})
+
+it('keeps the mix colour out of the practice clone and the durable save', () => {
+  const durable = completedSave()
+  useGame.setState({ state: durable })
+  const durableRef = useGame.getState().state
+  const stored = localStorage.getItem('ecocrayon-save')
+  const returnTo = { sceneId: 'village' as const, position: { x: 3, y: 0, z: 4 } }
+  useSession.getState().enterPractice(durable, 'factory', returnTo)
+
+  const staged = useSession.getState().practice
+  if (!staged) throw new Error('Expected the practice clone')
+  act(() => useSession.setState({
+    practice: {
+      ...staged,
+      progress: { ...staged.progress, factoryStepsDone: ['receive', 'wash', 'cut', 'dry', 'grind'] },
+    },
+  }))
+
+  standAt('mix')
+  frame()
+  pressColour('Digit1')
+  expect(useSession.getState().factoryColour).toBe('#F58220')
+  requestInteract()
+  frame()
+
+  expect(useSession.getState().practice?.progress.factoryStepsDone).toEqual([
+    'receive', 'wash', 'cut', 'dry', 'grind', 'mix',
+  ])
+  expect(useGame.getState().state).toBe(durableRef)
+  expect(localStorage.getItem('ecocrayon-save')).toBe(stored)
+  expect(JSON.stringify(useSession.getState().practice)).not.toContain('colour')
+  expect(JSON.stringify(useSession.getState().practice)).not.toContain('#F58220')
+  expect(JSON.stringify(durableRef)).not.toContain('#F58220')
 })
 
 it('exits factory practice to the captured village pose without writing the durable save', () => {

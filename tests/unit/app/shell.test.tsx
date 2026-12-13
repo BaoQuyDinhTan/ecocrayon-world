@@ -688,8 +688,25 @@ it('shows the factory door action and truthful station prompts from copy keys', 
     useSession.getState().setNearbyFactory('grind')
   })
   expect(find('.hud-interact').textContent).toContain(COPY['factory.station.grind'])
+  expect(find('.hud-interact').textContent).toContain(COPY['factory.action.grind'])
+  expect(container.querySelector('.hud-interact kbd')?.textContent).toBe('E')
+
+  act(() => {
+    const state = useGame.getState().state
+    useGame.setState({
+      state: {
+        ...state,
+        progress: {
+          ...state.progress,
+          factoryStepsDone: ['receive', 'wash', 'cut', 'dry', 'grind', 'mix'],
+        },
+      },
+    })
+    useSession.getState().setNearbyFactory('pour')
+  })
+  expect(find('.hud-interact').textContent).toContain(COPY['factory.station.pour'])
   expect(find('.hud-interact').textContent).toContain(COPY['factory.progress.current'])
-  expect(find('.hud-interact').textContent).not.toContain(COPY['factory.action.grind'])
+  expect(find('.hud-interact').textContent).not.toContain(COPY['factory.action.pour'])
   expect(container.querySelector('.hud-interact kbd')).toBeNull()
 })
 

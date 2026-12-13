@@ -26,6 +26,8 @@ export interface Session {
   nearbyFactory: FactoryInteraction | null
   /** True only while the dry station's 2 s bar is running; discrete, never per frame. */
   factoryDryRunning: boolean
+  /** Transient wax pot colour for station 6; never persisted or saved. */
+  factoryColour: string | null
   practice: SaveState | null
   practiceZone: ZoneId | null
   practicePrompt: ZoneId | null
@@ -39,6 +41,7 @@ export interface Session {
   setNearbyGarden: (action: GardenAction | null) => void
   setNearbyFactory: (interaction: FactoryInteraction | null) => void
   setFactoryDryRunning: (running: boolean) => void
+  setFactoryColour: (colour: string | null) => void
   noteLockedAttempt: (zone: ZoneId) => void
   clearLockedAttempt: () => void
   offerPractice: (zone: ZoneId) => void
@@ -58,6 +61,7 @@ export const useSession = create<Session>()((set, get) => ({
   nearbyGarden: null,
   nearbyFactory: null,
   factoryDryRunning: false,
+  factoryColour: null,
   practice: null,
   practiceZone: null,
   practicePrompt: null,
@@ -92,6 +96,9 @@ export const useSession = create<Session>()((set, get) => ({
   setFactoryDryRunning: (factoryDryRunning) => set((state) => state.factoryDryRunning === factoryDryRunning
     ? state
     : { factoryDryRunning }),
+  setFactoryColour: (factoryColour) => set((state) => state.factoryColour === factoryColour
+    ? state
+    : { factoryColour }),
   noteLockedAttempt: (lockedAttempt) => set({ lockedAttempt }),
   clearLockedAttempt: () => set({ lockedAttempt: null }),
   offerPractice: (practicePrompt) => set({
@@ -122,6 +129,7 @@ export const useSession = create<Session>()((set, get) => ({
     nearbyGarden: null,
     nearbyFactory: null,
     factoryDryRunning: false,
+    factoryColour: null,
   }),
   exitPractice: () => {
     const { practice, practiceReturn, practiceBaseline } = get()
@@ -139,6 +147,7 @@ export const useSession = create<Session>()((set, get) => ({
       nearbyGarden: null,
       nearbyFactory: null,
       factoryDryRunning: false,
+      factoryColour: null,
     })
     // Spec §7.3: practice must leave the durable save byte-identical.
     if (import.meta.env.DEV && practiceBaseline !== null) {
@@ -158,6 +167,7 @@ export const useSession = create<Session>()((set, get) => ({
     nearbyGarden: null,
     nearbyFactory: null,
     factoryDryRunning: false,
+    factoryColour: null,
     lockedAttempt: null,
   })),
 }))

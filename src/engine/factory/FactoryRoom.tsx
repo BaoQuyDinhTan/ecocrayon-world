@@ -5,7 +5,7 @@ import {
   FACTORY_STATIONS,
   factoryStepStatus,
 } from '../../game/factory'
-import { useActiveSave, useActiveScene } from '../../game/session'
+import { useActiveSave, useActiveScene, useSession } from '../../game/session'
 import { palette } from '../../theme'
 import { FACTORY_WALL_BLOCKERS, FACTORY_WALL_HEIGHT } from './roomColliders'
 import { Station } from './Station'
@@ -20,6 +20,8 @@ const ROOM_DEPTH = FACTORY_BOUNDS.maxZ - FACTORY_BOUNDS.minZ
  */
 export function FactoryRoom() {
   const state = useActiveSave()
+  // One ephemeral subscription feeds the station-6 machine; no save field.
+  const factoryColour = useSession((session) => session.factoryColour)
   // Drei Html labels live outside three's visibility tree, so the hidden room
   // must not mount them after the player returns to the village.
   const labelsVisible = useActiveScene() === 'factory'
@@ -63,6 +65,7 @@ export function FactoryRoom() {
             z={station.z}
             status={factoryStepStatus(state, station.id)}
             showLabel={labelsVisible}
+            colour={station.id === 'mix' ? factoryColour : null}
           />
         )
       })}

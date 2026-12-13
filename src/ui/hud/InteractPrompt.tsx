@@ -1,5 +1,5 @@
 import { COPY, type CopyKey } from '../../game/data/copy.vi'
-import { FACTORY_STEPS } from '../../game/data/factoryProcess'
+import { FACTORY_COLOURS, FACTORY_STEPS } from '../../game/data/factoryProcess'
 import { ZONES } from '../../game/data/zones'
 import { factoryStepStatus, isFactoryStepInteractive } from '../../game/factory'
 import type { GardenAction } from '../../game/garden'
@@ -23,6 +23,7 @@ export function InteractPrompt() {
   const nearbyGarden = useSession((session) => session.nearbyGarden)
   const nearbyFactory = useSession((session) => session.nearbyFactory)
   const factoryDryRunning = useSession((session) => session.factoryDryRunning)
+  const factoryColour = useSession((session) => session.factoryColour)
   const panel = useSession((session) => session.panel)
   const activeSave = useActiveSave()
   const unlocked = nearbyZone !== null && isUnlocked(activeSave, nearbyZone)
@@ -35,6 +36,8 @@ export function InteractPrompt() {
   const factoryStatus = factoryStep === null ? null : factoryStepStatus(activeSave, factoryStep.id)
   const factoryActionable = factoryStep !== null && isFactoryStepInteractive(factoryStep.id)
   const dryRunning = factoryDryRunning && factoryStep?.id === 'dry' && factoryStatus === 'current'
+  // Station 6 offers pot choices instead of a dead E until a colour is chosen.
+  const choosingColour = factoryStep?.id === 'mix' && factoryStatus === 'current' && factoryColour === null
 
   return (
     <div className="hud-interact" role="status" aria-live="polite" aria-atomic="true">
@@ -52,7 +55,21 @@ export function InteractPrompt() {
           <span>{COPY['prompt.factory.exit']}</span>
         </p>
       )}
-      {!garden && factoryStep !== null && factoryStatus === 'current' && factoryActionable && !dryRunning && (
+      {!garden && choosingColour && (
+        <p className="hud-chip hud-interact-pill hud-mix-choose" data-mix-choose="true">
+          <NotebookIcon name="gear" />
+          <span>{COPY['factory.mix.choose']}</span>
+          <span className="hud-mix-pots">
+            {FACTORY_COLOURS.map((colour, index) => (
+              <span key={colour.id} className="hud-mix-pot">
+                {index > 0 && ' · '}
+                <kbd className="hud-keycap">{index + 1}</kbd> {COPY[colour.nameKey]}
+              </span>
+            ))}
+          </span>
+        </p>
+      )}
+      {!garden && !choosingColour && factoryStep !== null && factoryStatus === 'current' && factoryActionable && !dryRunning && (
         <p className="hud-chip hud-interact-pill">
           <kbd className="hud-keycap">{COPY['controls.key.interact']}</kbd>{' '}
           <NotebookIcon name="gear" />

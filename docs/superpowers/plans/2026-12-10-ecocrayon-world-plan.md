@@ -1253,10 +1253,10 @@ git commit -m "feat: factory cut and dry stations with pure dry timer"
 **Interfaces:**
 - Produces: `canStartStation(step: FactoryStepId, ui: { colour: string | null }): boolean`. Colour is transient UI state and is never added to `SaveState` or `factoryStepsDone`; it only changes the pot/machine animation.
 
-- [ ] **Step 1: Write the failing test** — `canStartStation('mix', { colour: null })` is false; with `{ colour: '#F58220' }` it is true; `applyFactoryStep` after mix still advances the fixed prefix without a colour field.
-- [ ] **Step 2–3: Implement** — grind/filter powder, wax mix with three colour pots. The pot choice is local/session UI state; the save never records it.
-- [ ] **Step 4: Visual acceptance** — powder falls, a colour pot is selected, the mix animation reflects that colour, and a reload returns the station to "choose a colour" without corrupting progress.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write the failing test** — `canStartStation('mix', { colour: null })` is false; with `{ colour: '#F58220' }` it is true; `applyFactoryStep` after mix still advances the fixed prefix without a colour field.
+- [x] **Step 2–3: Implement** — grind/filter powder, wax mix with three colour pots. The pot choice is local/session UI state; the save never records it.
+- [x] **Step 4: Visual acceptance** — powder falls, a colour pot is selected, the mix animation reflects that colour, and a reload returns the station to "choose a colour" without corrupting progress.
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/game src/engine/factory tests/unit/game/factoryMix.test.ts

@@ -1,6 +1,7 @@
 import { useFrame } from '@react-three/fiber'
 import { useRef } from 'react'
 import type { Group } from 'three'
+import { FACTORY_COLOURS } from '../../game/data/factoryProcess'
 import type { FactoryStepId } from '../../game/types'
 import { useGame } from '../../game/store'
 import { useReducedMotion } from '../../lib/useReducedMotion'
@@ -10,23 +11,36 @@ import { palette } from '../../theme'
 const DROP_SECONDS = 0.7
 const SPRAY_SECONDS = 0.6
 const CUT_SECONDS = 0.45
+const GRIND_SECONDS = 0.85
 const DROP_HEIGHT = 1.2
 const CARROT_REST_Y = 1.47
 const CUT_SLICES = [-0.21, -0.07, 0.07, 0.21] as const
+const POWDER_OFFSETS = [-0.18, -0.06, 0.06, 0.18] as const
+const GRIND_TOP_Y = 1.54
+const GRIND_REST_Y = 1.36
+const MIX_POT_OFFSETS = [-0.4, 0, 0.4] as const
+const MIX_BUBBLES = [0, Math.PI * 2 / 3, Math.PI * 4 / 3] as const
 
 /**
  * Placeholder machine effects for the stations that are wired so far: the
- * carrot drops onto the receive tray once, the wash spray plays once, and the
- * cut slices pop once. All motion mutates refs inside `useFrame` with the
- * frame delta; a completion is detected from the save-derived `done` flag, so
- * nothing here writes state. Reduced motion skips the travel and shows the
- * resting/single-frame result.
+ * carrot drops onto the receive tray once, the wash spray plays once, the cut
+ * slices pop once, grind powder filters down once, and mix shows three pots
+ * with a swirling vat in the ephemeral colour. All motion mutates refs inside
+ * `useFrame` with the frame delta; a completion is detected from the
+ * save-derived `done` flag, so nothing here writes state. Reduced motion skips
+ * the travel and shows the resting/single-frame result.
  */
-export function MachineFx({ step, done }: { step: FactoryStepId; done: boolean }) {
+export function MachineFx({ step, done, colour = null }: {
+  step: FactoryStepId
+  done: boolean
+  colour?: string | null
+}) {
   const reducedMotion = useReducedMotion(useGame((store) => store.state.settings.reducedMotion))
   const carrotRef = useRef<Group>(null)
   const sprayRef = useRef<Group>(null)
   const slicesRef = useRef<Group>(null)
+  const powderRef = useRef<Group>(null)
+  const mixRef = useRef<Group>(null)
   // Infinity means "has not started"; a fresh completion resets it to zero.
   const elapsed = useRef(Number.POSITIVE_INFINITY)
   // Explicit null means "not started" for cut; it can never yield NaN/Infinity.
@@ -34,8 +48,39 @@ export function MachineFx({ step, done }: { step: FactoryStepId; done: boolean }
   const wasDone = useRef(done)
 
   useFrame((_, delta) => {
-    if (step !== 'receive' && step !== 'wash' && step !== 'cut') return
     const dt = Math.min(delta, 0.1)
+
+    if (step === 'grind') {
+      const powder = powderRef.current
+      if (!powder) return
+      if (done && !wasDone.current) elapsed.current = 0
+      wasDone.current = done
+      if (!done) {
+        powder.visible = false
+        return
+      }
+      elapsed.current = Math.min(elapsed.current + dt, GRIND_SECONDS)
+      powder.visible = true
+      powder.children.forEach((child, index) => {
+        const delay = index * 0.12
+        const local = reducedMotion
+          ? 1
+          : Math.min(Math.max((elapsed.current - delay) / (GRIND_SECONDS - 0.36), 0), 1)
+        child.position.y = GRIND_TOP_Y - local * (GRIND_TOP_Y - GRIND_REST_Y)
+        child.scale.setScalar(0.5 + local * 0.5)
+      })
+      return
+    }
+
+    if (step === 'mix') {
+      const mix = mixRef.current
+      if (!mix) return
+      mix.visible = colour !== null
+      if (colour !== null && !reducedMotion) mix.rotation.y += dt * 2.4
+      return
+    }
+
+    if (step !== 'receive' && step !== 'wash' && step !== 'cut') return
     if (done && !wasDone.current) {
       elapsed.current = 0
       cutElapsed.current = 0
@@ -135,6 +180,79 @@ export function MachineFx({ step, done }: { step: FactoryStepId; done: boolean }
             <meshLambertMaterial color={palette.carrot} />
           </mesh>
         ))}
+      </group>
+    )
+  }
+
+  if (step === 'grind') {
+    return (
+      <group>
+        <mesh position={[0, 1.66, 0]} rotation={[Math.PI, 0, 0]}>
+          <coneGeometry args={[0.26, 0.3, 10]} />
+          <meshLambertMaterial color={palette.ink} />
+        </mesh>
+        <mesh position={[0, 1.5, 0]}>
+          <cylinderGeometry args={[0.22, 0.22, 0.06, 12]} />
+          <meshLambertMaterial color={palette.sun} />
+        </mesh>
+        <mesh position={[0, 1.34, 0]}>
+          <boxGeometry args={[0.56, 0.05, 0.36]} />
+          <meshLambertMaterial color={palette.cream} />
+        </mesh>
+        <group ref={powderRef} visible={false}>
+          {POWDER_OFFSETS.map((x) => (
+            <mesh key={x} position={[x, GRIND_REST_Y, 0]}>
+              <sphereGeometry args={[0.04, 6, 6]} />
+              <meshLambertMaterial color={palette.carrot} />
+            </mesh>
+          ))}
+        </group>
+      </group>
+    )
+  }
+
+  if (step === 'mix') {
+    const selectedIndex = FACTORY_COLOURS.findIndex((pot) => pot.value === colour)
+    return (
+      <group>
+        <mesh position={[0, 1.42, -0.15]}>
+          <cylinderGeometry args={[0.3, 0.26, 0.18, 16]} />
+          <meshLambertMaterial color={palette.ink} />
+        </mesh>
+        <group ref={mixRef} visible={false} position={[0, 1.53, -0.15]}>
+          <mesh>
+            <cylinderGeometry args={[0.26, 0.26, 0.05, 16]} />
+            <meshLambertMaterial
+              color={colour ?? palette.ink}
+              emissive={colour ?? '#000000'}
+              emissiveIntensity={0.3}
+            />
+          </mesh>
+          {MIX_BUBBLES.map((angle) => (
+            <mesh
+              key={angle}
+              position={[Math.cos(angle) * 0.16, 0.05, Math.sin(angle) * 0.16]}
+            >
+              <sphereGeometry args={[0.035, 6, 6]} />
+              <meshLambertMaterial color={palette.cream} />
+            </mesh>
+          ))}
+        </group>
+        {FACTORY_COLOURS.map((pot, index) => {
+          const selected = index === selectedIndex
+          return (
+            <group key={pot.id} position={[MIX_POT_OFFSETS[index] ?? 0, 1.43, 0.24]}>
+              <mesh scale={selected ? 1.15 : 1}>
+                <cylinderGeometry args={[0.09, 0.11, 0.18, 10]} />
+                <meshLambertMaterial
+                  color={pot.value}
+                  emissive={selected ? pot.value : '#000000'}
+                  emissiveIntensity={selected ? 0.45 : 0}
+                />
+              </mesh>
+            </group>
+          )
+        })}
       </group>
     )
   }

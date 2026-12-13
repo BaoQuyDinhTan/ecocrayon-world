@@ -103,10 +103,25 @@ export const FACTORY_INTERACTIVE_STEPS: readonly FactoryStepId[] = Object.freeze
   'wash',
   'cut',
   'dry',
+  'grind',
+  'mix',
 ])
 
 export function isFactoryStepInteractive(step: FactoryStepId): boolean {
   return FACTORY_INTERACTIVE_STEPS.includes(step)
+}
+
+/** Transient UI state a station may inspect; never part of `SaveState`. */
+export interface FactoryUiState {
+  colour: string | null
+}
+
+/**
+ * Whether a station may accept the E press. Station 6 needs a wax colour that
+ * the session owns ephemerally; every other station starts unconditionally.
+ */
+export function canStartStation(step: FactoryStepId, ui: FactoryUiState): boolean {
+  return step === 'mix' ? ui.colour !== null : true
 }
 
 /**

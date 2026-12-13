@@ -3,6 +3,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { COPY } from '../../../src/game/data/copy.vi'
+import { FACTORY_COLOURS } from '../../../src/game/data/factoryProcess'
 import { initialSave } from '../../../src/game/initial'
 import { useSession } from '../../../src/game/session'
 import { useGame } from '../../../src/game/store'
@@ -46,10 +47,11 @@ async function showPrompt(
   steps: FactoryStepId[],
   nearby: 'door' | FactoryStepId,
   dryRunning = false,
+  factoryColour: string | null = null,
 ) {
   act(() => {
     useGame.setState({ state: factorySave(steps) })
-    useSession.setState({ nearbyFactory: nearby, factoryDryRunning: dryRunning })
+    useSession.setState({ nearbyFactory: nearby, factoryDryRunning: dryRunning, factoryColour })
   })
   await act(async () => root.render(<InteractPrompt />))
   return container.querySelector<HTMLElement>('.hud-interact-pill')
@@ -103,12 +105,66 @@ it('shows a running status without a keycap while the dry bar is filling', async
 })
 
 it('shows only the working status for a current station that is not wired yet', async () => {
-  const pill = await showPrompt(['receive', 'wash', 'cut', 'dry'], 'grind')
+  const pill = await showPrompt(
+    ['receive', 'wash', 'cut', 'dry', 'grind', 'mix'],
+    'pour',
+  )
 
   expect(pill?.querySelector('kbd.hud-keycap')).toBeNull()
-  expect(pill?.textContent).toContain(COPY['factory.station.grind'])
+  expect(pill?.textContent).toContain(COPY['factory.station.pour'])
   expect(pill?.textContent).toContain(COPY['factory.progress.current'])
-  expect(pill?.textContent).not.toContain(COPY['factory.action.grind'])
+  expect(pill?.textContent).not.toContain(COPY['factory.action.pour'])
+})
+
+it('offers the E action for the current grind station', async () => {
+  const pill = await showPrompt(['receive', 'wash', 'cut', 'dry'], 'grind')
+
+  expectKeycap(pill)
+  expect(pill?.textContent).toContain(COPY['factory.station.grind'])
+  expect(pill?.textContent).toContain(COPY['factory.action.grind'])
+})
+
+it('shows the choose-colour prompt with three pots and no E action for current mix', async () => {
+  const pill = await showPrompt(
+    ['receive', 'wash', 'cut', 'dry', 'grind'],
+    'mix',
+    false,
+    null,
+  )
+
+  expect(pill?.textContent).toContain(COPY['factory.mix.choose'])
+  for (const colour of FACTORY_COLOURS) {
+    expect(pill?.textContent).toContain(COPY[colour.nameKey])
+  }
+  const keys = Array.from(pill?.querySelectorAll('kbd') ?? []).map((key) => key.textContent)
+  expect(keys).toEqual(['1', '2', '3'])
+  expect(keys).not.toContain(COPY['controls.key.interact'])
+  expect(pill?.textContent).not.toContain(COPY['factory.action.mix'])
+})
+
+it('offers the E action for current mix once a colour is selected', async () => {
+  const pill = await showPrompt(
+    ['receive', 'wash', 'cut', 'dry', 'grind'],
+    'mix',
+    false,
+    '#F58220',
+  )
+
+  expectKeycap(pill)
+  expect(pill?.textContent).toContain(COPY['factory.station.mix'])
+  expect(pill?.textContent).toContain(COPY['factory.action.mix'])
+  expect(pill?.getAttribute('data-mix-choose')).toBeNull()
+  const keys = Array.from(pill?.querySelectorAll('kbd') ?? []).map((key) => key.textContent)
+  expect(keys).toEqual([COPY['controls.key.interact']])
+})
+
+it('keeps the exact locked copy for a non-current mix station with a colour', async () => {
+  const pill = await showPrompt([], 'mix', false, '#F58220')
+
+  expect(pill?.querySelector('kbd.hud-keycap')).toBeNull()
+  expect(pill?.textContent).toContain(COPY['factory.station.locked'])
+  expect(pill?.textContent).not.toContain(COPY['factory.progress.current'])
+  expect(pill?.textContent).not.toContain(COPY['factory.action.mix'])
 })
 
 it('keeps the exact locked copy for a non-current station', async () => {

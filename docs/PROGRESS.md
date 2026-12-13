@@ -418,3 +418,45 @@
   later screenshots, E mashing stayed on 3/8, and completion advanced to 4/8.
   Screenshots are `/tmp/opencode/task21-{1280x720,1920x1080}-{cut-slices,dry-bar-early,dry-bar,dry-done}.png`.
 - Next: controller review, then Task 22 (grind and wax mix).
+
+## 2026-12-13 — Stage 5 Task 22 (F5): grind/filter and wax mix
+
+- Added the pure `canStartStation(step, { colour })`: only `mix` requires a
+  non-null colour; every other step starts unconditionally. `FACTORY_COLOURS`
+  now holds the three transient pots (orange `#F58220`, red, green) with
+  Vietnamese copy keys. `FACTORY_INTERACTIVE_STEPS` is exactly the first six
+  stations and stays runtime-frozen.
+- Added ephemeral `factoryColour` plus a change-only `setFactoryColour` to the
+  non-persisted session store. It is cleared on practice enter/exit,
+  `resetWorld`, scene changes, unmount, and whenever `mix` stops being current.
+  Grind completes on E; mix consumes an E press as a no-op until a colour is
+  chosen, then dispatches `FACTORY_STEP` through `applyActiveEvent`.
+- Digit/numpad 1–3 select a pot only in the active factory scene, with no panel
+  or frozen loop, while `mix` is current and the player is at the mix station;
+  auto-repeat, modifier, and focused-input keys are ignored through the existing
+  `shouldHandleGameKey` conventions.
+- HUD: current grind shows E + action; current mix without a colour shows the
+  choose-colour prompt with `1/2/3` and no E; mix with a colour shows E +
+  station/action; current pour/pack stays status-only and every non-current
+  station keeps the exact locked copy.
+- `MachineFx`/`Station`/`FactoryRoom`: grind powder filters down once; mix shows
+  three pots with the selected pot highlighted and a colour-tinted swirling vat.
+  The room owns the single session-colour subscription and passes it down; all
+  motion is ref-only, delta-clamped, and reduced-motion safe. No save field,
+  chapter move, reward, camera, or collision change.
+- TDD red: game test first failed with `canStartStation is not a function`,
+  missing `FACTORY_COLOURS`, and a four-step gate; engine/HUD red added 13
+  failures (`factoryColour` undefined, mix advancing without a colour, grind
+  still status-only). Focused green after implementation; updated the previous
+  gate/HUD/shell expectations to the first six stations.
+- Verification: full `NODE_OPTIONS=--no-experimental-webstorage npm test` 606
+  tests in 45 files; typecheck; lint; coverage 99.12% statements / 97.76%
+  branches / 100% functions and lines; production build.
+- Visual: temporary Playwright segment (deleted before commit) seeded
+  grind-current and mix-current saves at 1280×720 and 1920×1080. Powder filtered
+  after grind E and progress moved to 5/8; mix showed three unselected pots and
+  the choose prompt; `1` highlighted the orange pot and tinted the swirling vat;
+  reload returned to the choose prompt at 5/8; selecting red and pressing E
+  advanced to 6/8. Screenshots are
+  `/tmp/opencode/task22-{1280,1920}-{grind-prompt,grind-powder,mix-choose,mix-selected,mix-reload-choose,mix-complete}.png`.
+- Next: controller review, then Task 23 (pour/cool and pack).
