@@ -17,12 +17,12 @@ export function Lights() {
         intensity={1.55}
         color="#FFF1C9"
         shadow-mapSize={[1024, 1024]}
-        shadow-camera-left={-27}
-        shadow-camera-right={27}
-        shadow-camera-top={27}
-        shadow-camera-bottom={-27}
+        shadow-camera-left={-32}
+        shadow-camera-right={32}
+        shadow-camera-top={32}
+        shadow-camera-bottom={-32}
         shadow-camera-near={1}
-        shadow-camera-far={70}
+        shadow-camera-far={78}
         shadow-bias={-0.0008}
         shadow-normalBias={0.025}
       />

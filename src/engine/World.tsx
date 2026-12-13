@@ -65,7 +65,7 @@ export function World({ frameloop, ...controls }: { frameloop: Session['frameloo
       flat
     >
       <color attach="background" args={[artPalette.skyTop]} />
-      <fog attach="fog" args={[artPalette.skyHorizon, 50, 130]} />
+      <fog attach="fog" args={[artPalette.skyHorizon, 36, 95]} />
       <Lights />
       <group visible={activeScene === 'village'}>
         <Village />

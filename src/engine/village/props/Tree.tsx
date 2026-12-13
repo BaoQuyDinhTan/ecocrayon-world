@@ -171,10 +171,10 @@ export function Trees() {
         {DECOR.grass.map((tuft, index) => (
           <Instance
             key={index}
-            position={[tuft.x, 0.18 * tuft.s, tuft.z]}
+            position={[tuft.x, 0.16 * tuft.s, tuft.z]}
             rotation={[0, index * 0.9, (index % 3 - 1) * 0.12]}
-            scale={[tuft.s, tuft.s, tuft.s]}
-            color={index % 2 === 0 ? artPalette.grassDark : artPalette.leafDark}
+            scale={[tuft.s * 0.8, tuft.s * 0.85, tuft.s * 0.8]}
+            color={index % 2 === 0 ? artPalette.grassLight : artPalette.meadowWarm}
           />
         ))}
       </Instances>

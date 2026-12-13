@@ -24,7 +24,6 @@ function hillSpots(): HillSpot[] {
       sx: 6 + rand() * 4,
       sy: 2.6 + rand() * 3.2,
       sz: 6 + rand() * 4,
-      // Alternate two misty greens so the ring does not read as one wall.
       color: index % 2 === 0 ? artPalette.distant : artPalette.distantFar,
     }
   })
@@ -49,37 +48,80 @@ function DistantHills() {
   )
 }
 
-/** A distant tree line just outside the fence, softened by the scene fog. */
-function TreeLine() {
-  const trees = useMemo(() => {
-    const rand = mulberry32(0x7c2e)
-    return Array.from({ length: 34 }, (_, index) => {
-      const angle = (index / 34) * Math.PI * 2 + rand() * 0.1
-      const radius = 40 + rand() * 5
-      const height = 4 + rand() * 4
-      return {
-        x: Math.cos(angle) * radius,
-        z: Math.sin(angle) * radius,
-        height,
-        width: 1.2 + rand() * 1.4,
-        color: index % 3 === 0 ? artPalette.distantFar : artPalette.distant,
-      }
-    })
-  }, [])
+interface LineTree {
+  x: number
+  z: number
+  height: number
+  width: number
+  color: string
+}
 
+/**
+ * A square ring outside the ±30.6 fence, not a radial ring on a square world:
+ * every instance keeps |x| or |z| ≥ 42, so none can intrude into the playable
+ * field or clip the boundary posts. Two cone tiers and a trunk read as a
+ * distant pine line rather than bare spikes.
+ */
+function lineTreeSpots(): LineTree[] {
+  const rand = mulberry32(0x7c2e)
+  return Array.from({ length: 36 }, (_, index) => {
+    const side = index % 4
+    const along = (rand() * 2 - 1) * 47
+    const distance = 42 + rand() * 6
+    const x = side < 2 ? along : (side === 2 ? -distance : distance)
+    const z = side < 2 ? (side === 0 ? -distance : distance) : along
+    return {
+      x,
+      z,
+      height: 3.4 + rand() * 2.4,
+      width: 1.2 + rand() * 1.2,
+      color: index % 3 === 0 ? artPalette.distantFar : artPalette.distant,
+    }
+  })
+}
+
+function TreeLine() {
+  const trees = useMemo(lineTreeSpots, [])
   return (
-    <Instances limit={trees.length} range={trees.length} frustumCulled={false}>
-      <coneGeometry args={[1, 1, 7]} />
-      <meshStandardMaterial color="#FFFFFF" roughness={1} metalness={0} />
-      {trees.map((tree, index) => (
-        <Instance
-          key={index}
-          position={[tree.x, tree.height / 2 - 0.4, tree.z]}
-          scale={[tree.width, tree.height, tree.width]}
-          color={tree.color}
-        />
-      ))}
-    </Instances>
+    <group>
+      <Instances limit={trees.length} range={trees.length} frustumCulled={false}>
+        <cylinderGeometry args={[0.12, 0.16, 1, 6]} />
+        <meshStandardMaterial color="#FFFFFF" roughness={1} metalness={0} />
+        {trees.map((tree, index) => (
+          <Instance
+            key={`trunk-${index}`}
+            position={[tree.x, tree.height * 0.17, tree.z]}
+            scale={[tree.width, tree.height * 0.42, tree.width]}
+            color={artPalette.timberDark}
+          />
+        ))}
+      </Instances>
+      <Instances limit={trees.length * 2} range={trees.length * 2} frustumCulled={false}>
+        <coneGeometry args={[1, 1, 7]} />
+        <meshStandardMaterial color="#FFFFFF" roughness={1} metalness={0} />
+        {trees.flatMap((tree, index) => [
+          {
+            y: tree.height * 0.48,
+            width: tree.width,
+            height: tree.height * 0.58,
+            color: tree.color,
+          },
+          {
+            y: tree.height * 0.78,
+            width: tree.width * 0.68,
+            height: tree.height * 0.44,
+            color: index % 2 === 0 ? artPalette.distant : artPalette.distantFar,
+          },
+        ].map((tier, part) => (
+          <Instance
+            key={`${index}-${part}`}
+            position={[tree.x, tier.y, tree.z]}
+            scale={[tier.width, tier.height, tier.width]}
+            color={tier.color}
+          />
+        )))}
+      </Instances>
+    </group>
   )
 }
 
@@ -104,26 +146,8 @@ function BoundaryFence() {
 
   return (
     <group>
-      <Instances limit={4} range={4}>
-        <boxGeometry args={[1, 0.16, 0.22]} />
-        <meshStandardMaterial {...materials.timber} />
-        {[
-          [0, -WORLD_HALF - 0.6],
-          [0, WORLD_HALF + 0.6],
-          [-WORLD_HALF - 0.6, 0],
-          [WORLD_HALF + 0.6, 0],
-        ].map(([x, z], index) => (
-          <Instance
-            key={index}
-            position={[x ?? 0, 0, z ?? 0]}
-            rotation={[0, index < 2 ? 0 : Math.PI / 2, 0]}
-            scale={[WORLD_HALF * 2 + 1.2, 1, 1]}
-          />
-        ))}
-      </Instances>
-      {/* two horizontal rails per side, offset vertically from the posts */}
       {railY.map((y) => (
-        <Instances key={y} limit={4} range={4}>
+        <Instances key={y} limit={4} range={4} castShadow>
           <boxGeometry args={[1, 0.12, 0.18]} />
           <meshStandardMaterial {...materials.timberLight} />
           {[
@@ -141,14 +165,14 @@ function BoundaryFence() {
           ))}
         </Instances>
       ))}
-      <Instances limit={posts.length} range={posts.length}>
+      <Instances limit={posts.length} range={posts.length} castShadow>
         <boxGeometry args={[0.26, 1.15, 0.26]} />
         <meshStandardMaterial {...materials.timberDark} />
         {posts.map(([x, z], index) => (
           <Instance key={index} position={[x, 0.575, z]} />
         ))}
       </Instances>
-      <Instances limit={posts.length} range={posts.length}>
+      <Instances limit={posts.length} range={posts.length} castShadow>
         <boxGeometry args={[0.34, 0.1, 0.34]} />
         <meshStandardMaterial {...materials.cream} />
         {posts.map(([x, z], index) => (
