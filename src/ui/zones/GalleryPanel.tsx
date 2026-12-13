@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react'
 import { COPY } from '../../game/data/copy.vi'
 import { isWebpDataUrl, readPainting } from '../../game/paintings'
 import { applyActiveEvent, useActiveSave, useSession } from '../../game/session'
@@ -23,25 +23,42 @@ export function GalleryPanel({ onClose, getReturnFocus }: {
   const mode = useSession((session) => session.mode)
   const practice = mode === 'practice'
   const newest = save.paintings.at(-1)
+  const newestId = newest?.id
   const alreadyHung = save.rewards.badges.includes('master')
   const [title, setTitle] = useState(() => newest?.title ?? '')
-  const [status, setStatus] = useState('')
+  const [burst, setBurst] = useState(0)
+  const previousHung = useRef(alreadyHung)
+  const statusRef = useRef<HTMLParagraphElement>(null)
   const inputId = useId()
   const hintId = useId()
+  const emptyId = useId()
   const trimmedTitle = title.trim()
   const canHang = !practice && newest !== undefined && !alreadyHung
     && trimmedTitle.length >= 1 && trimmedTitle.length <= MAX_TITLE_LENGTH
   const showForm = practice || !alreadyHung
-  const storedImage = newest ? readPainting(newest.id) : null
+  const storedImage = useMemo(
+    () => newestId === undefined ? null : readPainting(newestId),
+    [newestId],
+  )
   const image = storedImage !== null && isWebpDataUrl(storedImage) ? storedImage : null
-  const statusText = status
-    || (newest === undefined ? COPY['gallery.empty'] : alreadyHung ? COPY['gallery.hung'] : '')
+  const statusText = alreadyHung
+    ? COPY['gallery.hung']
+    : newest === undefined ? COPY['gallery.empty'] : ''
+
+  // Only the resulting save can declare success. A router no-op leaves the
+  // form (and no status or burst) in place.
+  useEffect(() => {
+    if (alreadyHung && !previousHung.current) {
+      setBurst((count) => count + 1)
+      statusRef.current?.focus()
+    }
+    previousHung.current = alreadyHung
+  }, [alreadyHung])
 
   function hang(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!canHang) return
     applyActiveEvent({ type: 'PAINTING_HUNG', title: trimmedTitle, at: Date.now() })
-    setStatus(COPY['gallery.hung'])
   }
 
   function openPanel(panel: 'achievements' | 'certificate') {
@@ -58,13 +75,15 @@ export function GalleryPanel({ onClose, getReturnFocus }: {
     >
       <div className="gallery-wall-header">
         <h3>{COPY['gallery.wall']}</h3>
-        <p>{COPY['gallery.samples']}</p>
       </div>
 
       <div className="gallery-wall">
         <figure className="gallery-frame gallery-frame-side">
           <SampleArt name="sun" />
-          <figcaption>{COPY['gallery.sample.sun']}</figcaption>
+          <figcaption>
+            <span className="gallery-sample-label">{COPY['gallery.samples']}</span>
+            <span>{COPY['gallery.sample.sun']}</span>
+          </figcaption>
         </figure>
 
         <figure className="gallery-frame gallery-frame-player">
@@ -79,7 +98,10 @@ export function GalleryPanel({ onClose, getReturnFocus }: {
 
         <figure className="gallery-frame gallery-frame-side">
           <SampleArt name="leaf" />
-          <figcaption>{COPY['gallery.sample.leaf']}</figcaption>
+          <figcaption>
+            <span className="gallery-sample-label">{COPY['gallery.samples']}</span>
+            <span>{COPY['gallery.sample.leaf']}</span>
+          </figcaption>
         </figure>
       </div>
 
@@ -91,14 +113,14 @@ export function GalleryPanel({ onClose, getReturnFocus }: {
             type="text"
             value={title}
             maxLength={MAX_TITLE_LENGTH}
-            aria-describedby={hintId}
-            onChange={(event) => {
-              setTitle(event.currentTarget.value)
-              setStatus('')
-            }}
+            aria-describedby={trimmedTitle.length === 0 ? `${hintId} ${emptyId}` : hintId}
+            aria-invalid={trimmedTitle.length === 0 || undefined}
+            onChange={(event) => setTitle(event.currentTarget.value)}
           />
           <p id={hintId} className="gallery-hint">{COPY['gallery.titleHint']}</p>
-          {trimmedTitle.length === 0 && <p className="gallery-hint">{COPY['gallery.titleEmpty']}</p>}
+          {trimmedTitle.length === 0 && (
+            <p id={emptyId} className="gallery-hint">{COPY['gallery.titleEmpty']}</p>
+          )}
           <Button
             className="gallery-hang"
             type="submit"
@@ -111,8 +133,10 @@ export function GalleryPanel({ onClose, getReturnFocus }: {
       )}
 
       <div className="gallery-feedback">
-        <p className="gallery-status" role="status" aria-live="polite">{statusText}</p>
-        {status === COPY['gallery.hung'] && <StarBurst key={newest?.id ?? 'hang'} />}
+        <p className="gallery-status" role="status" aria-live="polite" tabIndex={-1} ref={statusRef}>
+          {statusText}
+        </p>
+        {burst > 0 && <StarBurst key={burst} />}
       </div>
 
       <div className="gallery-actions">

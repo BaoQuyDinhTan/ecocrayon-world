@@ -113,17 +113,22 @@ it('renders three frames with the player painting centred and captioned', async 
   expect(dialog.textContent).toContain(COPY['gallery.samples'])
   expect(dialog.textContent).toContain(COPY['gallery.sample.sun'])
   expect(dialog.textContent).toContain(COPY['gallery.sample.leaf'])
+  expect(Array.from(dialog.querySelectorAll('.gallery-sample-label')).map((label) => label.textContent))
+    .toEqual([COPY['gallery.samples'], COPY['gallery.samples']])
 
   const playerFrame = dialog.querySelector('.gallery-frame-player')
   if (!(playerFrame instanceof HTMLElement)) throw new Error('Expected the player frame')
   expect(playerFrame.querySelectorAll('figure')).toHaveLength(0)
   expect(playerFrame.textContent).toContain(COPY['gallery.yourPainting'])
   expect(playerFrame.textContent).toContain('Tranh hai')
+  expect(playerFrame.textContent).not.toContain(COPY['gallery.samples'])
   expect(playerFrame.querySelector('figcaption')).not.toBeNull()
 
   const title = dialog.querySelector<HTMLInputElement>('input')
   expect(title?.value).toBe('Tranh hai')
   expect(title?.maxLength).toBe(24)
+  expect(title?.getAttribute('aria-invalid')).toBeNull()
+  expect(title?.getAttribute('aria-describedby')?.split(' ')).toHaveLength(1)
 })
 
 it('uses the paper placeholder for a missing or corrupt painting image', async () => {
@@ -144,6 +149,30 @@ it('disables hang in practice with the exact practice label', async () => {
   expect(hang.disabled).toBe(true)
 })
 
+it('marks the practice certificate seen without touching the durable save', async () => {
+  const durable = completedSave()
+  const dialog = await renderPanel(durable, 'gallery', { practice: true })
+  const storedBefore = localStorage.getItem(SAVE_KEY)
+
+  act(() => findButton(dialog, COPY['gallery.viewCertificate']).click())
+  await act(async () => {})
+
+  expect(dialogTitle(container.querySelector('[role="dialog"]'))).toBe(COPY['certificate.title'])
+  const practice = useSession.getState().practice
+  expect(practice?.flags.certificateSeen).toBe(true)
+  expect(practice?.flags.certificateAt).toBe(COMPLETED_AT)
+  expect(useGame.getState().state.flags.certificateSeen).toBe(false)
+  expect(useGame.getState().state).toEqual(durable)
+  expect(localStorage.getItem(SAVE_KEY)).toBe(storedBefore)
+
+  act(() => { useSession.getState().exitPractice() })
+
+  expect(useSession.getState().mode).toBe('quest')
+  expect(useSession.getState().practice).toBeNull()
+  expect(useGame.getState().state).toEqual(durable)
+  expect(localStorage.getItem(SAVE_KEY)).toBe(storedBefore)
+})
+
 it('keeps the save unchanged for a blank or whitespace title', async () => {
   const before = galleryReadySave()
   const dialog = await renderPanel(before, 'gallery')
@@ -153,6 +182,11 @@ it('keeps the save unchanged for a blank or whitespace title', async () => {
   act(() => setInputValue(input, '   '))
   const hang = findButton(dialog, COPY['gallery.hang'])
   expect(hang.disabled).toBe(true)
+  const emptyHint = Array.from(dialog.querySelectorAll('.gallery-hint'))
+    .find((hint) => hint.textContent === COPY['gallery.titleEmpty'])
+  expect(emptyHint).not.toBeUndefined()
+  expect(input.getAttribute('aria-invalid')).toBe('true')
+  expect(input.getAttribute('aria-describedby')?.split(' ')).toContain(emptyHint?.id)
   act(() => hang.click())
 
   expect(useGame.getState().state).toEqual(before)
@@ -183,6 +217,8 @@ it('hangs the newest painting through the event router and shows the hung state'
 
   expect(dialog.querySelector('input')).toBeNull()
   expect(dialog.textContent).toContain(COPY['gallery.hung'])
+  expect(dialog.querySelector('.star-burst')).not.toBeNull()
+  expect(document.activeElement).toBe(dialog.querySelector('.gallery-status'))
   expect(hasButton(dialog, COPY['gallery.hang'])).toBe(false)
   expect(hasButton(dialog, COPY['gallery.viewCertificate'])).toBe(true)
   expect(hasButton(dialog, COPY['gallery.viewAchievements'])).toBe(true)
@@ -190,7 +226,23 @@ it('hangs the newest painting through the event router and shows the hung state'
   const reopened = await rerender()
   expect(reopened.querySelector('input')).toBeNull()
   expect(reopened.textContent).toContain(COPY['gallery.hung'])
+  expect(reopened.querySelector('.star-burst')).toBeNull()
   expect(hasButton(reopened, COPY['gallery.viewCertificate'])).toBe(true)
+})
+
+it('keeps the form and shows no success when the hang event is rejected', async () => {
+  const before: SaveState = { ...galleryReadySave(), quest: { chapter: 'studio' } }
+  const dialog = await renderPanel(before, 'gallery')
+  const input = dialog.querySelector<HTMLInputElement>('input')
+  if (!input) throw new Error('Expected the title field')
+
+  act(() => setInputValue(input, COMPLETED_TITLE))
+  act(() => findButton(dialog, COPY['gallery.hang']).click())
+
+  expect(useGame.getState().state).toEqual(before)
+  expect(dialog.querySelector('input')).not.toBeNull()
+  expect(dialog.textContent).not.toContain(COPY['gallery.hung'])
+  expect(dialog.querySelector('.star-burst')).toBeNull()
 })
 
 it('marks the certificate seen once under StrictMode and shows its dated details', async () => {
