@@ -26,7 +26,7 @@ export function PracticeChoice({ zone, onNormal, onPractice, onDismiss }: {
         <p>{COPY['practice.description']}</p>
         <div className="practice-actions">
           <Button onClick={onNormal}>{COPY['practice.normal']}</Button>
-          <Button onClick={onPractice}>{COPY['practice.enter']}</Button>
+          <Button variant="plain" onClick={onPractice}>{COPY['practice.enter']}</Button>
         </div>
       </PanelShell>
     </div>

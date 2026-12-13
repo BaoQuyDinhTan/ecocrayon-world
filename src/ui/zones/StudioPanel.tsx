@@ -59,6 +59,7 @@ export function StudioPanel({ onClose, getReturnFocus }: {
   const [brush, setBrush] = useState<BrushSize>(DEFAULT_BRUSH)
   const [eraser, setEraser] = useState(false)
   const [status, setStatus] = useState('')
+  const [confirmClear, setConfirmClear] = useState(false)
   const lastSavedSignature = useRef<string | null>(null)
   const practice = mode === 'practice'
   const visibleInk = hasVisibleInk(sketch, PAPER_COLOUR)
@@ -71,6 +72,7 @@ export function StudioPanel({ onClose, getReturnFocus }: {
 
   function noteSketchChange() {
     setStatus('')
+    setConfirmClear(false)
     setRevision(sketch.revision)
   }
 
@@ -85,7 +87,17 @@ export function StudioPanel({ onClose, getReturnFocus }: {
   }
 
   function clearPainting() {
+    if (visibleInk) {
+      setConfirmClear(true)
+      return
+    }
     clearSketch(sketch)
+    noteSketchChange()
+  }
+
+  function confirmClearing() {
+    clearSketch(sketch)
+    setConfirmClear(false)
     noteSketchChange()
   }
 
@@ -153,6 +165,13 @@ export function StudioPanel({ onClose, getReturnFocus }: {
           onSketchChange={noteSketchChange}
         />
         <p className="studio-hint">{COPY['studio.keyboardHelp']}</p>
+        {confirmClear && (
+          <div className="studio-clear-confirm" role="group" aria-label={COPY['studio.clearConfirm']}>
+            <strong>{COPY['studio.clearConfirm']}</strong>
+            <Button variant="plain" onClick={() => setConfirmClear(false)}>{COPY['studio.clearCancel']}</Button>
+            <Button onClick={confirmClearing}>{COPY['studio.clearYes']}</Button>
+          </div>
+        )}
         <Toolbar
           selectedColor={color}
           onColor={selectColor}

@@ -43,6 +43,9 @@ export function Station({
   colour?: string | null
 }) {
   const accent = STATUS_COLOR[status]
+  // Pull the outer labels inward so the HUD's top-right cluster does not cover
+  // the current station's sign at 1280.
+  const labelX = x > 4 ? -1.6 : x < -4 ? 1.6 : 0
   return (
     <group position={[x, 0, z]}>
       {/* cabinet, front panel, accent, worktop and backboard in one batch */}
@@ -71,7 +74,7 @@ export function Station({
 
       <MachineFx step={step.id} done={status === 'done'} colour={colour} />
       {showLabel && (
-        <Html center distanceFactor={8} position={[0, 2.0, 0]}>
+        <Html center distanceFactor={8} position={[labelX, 1.46, 0]}>
           <div
             className={`factory-station-label factory-station-label--${status}`}
             data-station-id={step.id}

@@ -195,6 +195,26 @@ it('saves a keyboard stamp to the companion key and advances the gallery once', 
   expect(findButton(dialog, COPY['studio.save']).disabled).toBe(false)
 })
 
+it('confirms Clear and can cancel without losing the sketch', async () => {
+  const dialog = await renderPanel(packedFactorySave())
+  const canvas = dialog.querySelector('canvas')
+  if (!canvas) throw new Error('Expected the studio canvas')
+
+  expect(press(canvas, ' ')).toBe(true)
+  const save = findButton(dialog, COPY['studio.save'])
+  expect(save.disabled).toBe(false)
+
+  act(() => findButton(dialog, COPY['studio.clear']).click())
+  expect(dialog.textContent).toContain(COPY['studio.clearConfirm'])
+  act(() => findButton(dialog, COPY['studio.clearCancel']).click())
+  expect(save.disabled).toBe(false)
+
+  act(() => findButton(dialog, COPY['studio.clear']).click())
+  act(() => findButton(dialog, COPY['studio.clearYes']).click())
+  expect(save.disabled).toBe(true)
+  expect(dialog.textContent).toContain(COPY['studio.empty'])
+})
+
 it('keeps the sketch and shows the exact message when the image write fails', async () => {
   const dialog = await renderPanel(packedFactorySave())
   const canvas = dialog.querySelector('canvas')
@@ -229,6 +249,7 @@ it('re-enables save after undo and disables it again when the canvas is cleared'
   expect(findButton(dialog, COPY['studio.save']).disabled).toBe(false)
 
   act(() => findButton(dialog, COPY['studio.clear']).click())
+  act(() => findButton(dialog, COPY['studio.clearYes']).click())
   expect(findButton(dialog, COPY['studio.save']).disabled).toBe(true)
   expect(dialog.textContent).toContain(COPY['studio.empty'])
 })

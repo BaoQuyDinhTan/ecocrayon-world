@@ -321,16 +321,16 @@
 
 .factory-station-label {
   display: grid;
-  gap: 2px;
-  min-width: 7rem;
-  padding: 4px 8px;
+  gap: 1px;
+  min-width: 6rem;
+  padding: 3px 7px;
   border: 2px solid var(--notebook-edge);
   border-radius: 6px;
   background: var(--notebook-paper);
   box-shadow: 0 2px 0 var(--notebook-edge);
   color: var(--notebook-ink);
-  font-size: 0.8rem;
-  line-height: 1.2;
+  font-size: 0.74rem;
+  line-height: 1.15;
   text-align: center;
   white-space: nowrap;
   pointer-events: none;
@@ -339,7 +339,7 @@
 
 .factory-station-label span {
   color: var(--notebook-ink);
-  font-size: 0.72rem;
+  font-size: 0.66rem;
   font-weight: 700;
 }
 

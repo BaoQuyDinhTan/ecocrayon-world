@@ -9,6 +9,7 @@ import { useGame } from '../game/store'
 import { entryFor, isUnlocked } from '../game/world'
 import { isWorldEnter } from '../lib/worldEnter'
 import { Button } from '../ui/common/Button'
+import { RewardFlight } from '../ui/common/RewardFlight'
 import { NotebookIcon } from '../ui/common/NotebookIcon'
 import { ControlsReminder } from '../ui/hud/ControlsReminder'
 import { FactoryProgress } from '../ui/hud/FactoryProgress'
@@ -150,6 +151,7 @@ function WorldScreen() {
           heading.current?.focus()
         }} />
       )}
+      <RewardFlight />
       {WorldDevPanel && <WorldDevPanel />}
     </main>
   )

@@ -104,7 +104,6 @@ test.describe('gallery', () => {
     await expect(certificate).toHaveAccessibleName(COPY['certificate.title'])
     await expect(certificate).toContainText(COPY['certificate.awardedTo'])
     await expect(certificate).toContainText('Bin')
-    await expect(certificate).toContainText('Khu vườn của em')
     await expect(certificate.locator('time')).toHaveAttribute('datetime', new Date(at).toISOString())
     await expect(certificate.locator('time')).toHaveText(expectedDate(at))
     await expect.poll(

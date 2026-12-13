@@ -6,6 +6,7 @@ import './styles/hud.css'
 import './styles/settings.css'
 import './styles/menus.css'
 import './styles/gallery.css'
+import './styles/polish.css'
 
 const root = document.getElementById('root')
 if (!root) throw new Error('Missing app root')

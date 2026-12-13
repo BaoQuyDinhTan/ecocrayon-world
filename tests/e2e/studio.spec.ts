@@ -241,6 +241,11 @@ test.describe('studio', () => {
 
     const clear = dialog.getByRole('button', { name: COPY['studio.clear'] })
     await clear.click()
+    await expect(dialog.getByText(COPY['studio.clearConfirm'])).toBeVisible()
+    await dialog.getByRole('button', { name: COPY['studio.clearCancel'] }).click()
+    await expect(save).toBeEnabled()
+    await clear.click()
+    await dialog.getByRole('button', { name: COPY['studio.clearYes'] }).click()
     await expect(save).toBeDisabled()
     await expect(dialog.getByRole('status')).toHaveText(COPY['studio.empty'])
 

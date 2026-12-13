@@ -79,8 +79,10 @@ export function World({ frameloop, ...controls }: { frameloop: Session['frameloo
           <FactoryTrigger />
         </group>
       )}
-      <Player reducedMotion={reducedMotion} orbitRef={orbitRef} keysRef={keysRef} />
+      {/* Camera resolves the obstruction before Player reads hidePlayer, so the
+          avatar never remains visible for a frame at the closest rung. */}
       <CameraRig reducedMotion={reducedMotion} orbitRef={orbitRef} keysRef={keysRef} {...controls} />
+      <Player reducedMotion={reducedMotion} orbitRef={orbitRef} keysRef={keysRef} />
     </Canvas>
   )
 }

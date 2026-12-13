@@ -113,6 +113,8 @@ export function GalleryPanel({ onClose, getReturnFocus }: {
             type="text"
             value={title}
             maxLength={MAX_TITLE_LENGTH}
+            readOnly={practice}
+            aria-readonly={practice || undefined}
             aria-describedby={trimmedTitle.length === 0 ? `${hintId} ${emptyId}` : hintId}
             aria-invalid={trimmedTitle.length === 0 || undefined}
             onChange={(event) => setTitle(event.currentTarget.value)}

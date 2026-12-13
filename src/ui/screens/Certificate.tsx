@@ -21,11 +21,9 @@ export function Certificate({ onClose, getReturnFocus }: {
   const certificateAt = save.flags.certificateAt
   const certificateSeen = save.flags.certificateSeen
   const marked = useRef(false)
-  const newest = save.paintings.at(-1)
   const date = certificateAt === null ? null : new Date(certificateAt)
   const validDate = date !== null && !Number.isNaN(date.getTime())
   const playerName = save.player.name.trim() || '—'
-  const paintingTitle = newest?.title.trim() || COPY['bag.untitled']
 
   useEffect(() => {
     if (certificateAt === null || certificateSeen || marked.current) return
@@ -52,7 +50,6 @@ export function Certificate({ onClose, getReturnFocus }: {
             <p className="certificate-awarded">{COPY['certificate.awardedTo']}</p>
             <p className="certificate-name">{playerName}</p>
             <p className="certificate-body">{COPY['certificate.body']}</p>
-            <p className="certificate-painting">{paintingTitle}</p>
             <p className="certificate-date-label">{COPY['certificate.date']}</p>
             <time className="certificate-date" dateTime={date.toISOString()}>
               {DATE_FORMAT.format(date)}

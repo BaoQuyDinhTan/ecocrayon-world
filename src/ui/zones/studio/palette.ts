@@ -1,5 +1,5 @@
 import type { CopyKey } from '../../../game/data/copy.vi'
-import { palette } from '../../../theme'
+import { artPalette, palette } from '../../../theme'
 
 export interface PaintSwatch {
   id: string
@@ -14,13 +14,13 @@ export interface PaintSwatch {
  */
 export const STUDIO_PALETTE = [
   { id: 'leaf', color: palette.leaf, nameKey: 'studio.colour.leaf' },
-  { id: 'leaf-dark', color: '#2E7D32', nameKey: 'studio.colour.leafDark' },
+  { id: 'leaf-dark', color: artPalette.waxGreen, nameKey: 'studio.colour.leafDark' },
   { id: 'sun', color: palette.sun, nameKey: 'studio.colour.sun' },
   { id: 'carrot', color: palette.carrot, nameKey: 'studio.colour.carrot' },
   { id: 'sky', color: palette.sky, nameKey: 'studio.colour.sky' },
-  { id: 'sky-deep', color: '#1E5F8C', nameKey: 'studio.colour.skyDeep' },
+  { id: 'sky-deep', color: artPalette.waxBlue, nameKey: 'studio.colour.skyDeep' },
   { id: 'ink', color: palette.ink, nameKey: 'studio.colour.ink' },
-  { id: 'red', color: '#E5484D', nameKey: 'studio.colour.red' },
+  { id: 'red', color: artPalette.waxRed, nameKey: 'studio.colour.red' },
 ] as const satisfies readonly PaintSwatch[]
 
 export const DEFAULT_STUDIO_COLOUR = STUDIO_PALETTE[0].color

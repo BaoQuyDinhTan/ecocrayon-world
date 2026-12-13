@@ -1,0 +1,509 @@
+/*
+ * Stage 9 polish layer. Presentation only: no gameplay tokens or layout
+ * contracts are redefined here. Later rules intentionally refine the approved
+ * Village Notebook foundation without replacing its palette or focus behavior.
+ */
+
+:root {
+  --paper-grain: repeating-linear-gradient(
+    112deg,
+    transparent 0 3px,
+    color-mix(in srgb, var(--notebook-edge) 5%, transparent) 3px 4px,
+    transparent 4px 9px
+  );
+  --paper-wash: radial-gradient(
+    ellipse at 18% 8%,
+    color-mix(in srgb, var(--notebook-selected) 40%, transparent),
+    transparent 52%
+  );
+}
+
+.app-shell {
+  background-image: var(--paper-grain), var(--paper-wash);
+}
+
+.card,
+.hud-chip {
+  background-image: var(--paper-grain);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--notebook-edge) 38%, transparent),
+    0 12px 28px color-mix(in srgb, var(--notebook-ink) 18%, transparent);
+}
+
+button[data-variant] {
+  transition: background-color 100ms ease, box-shadow 100ms ease, transform 100ms ease;
+}
+
+button[data-variant]:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+button[data-variant]:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+/* Title and avatar: a paper cover with one clear action. */
+.title-screen {
+  background-image: var(--paper-grain), var(--paper-wash);
+}
+
+.title-page h1 {
+  font-size: clamp(3rem, 8.5vw, 6.2rem);
+  text-wrap: balance;
+}
+
+.title-page p {
+  max-width: 26ch;
+  font-size: clamp(1.05rem, 1.35vw, 1.35rem);
+  font-weight: 650;
+}
+
+.title-page > button[data-variant] {
+  min-width: 13rem;
+  justify-content: center;
+  font-size: 1.15rem;
+}
+
+.title-stamps {
+  gap: 14px;
+  color: var(--notebook-active);
+}
+
+.title-stamps .notebook-icon {
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 7px;
+  border: 1px solid var(--notebook-seam);
+  border-radius: 10px;
+  background: var(--notebook-selected);
+  transform: rotate(-4deg);
+}
+
+.title-stamps .notebook-icon:nth-child(2) {
+  transform: rotate(3deg);
+}
+
+.title-stamps .notebook-icon:nth-child(3) {
+  transform: rotate(-2deg);
+}
+
+.avatar-card {
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.avatar-card h1 {
+  font-size: clamp(2rem, 4vw, 3rem);
+  letter-spacing: -0.02em;
+}
+
+.preset-option {
+  gap: 6px;
+  padding: 10px 6px;
+}
+
+/* HUD: quiet chrome around a dominant scene. */
+.hud-player {
+  padding: 7px 12px 7px 7px;
+  border-radius: 16px;
+}
+
+.hud-player .avatar-badge {
+  width: 42px;
+}
+
+.hud-location {
+  padding: 5px 20px;
+  font-size: 1rem;
+  letter-spacing: 0.01em;
+}
+
+.hud-pocket {
+  gap: 8px;
+}
+
+.hud-rewards {
+  padding: 7px 12px;
+}
+
+.hud-actions button {
+  min-height: 52px;
+  padding: 4px 9px;
+}
+
+.hud-lower {
+  gap: 6px;
+}
+
+.hud-objective {
+  padding: 7px 14px;
+  border-inline-start-width: 4px;
+  font-size: 1.0625rem;
+}
+
+.hud-interact-pill {
+  padding: 5px 12px;
+  font-size: 1.0625rem;
+}
+
+.hud-controls {
+  padding: 5px 10px;
+  font-size: 0.8125rem;
+}
+
+.hud-map {
+  padding: 7px;
+  border-radius: 16px;
+}
+
+.hud-map-art {
+  border-color: var(--notebook-edge);
+}
+
+/* Panels: one paper board, one dominant action. */
+.panel-card {
+  border-width: 2px;
+  box-shadow: 0 4px 0 var(--notebook-edge),
+    0 18px 42px color-mix(in srgb, var(--notebook-ink) 28%, transparent);
+}
+
+.panel-card h2 {
+  letter-spacing: -0.015em;
+}
+
+.school-card {
+  width: min(100%, 64rem);
+}
+
+.school-body {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+}
+
+.school-body .lesson-progress,
+.school-body .lesson-feedback,
+.school-body .school-close {
+  grid-column: 1 / -1;
+}
+
+.lesson-card {
+  min-height: 100%;
+  padding: 12px;
+}
+
+.lesson-card h3 {
+  min-height: 2.7em;
+}
+
+.lesson-choices {
+  grid-template-columns: 1fr;
+}
+
+.lesson-speak {
+  justify-self: start;
+}
+
+.school-close {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  justify-self: end;
+  margin-top: 2px;
+  padding-top: 4px;
+  background: var(--notebook-paper);
+}
+
+.studio-card {
+  width: min(100%, 58rem);
+}
+
+.studio-body {
+  gap: 10px;
+}
+
+.studio-canvas {
+  width: min(100%, 58vh) !important;
+  margin-inline: auto;
+}
+
+.studio-toolbar {
+  gap: 6px;
+}
+
+.studio-palette,
+.studio-tools {
+  gap: 6px;
+}
+
+.studio-swatch {
+  min-width: 48px;
+  padding: 4px;
+}
+
+.studio-swatch-chip {
+  width: 1.6rem;
+  height: 1.6rem;
+}
+
+.studio-tools button {
+  min-height: 48px;
+  padding: 6px 12px;
+}
+
+.gallery-card {
+  width: min(100%, 64rem);
+}
+
+.gallery-wall {
+  gap: 14px;
+}
+
+.gallery-hang {
+  justify-self: end;
+  min-width: 13rem;
+}
+
+.gallery-actions {
+  align-items: center;
+}
+
+.gallery-practice-lock {
+  font-size: 0.8rem;
+  font-weight: 750;
+}
+
+.achievements-card,
+.certificate-card {
+  width: min(100%, 54rem);
+}
+
+.pause-actions {
+  display: grid;
+  gap: 8px;
+  width: min(100%, 20rem);
+}
+
+.pause-actions button {
+  justify-content: center;
+}
+
+.pause-actions > button:first-child {
+  font-size: 1.05rem;
+}
+
+.practice-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-small);
+  width: 100%;
+}
+
+.practice-actions button {
+  justify-content: center;
+}
+
+/* Feedback: icon + text stays primary; motion is decorative. */
+.school-body[data-feedback='correct'] .lesson-card[data-done='true'] {
+  border-color: var(--notebook-active);
+}
+
+.school-body[data-feedback='retry'] .lesson-feedback {
+  animation: notebook-wobble 220ms ease-in-out;
+}
+
+.star-burst {
+  color: var(--notebook-action);
+  filter: drop-shadow(0 1px 0 var(--notebook-edge));
+}
+
+.reward-flight {
+  position: fixed;
+  z-index: 4;
+  top: 42%;
+  left: 50%;
+  width: 58px;
+  height: 58px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--notebook-edge);
+  border-radius: 16px;
+  color: var(--notebook-ink);
+  background: var(--notebook-action);
+  box-shadow: 0 3px 0 var(--notebook-edge);
+  pointer-events: none;
+  animation: reward-flight 900ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
+.reward-flight .notebook-icon {
+  width: 2rem;
+  height: 2rem;
+}
+
+@keyframes reward-flight {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 28px) scale(0.6) rotate(-8deg);
+  }
+
+  18% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + 28vw), -30vh) scale(0.9) rotate(10deg);
+  }
+}
+
+@keyframes notebook-wobble {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+
+  35% {
+    transform: translateX(-5px);
+  }
+
+  70% {
+    transform: translateX(4px);
+  }
+}
+
+.app-shell[data-reduced-motion='true'] .reward-flight,
+.app-shell[data-reduced-motion='true'] .school-body[data-feedback='retry'] .lesson-feedback,
+.app-shell[data-reduced-motion='true'] .star-burst {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reward-flight,
+  .school-body[data-feedback='retry'] .lesson-feedback,
+  .star-burst {
+    animation: none;
+  }
+
+  button[data-variant]:hover:not(:disabled) {
+    transform: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .school-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .school-body .lesson-progress,
+  .school-body .lesson-feedback,
+  .school-body .school-close {
+    grid-column: auto;
+  }
+
+  .lesson-card {
+    min-height: 0;
+  }
+}
+
+@media (max-height: 760px) {
+  .panel-card {
+    gap: 10px;
+    padding: 18px 22px;
+  }
+
+  .avatar-card {
+    gap: 10px;
+  }
+
+  .studio-canvas {
+    width: min(100%, 54vh) !important;
+  }
+
+  .studio-hint {
+    font-size: 0.78rem;
+    line-height: 1.25;
+  }
+}
+
+.studio-clear-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 2px solid var(--notebook-edge);
+  border-radius: var(--notebook-radius-button);
+  background: var(--notebook-selected);
+}
+
+.studio-clear-confirm strong {
+  flex: 1 1 12rem;
+}
+
+.studio-close {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  justify-self: end;
+  padding-top: 4px;
+  background: var(--notebook-paper);
+}
+
+@media (min-width: 901px) {
+  .school-body .colour-targets {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .school-body .silhouette-choices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.gallery-close {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: var(--notebook-paper);
+}
+
+@media (max-height: 760px) {
+  .gallery-card {
+    gap: 6px;
+    padding: 14px 18px;
+  }
+
+  .gallery-wall {
+    gap: 10px;
+  }
+
+  .gallery-frame {
+    gap: 3px;
+    padding: 5px;
+  }
+
+  .gallery-sample-art,
+  .gallery-player-art,
+  .gallery-placeholder {
+    width: 100%;
+    height: 132px;
+    aspect-ratio: auto;
+    object-fit: cover;
+  }
+
+  .gallery-frame figcaption {
+    font-size: 0.75rem;
+  }
+
+  .gallery-hint {
+    font-size: 0.75rem;
+  }
+}
+
+/* At 1280 the two rightmost station signs project under the HUD; the eight
+   progress dots and the proximity prompt still carry the full process. */
+@media (max-width: 1500px) {
+  .factory-station-label[data-station-id='pour'],
+  .factory-station-label[data-station-id='pack'] {
+    display: none;
+  }
+}

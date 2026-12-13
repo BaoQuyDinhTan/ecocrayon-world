@@ -4,10 +4,13 @@ import { LESSONS } from '../../game/data/lessons'
 import { answer, type AnswerFeedback } from '../../game/lessons'
 import { practiceHeader } from '../../game/practice'
 import { applyActiveEvent, useActiveSave, useSession } from '../../game/session'
+import { useGame } from '../../game/store'
+import { playSfx } from '../../lib/audio'
 import type { LessonId } from '../../game/types'
 import { Button } from '../common/Button'
 import { NotebookIcon } from '../common/NotebookIcon'
 import { PanelShell } from '../common/PanelShell'
+import { StarBurst } from '../common/StarBurst'
 import { ColorMatch } from './school/ColorMatch'
 import { LessonCard } from './school/LessonCard'
 import { SilhouettePick } from './school/SilhouettePick'
@@ -25,6 +28,8 @@ export function SchoolPanel({ onClose, getReturnFocus }: {
   const mode = useSession((session) => session.mode)
   const header = practiceHeader({ mode })
   const [feedback, setFeedback] = useState<AnswerFeedback | null>(null)
+  const [burst, setBurst] = useState(0)
+  const settings = useGame((store) => store.state.settings)
   const status = useRef<HTMLParagraphElement>(null)
   const doneCount = useRef(save.progress.lessonsDone.length)
 
@@ -41,6 +46,8 @@ export function SchoolPanel({ onClose, getReturnFocus }: {
   function submit(lessonId: LessonId, choiceId: string) {
     const { feedback: result } = answer(save, lessonId, choiceId)
     setFeedback(result)
+    playSfx(result === 'correct' ? 'correct' : 'wrong', settings)
+    if (result === 'correct') setBurst((count) => count + 1)
     applyActiveEvent({ type: 'LESSON_ANSWERED', lessonId, correct: result === 'correct' })
   }
 
@@ -60,7 +67,7 @@ export function SchoolPanel({ onClose, getReturnFocus }: {
       getReturnFocus={getReturnFocus}
       onEscape={onClose}
     >
-      <div className="school-body">
+      <div className="school-body" data-feedback={feedback ?? 'idle'}>
         <p className="lesson-progress">{COPY['school.progress']}: {done.length}/{LESSONS.length}</p>
         {LESSONS.map((lesson) => {
           const lessonDone = done.includes(lesson.id)
@@ -78,6 +85,7 @@ export function SchoolPanel({ onClose, getReturnFocus }: {
             <>
               <NotebookIcon name={allDone || feedback === 'correct' ? 'check' : 'arrow'} />
               {' '}{message}
+              {feedback === 'correct' && <StarBurst key={burst} />}
             </>
           )}
         </p>

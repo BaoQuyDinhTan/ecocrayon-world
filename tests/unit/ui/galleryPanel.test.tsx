@@ -147,6 +147,8 @@ it('disables hang in practice with the exact practice label', async () => {
 
   expect(hang.textContent).toBe('Luyện tập — không treo')
   expect(hang.disabled).toBe(true)
+  const input = dialog.querySelector<HTMLInputElement>('input')
+  expect(input?.readOnly).toBe(true)
 })
 
 it('marks the practice certificate seen without touching the durable save', async () => {
@@ -259,7 +261,6 @@ it('marks the certificate seen once under StrictMode and shows its dated details
 
   expect(dialog.textContent).toContain(COPY['certificate.awardedTo'])
   expect(dialog.textContent).toContain('Bin')
-  expect(dialog.textContent).toContain(COMPLETED_TITLE)
   expect(dialog.textContent).toContain(COPY['certificate.body'])
   const time = dialog.querySelector('time')
   expect(time?.getAttribute('datetime')).toBe(new Date(COMPLETED_AT).toISOString())
