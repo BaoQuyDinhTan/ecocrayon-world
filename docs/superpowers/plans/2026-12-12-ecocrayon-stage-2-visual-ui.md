@@ -43,10 +43,10 @@
 
 **Interface:** categories `Cách nhìn` (default), `Âm thanh`, `Trò chơi`; active tab maps via stable IDs to exactly one visible panel, with one sequential tab stop. Left/Right wrap, Home/End select/focus first/last (automatic activation). Native radio, range, and checkbox remain. Existing camera mode/sensitivity, mute/volume, motion, and restart behaviors unchanged. Close shared across tabs; restart confirm/cancel stay within `Trò chơi` and cannot fire from another tab.
 
-- [ ] Add failing tests for default active tab and association; ArrowLeft/Right wrap and Home/End, focus staying visible, hidden controls absent from trap, no save write on tab navigation, existing close restoring opener. Update old test navigation only where categories move the same controls, preserve all save/reset/assertion coverage including app shell world pose.
-- [ ] Run `npm test -- tests/unit/ui/settings.test.ts tests/unit/app/shell.test.tsx`; require expected red.
-- [ ] Implement accessible categories in `Settings`, styled native toggles/sliders/radio cards and readouts; use current setters/dispatch methods, do not modify persistence or Pointer Lock. Visible keyboard focus and scrollable modal at zoom. Use the approved two new copy keys.
-- [ ] Run focused and full suites, typecheck/lint/diff. Capture both sizes of Settings with all categories reachable; commit and independently review.
+- [x] Add failing tests for default active tab and association; ArrowLeft/Right wrap and Home/End, focus staying visible, hidden controls absent from trap, no save write on tab navigation, existing close restoring opener. Update old test navigation only where categories move the same controls, preserve all save/reset/assertion coverage including app shell world pose.
+- [x] Run `npm test -- tests/unit/ui/settings.test.ts tests/unit/app/shell.test.tsx`; require expected red.
+- [x] Implement accessible categories in `Settings`, styled native toggles/sliders/radio cards and readouts; use current setters/dispatch methods, do not modify persistence or Pointer Lock. Visible keyboard focus and scrollable modal at zoom. Use the approved two new copy keys.
+- [x] Run focused and full suites, typecheck/lint/diff. Capture both sizes of Settings with all categories reachable; commit and independently review.
 
 ## Task 3 — Notebook menus and inventory
 
