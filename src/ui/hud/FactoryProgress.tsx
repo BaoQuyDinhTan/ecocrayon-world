@@ -35,7 +35,7 @@ export function FactoryProgress() {
         labels={FACTORY_STEPS.map(({ stationKey }) => COPY[stationKey])}
       />
       {currentStep !== null && (
-        <p className="hud-factory-education" aria-live="polite">
+        <p className="hud-factory-education">
           {COPY[currentStep.educationKey]}
         </p>
       )}

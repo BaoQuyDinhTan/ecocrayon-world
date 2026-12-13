@@ -96,10 +96,11 @@ export function nextStep(state: SaveState): FactoryStepId | null {
 /**
  * Rollout gate for stations whose E action is wired. Every station in the
  * frozen process is interactive; the sensor and the HUD share this list so a
- * current station never offers a dead E action. It is the normative order
- * itself, frozen at runtime, so there is no second list that could drift.
+ * current station never offers a dead E action. It aliases the normative
+ * order itself, which its owner freezes, so there is no second list that could
+ * drift.
  */
-export const FACTORY_INTERACTIVE_STEPS: readonly FactoryStepId[] = Object.freeze(FACTORY_STEP_ORDER)
+export const FACTORY_INTERACTIVE_STEPS: readonly FactoryStepId[] = FACTORY_STEP_ORDER
 
 export function isFactoryStepInteractive(step: FactoryStepId): boolean {
   return FACTORY_INTERACTIVE_STEPS.includes(step)

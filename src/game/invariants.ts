@@ -3,9 +3,9 @@ import type { Chapter, FactoryStepId, RewardId, SaveState } from './types'
 export const CHAPTER_ORDER: readonly Chapter[] = [
   'intro', 'school', 'garden', 'factory', 'studio', 'gallery', 'complete',
 ]
-export const FACTORY_STEP_ORDER: readonly FactoryStepId[] = [
+export const FACTORY_STEP_ORDER: readonly FactoryStepId[] = Object.freeze([
   'receive', 'wash', 'cut', 'dry', 'grind', 'mix', 'pour', 'pack',
-]
+])
 
 const starGrants = {
   'lesson.name.carrot': 2,

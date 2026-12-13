@@ -66,7 +66,9 @@ it('keeps station presentation as copy keys with no inline player-facing text', 
 })
 
 it('derives the interactive gate from the single frozen eight-step order', () => {
-  // The same array, not a second copy that could drift or lose a station.
+  // The normative owner freezes the order; the gate aliases that same array,
+  // not a second copy that could drift or lose a station.
+  expect(Object.isFrozen(FACTORY_STEP_ORDER)).toBe(true)
   expect(FACTORY_INTERACTIVE_STEPS).toBe(FACTORY_STEP_ORDER)
   expect(Object.isFrozen(FACTORY_INTERACTIVE_STEPS)).toBe(true)
   expect(FACTORY_INTERACTIVE_STEPS).toEqual(NORMATIVE_ORDER)

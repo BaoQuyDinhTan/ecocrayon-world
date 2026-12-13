@@ -86,13 +86,20 @@ it('shows the eight-dot progress overlay only while the factory is active', asyn
   expect(container.querySelector('.hud-factory-progress')).toBeNull()
 })
 
-it('teaches the current station through a polite line that follows progress', async () => {
+it('teaches the current station inside the single polite progress live region', async () => {
   await act(async () => root.render(<FactoryProgress />))
   act(() => useGame.setState({ state: factorySave(['receive', 'wash']) }))
 
   const line = container.querySelector('.hud-factory-education')
   expect(line?.textContent).toBe(COPY['factory.education.cut'])
-  expect(line?.getAttribute('aria-live')).toBe('polite')
+  // The chip is the one polite live region; nesting a second one would repeat
+  // the count, dot labels, and lesson sentence on every step change.
+  expect(line?.hasAttribute('aria-live')).toBe(false)
+  expect(container.querySelectorAll('[aria-live]')).toHaveLength(1)
+  const chip = container.querySelector('.hud-factory-progress')
+  expect(chip?.getAttribute('aria-live')).toBe('polite')
+  expect(chip?.getAttribute('aria-atomic')).toBe('true')
+  expect(chip?.contains(line)).toBe(true)
 
   act(() => useGame.setState({ state: factorySave(['receive', 'wash', 'cut']) }))
   expect(container.querySelector('.hud-factory-education')?.textContent)
