@@ -261,3 +261,10 @@
 - Added the one-shot `teleportPlayer` / `consumePlayerTeleport` channel consumed by `Player`, the app-owned `exitPracticeToWorld` helper, `restoreScene` in `world.ts`, and the visible `Thoát luyện tập` HUD control for panel-free practice. Practice exit now moves the authoritative player, not just the pose snapshot.
 - TDD red first: 17 focused failures (missing session field/action, `restoreScene`, teleport channel, HUD control). GREEN: 87 focused tests in 5 files; full coverage 485 tests in 34 files; `src/game` 99.28% statements / 97.92% branches / 100% functions and lines. Typecheck, lint, `npm run build` and `git diff --check` passed.
 - No `SaveState`, rewards, copy meaning, collider, zone-anchor, camera, or lesson changes. Plan Task 16 checkboxes and Step 4 visual acceptance are left to the controller and Task 17 E2E; no stage tag.
+
+## 2026-12-13 — Stage 4 Task 17: Garden E2E
+
+- Added `gardenReadySave()` to `tests/fixtures/saves.ts` and a unit case asserting it passes `assertDurableInvariants` alongside the existing completed fixture check.
+- Added `tests/e2e/garden.spec.ts`: a seeded garden-ready run plants, waters three times with per-count polling, and harvests to assert carrot `1`, green points `3`, stars `9`, the gardener badge, chapter `factory`, the factory unlock, and the matching HUD and persisted save. A second case enters garden practice from `completedSave()`, replays planting, exits through `Thoát luyện tập`, and asserts an unchanged durable snapshot and localStorage plus a return to the gate pose.
+- RED first: the spec failed with `does not provide an export named 'gardenReadySave'`. A first green attempt timed out at `(11.25, -1.97)` because the direct spawn-to-bed line clips the gate post; the test now walks through the gate gap `(12, -3)` before approaching the bed. No product change.
+- GREEN: garden spec 2/2; garden plus `journey-school` 3/3; focused `practice.test.ts` 22/22. `npm run typecheck`, `npm run lint`, and `git diff --check` passed. No stage tag.

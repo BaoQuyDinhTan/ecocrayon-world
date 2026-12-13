@@ -1128,8 +1128,8 @@ git commit -m "feat: 3d garden growth loop with harvest"
 - Create: `tests/e2e/garden.spec.ts`
 - Modify: `tests/fixtures/saves.ts` (add `gardenReadySave()`)
 
-- [ ] **Step 1: Write the spec** — `seedSave(page, gardenReadySave())` from `tests/fixtures/saves.ts`, walk to the bed, plant, walk to the can, water ×3 (each followed by a `waitForFunction` on `waterings`), harvest, assert HUD carrot `1`, green points `3`, stars increased by `3`, badge `gardener`, and objective mentions the factory.
-- [ ] **Step 2: Run** — `npx playwright test --project=chromium-hooks tests/e2e/garden.spec.ts`
+- [x] **Step 1: Write the spec** — `seedSave(page, gardenReadySave())` from `tests/fixtures/saves.ts`, walk to the bed, plant, walk to the can, water ×3 (each followed by a `waitForFunction` on `waterings`), harvest, assert HUD carrot `1`, green points `3`, stars increased by `3`, badge `gardener`, and objective mentions the factory.
+- [x] **Step 2: Run** — `npx playwright test --project=chromium-hooks tests/e2e/garden.spec.ts`
 - [ ] **Step 3: Commit and tag**
 
 ```bash

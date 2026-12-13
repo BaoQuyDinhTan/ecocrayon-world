@@ -17,7 +17,7 @@ import {
 } from '../../../src/game/session'
 import { useGame } from '../../../src/game/store'
 import type { SaveState } from '../../../src/game/types'
-import { completedSave, RETURN_POSE } from '../../fixtures/saves'
+import { completedSave, gardenReadySave, RETURN_POSE } from '../../fixtures/saves'
 
 afterEach(() => {
   useSession.setState(useSession.getInitialState(), true)
@@ -193,6 +193,12 @@ it('returns an empty practice header outside practice mode', () => {
 
 it('passes the completed fixture through the durable invariant gate', () => {
   expect(() => assertDurableInvariants(completedSave())).not.toThrow()
+})
+
+it('passes the garden-ready fixture through the durable invariant gate', () => {
+  const save = gardenReadySave()
+  expect(() => assertDurableInvariants(save)).not.toThrow()
+  expect(save.inventory).toEqual({ seeds: 1, carrots: 0, crayonBoxes: 0, planted: false, waterings: 0 })
 })
 
 it('routes applyActive writes to the practice clone only', () => {
