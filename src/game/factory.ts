@@ -1,4 +1,5 @@
-import type { FactoryStepId } from './types'
+import { FACTORY_STEP_ORDER } from './invariants'
+import type { FactoryStepId, SaveState } from './types'
 
 /**
  * Canonical factory-room geometry (spec §6). It lives in the game layer so
@@ -84,4 +85,34 @@ export function nearestFactoryInteraction(
   }
 
   return nearest
+}
+
+/** The next step the fixed process prefix accepts, or null when complete. */
+export function nextStep(state: SaveState): FactoryStepId | null {
+  return FACTORY_STEP_ORDER[state.progress.factoryStepsDone.length] ?? null
+}
+
+/**
+ * Advance the factory prefix by one completed step. Only the next step in the
+ * normative order is accepted; a skipped or duplicate step returns the same
+ * state reference. Carrot consumption belongs to the receive station (T20)
+ * and the pack hand-off belongs to T23, so neither is applied here.
+ */
+export function applyFactoryStep(state: SaveState, step: FactoryStepId): SaveState {
+  if (step !== nextStep(state)) return state
+  return {
+    ...state,
+    progress: {
+      ...state.progress,
+      factoryStepsDone: [...state.progress.factoryStepsDone, step],
+    },
+  }
+}
+
+export type FactoryStepStatus = 'done' | 'current' | 'upcoming'
+
+/** Presentation status for one station under the fixed process prefix. */
+export function factoryStepStatus(state: SaveState, step: FactoryStepId): FactoryStepStatus {
+  if (state.progress.factoryStepsDone.includes(step)) return 'done'
+  return nextStep(state) === step ? 'current' : 'upcoming'
 }

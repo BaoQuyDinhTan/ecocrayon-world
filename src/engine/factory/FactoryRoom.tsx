@@ -1,22 +1,25 @@
-import { FACTORY_BOUNDS, FACTORY_DOOR, FACTORY_STATIONS } from '../../game/factory'
-import { palette } from '../../theme'
+import { FACTORY_STEPS } from '../../game/data/factoryProcess'
 import {
-  FACTORY_STATION_HALF_DEPTH,
-  FACTORY_STATION_HALF_WIDTH,
-  FACTORY_WALL_BLOCKERS,
-  FACTORY_WALL_HEIGHT,
-} from './roomColliders'
+  FACTORY_BOUNDS,
+  FACTORY_DOOR,
+  FACTORY_STATIONS,
+  factoryStepStatus,
+} from '../../game/factory'
+import { useActiveSave } from '../../game/session'
+import { palette } from '../../theme'
+import { FACTORY_WALL_BLOCKERS, FACTORY_WALL_HEIGHT } from './roomColliders'
+import { Station } from './Station'
 
 const ROOM_WIDTH = FACTORY_BOUNDS.maxX - FACTORY_BOUNDS.minX
 const ROOM_DEPTH = FACTORY_BOUNDS.maxZ - FACTORY_BOUNDS.minZ
-const STATION_COLORS = [palette.carrot, palette.sun, palette.leaf, palette.sky] as const
 
 /**
- * Placeholder factory interior (Stage 5 shell): flat floor, four walls, the
- * village door and eight station stands in a line. Station machines and copy
- * arrive in Tasks 19–24; geometry stays code-generated from the shared layout.
+ * Placeholder factory interior: flat floor, four walls, the village door and
+ * the eight ordered stations. Station machines and their process copy arrive
+ * in later tasks; geometry stays code-generated from the shared layout.
  */
 export function FactoryRoom() {
+  const state = useActiveSave()
   return (
     <group>
       <mesh rotation={[-Math.PI / 2, 0, 0]}>
@@ -46,18 +49,19 @@ export function FactoryRoom() {
         </mesh>
       </group>
 
-      {FACTORY_STATIONS.map((station, index) => (
-        <group key={station.id} position={[station.x, 0, station.z]}>
-          <mesh position={[0, 0.55, 0]}>
-            <boxGeometry args={[FACTORY_STATION_HALF_WIDTH * 2, 1.1, FACTORY_STATION_HALF_DEPTH * 2]} />
-            <meshLambertMaterial color={palette.ink} />
-          </mesh>
-          <mesh position={[0, 1.22, 0]}>
-            <boxGeometry args={[FACTORY_STATION_HALF_WIDTH * 1.7, 0.24, FACTORY_STATION_HALF_DEPTH * 1.7]} />
-            <meshLambertMaterial color={STATION_COLORS[index % STATION_COLORS.length] ?? palette.leaf} />
-          </mesh>
-        </group>
-      ))}
+      {FACTORY_STATIONS.map((station) => {
+        const step = FACTORY_STEPS.find(({ id }) => id === station.id)
+        if (!step) return null
+        return (
+          <Station
+            key={station.id}
+            step={step}
+            x={station.x}
+            z={station.z}
+            status={factoryStepStatus(state, station.id)}
+          />
+        )
+      })}
     </group>
   )
 }

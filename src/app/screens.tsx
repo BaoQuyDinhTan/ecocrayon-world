@@ -11,6 +11,7 @@ import { isWorldEnter } from '../lib/worldEnter'
 import { Button } from '../ui/common/Button'
 import { NotebookIcon } from '../ui/common/NotebookIcon'
 import { ControlsReminder } from '../ui/hud/ControlsReminder'
+import { FactoryProgress } from '../ui/hud/FactoryProgress'
 import { HudActions } from '../ui/hud/HudActions'
 import { InteractPrompt } from '../ui/hud/InteractPrompt'
 import { InventoryStrip } from '../ui/hud/InventoryStrip'
@@ -129,6 +130,7 @@ function WorldScreen() {
       </div>
       <WorldMiniMap key={`map-${worldEpoch}`} visible={mapVisible && activeScene === 'village'} />
       <div className="hud-lower">
+        <FactoryProgress />
         <InteractPrompt />
         <ObjectiveBar />
         {mode === 'practice' && !panelOpen && (

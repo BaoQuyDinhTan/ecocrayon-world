@@ -1,7 +1,8 @@
 import { COPY, type CopyKey } from './data/copy.vi'
+import { applyFactoryStep } from './factory'
 import { applyHarvest, applyPlant, applyWater } from './garden'
 import { award, awardAll } from './rewards'
-import type { Chapter, GameEvent, LessonId, Objective, SaveState, ZoneId } from './types'
+import type { Chapter, FactoryStepId, GameEvent, LessonId, Objective, SaveState, ZoneId } from './types'
 import { unlockZone } from './world'
 
 const LESSONS: readonly LessonId[] = ['name.carrot', 'color.match', 'shape.carrot']
@@ -65,6 +66,16 @@ function applyGardenEvent(
   return moveChapter(unlockZone(harvested, 'factory'), 'factory')
 }
 
+function applyFactoryEvent(state: SaveState, step: FactoryStepId): SaveState {
+  if (state.quest.chapter !== 'factory') return state
+  const next = applyFactoryStep(state, step)
+  // T20 makes receive consume the carrot. Until then, a completed step while
+  // the carrot is still held would violate INV4, so the interim branch refuses
+  // it; once `applyFactoryStep` consumes the carrot this guard is satisfied.
+  if (next !== state && next.inventory.carrots !== 0) return state
+  return next
+}
+
 /**
  * The only quest router. Branches are added incrementally per stage; every
  * event a branch does not own returns the same state reference, and chapter
@@ -82,6 +93,8 @@ export function advance(state: SaveState, event: GameEvent): SaveState {
       return applyGardenEvent(state, 'WATERED')
     case 'HARVESTED':
       return applyGardenEvent(state, 'HARVESTED')
+    case 'FACTORY_STEP':
+      return applyFactoryEvent(state, event.step)
     default:
       return state
   }

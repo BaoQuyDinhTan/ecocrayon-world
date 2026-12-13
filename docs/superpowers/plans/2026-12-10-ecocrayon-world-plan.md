@@ -1172,7 +1172,7 @@ git commit -m "feat: factory room shell with colliders and spawn"
 **Interfaces:**
 - Produces: `FACTORY_STEPS: FactoryStep[]` (8, ordered); `nextStep(state: SaveState): FactoryStepId | null`; `applyFactoryStep(state: SaveState, step): SaveState`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```ts
 it('enforces the prefix', () => {
@@ -1197,11 +1197,11 @@ it('stops at pack without granting its hand-off', () => {
 
 `withCarrot` and `sevenStepsDone` are local test helpers. The receive consumption and the pack grant are deliberately not asserted here; T20 and T23 own those behaviours.
 
-- [ ] **Step 2: Run to fail; Step 3: implement** — `Station` shows the station name, an enabled/disabled state and the "Chưa tới bước này" label.
+- [x] **Step 2: Run to fail; Step 3: implement** — `Station` shows the station name, an enabled/disabled state and the "Chưa tới bước này" label.
 
-- [ ] **Step 4: Visual acceptance** — eight dots; exactly one station glows.
+- [x] **Step 4: Visual acceptance** — eight dots; exactly one station glows.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/game src/engine/factory src/ui/common tests/unit/game/factory.test.ts

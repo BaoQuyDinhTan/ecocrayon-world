@@ -17,7 +17,6 @@ export type RewardId =
 
 export type PanelId =
   | 'school'
-  | 'factory'
   | 'studio'
   | 'gallery'
   | 'bag'

@@ -103,6 +103,48 @@ it('records the interior pose and returns the quest player to the saved village 
   expect(consumePlayerTeleport()).toMatchObject({ x: village.x, z: village.z })
 })
 
+it('keeps the station prompt and queued edge when the practice clone changes identity', () => {
+  const durable = completedSave()
+  useGame.setState({ state: durable })
+  const returnTo = { sceneId: 'village' as const, position: { x: 3, y: 0, z: 4 } }
+  useSession.getState().enterPractice(durable, 'factory', returnTo)
+  const station = FACTORY_STATIONS[0]
+  if (!station) throw new Error('Expected the receive station')
+  setPlayerPose({ x: station.x, z: station.z + 1.5, yaw: Math.PI })
+  frame()
+  expect(useSession.getState().nearbyFactory).toBe(station.id)
+
+  const practice = useSession.getState().practice
+  if (!practice) throw new Error('Expected the practice clone')
+  act(() => useSession.setState({ practice: structuredClone(practice) }))
+
+  expect(useSession.getState().nearbyFactory).toBe(station.id)
+  requestInteract()
+  expect(consumeInteract()).toBe(true)
+})
+
+it('clears the station prompt when practice ends back at the village', () => {
+  const durable = completedSave()
+  useGame.setState({ state: durable })
+  const returnTo = { sceneId: 'village' as const, position: { x: 3, y: 0, z: 4 } }
+  useSession.getState().enterPractice(durable, 'factory', returnTo)
+  const station = FACTORY_STATIONS[0]
+  if (!station) throw new Error('Expected the receive station')
+  setPlayerPose({ x: station.x, z: station.z + 1.5, yaw: Math.PI })
+  frame()
+  expect(useSession.getState().nearbyFactory).toBe(station.id)
+
+  act(() => useSession.setState({
+    mode: 'quest',
+    practice: null,
+    practiceZone: null,
+    practiceReturn: null,
+    practiceBaseline: null,
+  }))
+
+  expect(useSession.getState().nearbyFactory).toBeNull()
+})
+
 it('exits factory practice to the captured village pose without writing the durable save', () => {
   const durable = completedSave()
   useGame.setState({ state: durable })

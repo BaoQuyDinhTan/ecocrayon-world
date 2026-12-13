@@ -1,5 +1,7 @@
 import { COPY, type CopyKey } from '../../game/data/copy.vi'
+import { FACTORY_STEPS } from '../../game/data/factoryProcess'
 import { ZONES } from '../../game/data/zones'
+import { factoryStepStatus } from '../../game/factory'
 import type { GardenAction } from '../../game/garden'
 import { useActiveSave, useSession } from '../../game/session'
 import { isUnlocked } from '../../game/world'
@@ -26,6 +28,10 @@ export function InteractPrompt() {
   const zone = nearbyZone !== null && panel === null ? ZONES[nearbyZone] : null
   const garden = nearbyGarden !== null && panel === null ? GARDEN_PROMPTS[nearbyGarden] : null
   const factory = nearbyFactory !== null && panel === null ? nearbyFactory : null
+  const factoryStep = factory !== null && factory !== 'door'
+    ? FACTORY_STEPS.find(({ id }) => id === factory) ?? null
+    : null
+  const factoryStatus = factoryStep === null ? null : factoryStepStatus(activeSave, factoryStep.id)
 
   return (
     <div className="hud-interact" role="status" aria-live="polite" aria-atomic="true">
@@ -43,10 +49,26 @@ export function InteractPrompt() {
           <span>{COPY['prompt.factory.exit']}</span>
         </p>
       )}
-      {!garden && factory !== null && factory !== 'door' && (
+      {!garden && factoryStep !== null && factoryStatus === 'current' && (
         <p className="hud-chip hud-interact-pill">
           <NotebookIcon name="gear" />
-          <span>{COPY['prompt.factory.station']}</span>
+          <span>
+            <strong>{COPY[factoryStep.stationKey]}</strong>
+            {' · '}
+            {COPY[factoryStep.actionKey]}
+          </span>
+        </p>
+      )}
+      {!garden && factoryStep !== null && factoryStatus === 'done' && (
+        <p className="hud-chip hud-interact-pill">
+          <NotebookIcon name="check" />
+          <span>{COPY[factoryStep.stationKey]} · {COPY['factory.progress.done']}</span>
+        </p>
+      )}
+      {!garden && factoryStep !== null && factoryStatus === 'upcoming' && (
+        <p className="hud-chip hud-interact-pill">
+          <NotebookIcon name="lock" />
+          <span>{COPY['factory.station.locked']}</span>
         </p>
       )}
       {!garden && factory === null && zone && (

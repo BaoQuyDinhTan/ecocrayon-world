@@ -17,12 +17,14 @@ export function FactoryTrigger() {
     consumeInteract()
     const unsubscribeSession = useSession.subscribe((next, previous) => {
       const factoryActive = activeSave(next, useGame.getState().state).world.sceneId === 'factory'
-      if (factoryActive && (
+      const practiceEnded = previous.mode === 'practice' && next.mode !== 'practice'
+      // Practice clones change identity on every station press; only panel,
+      // mode and frameloop transitions invalidate a queued interaction edge.
+      if (practiceEnded || (factoryActive && (
         next.panel !== previous.panel ||
         next.mode !== previous.mode ||
-        next.frameloop !== previous.frameloop ||
-        next.practice !== previous.practice
-      )) {
+        next.frameloop !== previous.frameloop
+      ))) {
         consumeInteract()
         useSession.getState().setNearbyFactory(null)
       }

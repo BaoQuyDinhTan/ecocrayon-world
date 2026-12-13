@@ -256,6 +256,96 @@
   font-weight: 750;
 }
 
+.hud-factory-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+}
+
+.hud-factory-count {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.progress-dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.progress-dot {
+  position: relative;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--notebook-edge);
+  border-radius: 50%;
+  background: var(--notebook-paper);
+}
+
+.progress-dot--done {
+  background: var(--notebook-active);
+}
+
+.progress-dot--current {
+  background: var(--notebook-action);
+  box-shadow: 0 0 0 3px var(--notebook-paper), 0 0 0 4px var(--notebook-edge);
+}
+
+.progress-dot--upcoming {
+  opacity: 0.65;
+}
+
+.progress-dot-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.factory-station-label {
+  display: grid;
+  gap: 2px;
+  min-width: 7rem;
+  padding: 4px 8px;
+  border: 2px solid var(--notebook-edge);
+  border-radius: 6px;
+  background: var(--notebook-paper);
+  box-shadow: 0 2px 0 var(--notebook-edge);
+  color: var(--notebook-ink);
+  font-size: 0.8rem;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+}
+
+.factory-station-label span {
+  color: var(--notebook-sign);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.factory-station-label--current {
+  border-color: var(--carrot);
+  background: var(--sun);
+}
+
+.factory-station-label--done {
+  border-color: var(--leaf);
+}
+
+.factory-station-label--upcoming {
+  opacity: 0.75;
+}
+
 .hud-interact {
   display: grid;
   align-content: end;

@@ -617,7 +617,7 @@ it('enters the factory scene when a completed factory door chooses the normal en
   expect(container.querySelector('[role="dialog"]')).toBeNull()
 })
 
-it('shows the factory door action and station label from copy keys', async () => {
+it('shows the factory door action and truthful station prompts from copy keys', async () => {
   const base = initialSave()
   useGame.setState({
     state: {
@@ -633,7 +633,12 @@ it('shows the factory door action and station label from copy keys', async () =>
   expect(find('.hud-interact').textContent).toBe(`E ${COPY['prompt.factory.exit']}`)
 
   act(() => useSession.getState().setNearbyFactory('receive'))
-  expect(find('.hud-interact').textContent).toBe(COPY['prompt.factory.station'])
+  expect(find('.hud-interact').textContent).toContain(COPY['factory.station.receive'])
+  expect(find('.hud-interact').textContent).toContain(COPY['factory.action.receive'])
+  expect(container.querySelector('.hud-interact kbd')).toBeNull()
+
+  act(() => useSession.getState().setNearbyFactory('wash'))
+  expect(find('.hud-interact').textContent).toBe(COPY['factory.station.locked'])
   expect(container.querySelector('.hud-interact kbd')).toBeNull()
 })
 
