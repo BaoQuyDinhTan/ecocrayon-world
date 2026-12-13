@@ -83,6 +83,16 @@ it('keeps each watering grant and point exactly once', () => {
   }
 })
 
+it('treats a fourth watering as a same-reference no-op', () => {
+  const full = ready()
+  const awarded = [...full.rewards.awarded]
+  const watered = applyWater(full)
+  expect(watered).toBe(full)
+  expect(watered.rewards.greenPoints).toBe(3)
+  expect(watered.rewards.awarded).toEqual(awarded)
+  expect(watered.inventory.waterings).toBe(3)
+})
+
 it('derives the growth stage from the planted bed only', () => {
   expect(growthStage(initialSave())).toBe(0)
   expect(growthStage(planted())).toBe(0)

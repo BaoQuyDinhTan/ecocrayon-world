@@ -22,7 +22,7 @@ export function applyWater(state: SaveState): SaveState {
   const { planted, waterings } = state.inventory
   if (!planted || waterings >= 3) return state
 
-  const nextWatering = (waterings + 1) as 1 | 2 | 3
+  const nextWatering = waterings === 0 ? 1 : waterings === 1 ? 2 : 3
   const awarded = award(state, `gp.water.${nextWatering}`)
   return { ...awarded, inventory: { ...awarded.inventory, waterings: nextWatering } }
 }
@@ -37,6 +37,7 @@ export function applyHarvest(state: SaveState): SaveState {
     ...awarded,
     inventory: {
       ...awarded.inventory,
+      // Practice replays already hold the grant, so the item is still set here.
       carrots: 1,
       waterings: 0,
       planted: false,

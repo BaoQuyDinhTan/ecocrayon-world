@@ -19,6 +19,7 @@ import {
   type LayoutBox,
   type Rectangle,
 } from '../worldLayout'
+import { GARDEN_BED_LOCAL, GARDEN_CAN_LOCAL } from './gardenPoints'
 
 // One registered silhouette descriptor per hero zone (plan Task 8).
 const HERO_ASSETS: Record<HeroZoneId, string> = {
@@ -135,9 +136,9 @@ function GardenBox({ box, radius, color }: { box: LayoutBox; radius: number; col
 /** Garden at the east of the ring: fenced plot whose open gate faces the plaza. */
 function Garden() {
   const gardenUnlocked = useGame((store) => isUnlocked(store.state, 'garden'))
-  // Raised beds sit east of the gate path; visual only until Stage 3 gameplay.
+  // Raised beds sit east of the gate path; the first is the gameplay bed.
   const beds: Array<[number, number]> = [
-    [1.8, -1.8],
+    [GARDEN_BED_LOCAL.x, GARDEN_BED_LOCAL.z],
     [1.8, 1.8],
     [3, 0],
   ]
@@ -160,11 +161,11 @@ function Garden() {
         </RoundedBox>
       ))}
       {/* watering can waiting inside the gate */}
-      <mesh position={[-2.9, 0.28, -1.2]}>
+      <mesh position={[GARDEN_CAN_LOCAL.x, 0.28, GARDEN_CAN_LOCAL.z]}>
         <cylinderGeometry args={[0.3, 0.32, 0.55, 12]} />
         <meshLambertMaterial color={palette.sky} />
       </mesh>
-      <mesh position={[-3.22, 0.5, -1.2]} rotation={[0, 0, 0.7]}>
+      <mesh position={[GARDEN_CAN_LOCAL.x - 0.32, 0.5, GARDEN_CAN_LOCAL.z]} rotation={[0, 0, 0.7]}>
         <cylinderGeometry args={[0.05, 0.05, 0.55, 8]} />
         <meshLambertMaterial color={palette.sky} />
       </mesh>

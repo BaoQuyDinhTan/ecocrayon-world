@@ -268,3 +268,12 @@
 - Added `tests/e2e/garden.spec.ts`: a seeded garden-ready run plants, waters three times with per-count polling, and harvests to assert carrot `1`, green points `3`, stars `9`, the gardener badge, chapter `factory`, the factory unlock, and the matching HUD and persisted save. A second case enters garden practice from `completedSave()`, replays planting, exits through `Thoát luyện tập`, and asserts an unchanged durable snapshot and localStorage plus a return to the gate pose.
 - RED first: the spec failed with `does not provide an export named 'gardenReadySave'`. A first green attempt timed out at `(11.25, -1.97)` because the direct spawn-to-bed line clips the gate post; the test now walks through the gate gap `(12, -3)` before approaching the bed. No product change.
 - GREEN: garden spec 2/2; garden plus `journey-school` 3/3; focused `practice.test.ts` 22/22. `npm run typecheck`, `npm run lint`, and `git diff --check` passed. No stage tag.
+
+## 2026-12-13 — Stage 4 Task 16/17 fix wave
+
+- Rebuilt `gardenReadySave()` as `initialSave()` + `TUTORIAL_DONE` + three `LESSON_ANSWERED` events; the fixture test now pins chapter, inventory, lessons, 6 stars, 0 green points, scholar, garden unlock, and the exact grant ledger. `completedSave()` is unchanged.
+- `GardenPlot` renders no growth on an unplanted bed, pops the mound on `planted` false → true using the existing 0.6 s ref/delta rule, and plays the harvest arc only for a planted ready bed that empties.
+- Added `src/engine/village/gardenPoints.ts` and removed the duplicated bed/can coordinates from `ZoneTrigger`, `GardenPlot`, and `HeroBuilding`; `interactDistance` now rejects non-finite pose x/z/yaw.
+- Garden minors: fourth-watering same-reference test; cast-free next-watering selection; clarified the harvested `carrots: 1` write. Stale advance test renamed for the remaining factory/painting branches.
+- Garden E2E tightened: exact HUD stars, byte-identical raw localStorage after practice, pre-practice pose within 0.75 m, and an explicit `[data-zone="garden"]` practice prompt.
+- GREEN: focused unit 119/119; typecheck, lint, `git diff --check` clean; `chromium-hooks` journey-school + garden 3/3. No tag; plan checkboxes untouched.

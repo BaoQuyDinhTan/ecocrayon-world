@@ -98,7 +98,7 @@ it('does not complete the school table for duplicate lesson ids in a shape-valid
   expect(next.rewards.awarded).toEqual(['lesson.name.carrot', 'lesson.color.match'])
 })
 
-it('ignores every event branch this task has not implemented yet', () => {
+it('ignores the remaining factory and painting event branches', () => {
   const s = { ...initialSave(), quest: { chapter: 'garden' as const } }
   const events: GameEvent[] = [
     { type: 'FACTORY_STEP', step: 'receive' },

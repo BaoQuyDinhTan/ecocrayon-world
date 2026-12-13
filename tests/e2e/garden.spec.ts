@@ -25,6 +25,11 @@ function storedSave(page: Page): Promise<StoredSave | null> {
   })
 }
 
+/** The exact persisted bytes, for byte-identical practice assertions. */
+function rawSave(page: Page): Promise<string | null> {
+  return page.evaluate(() => window.localStorage.getItem('ecocrayon-save'))
+}
+
 function playerPosition(page: Page) {
   return page.evaluate(() => window.__ECOCRAYON__?.playerPosition() ?? null)
 }
@@ -76,7 +81,7 @@ test.describe('garden', () => {
     const inventory = page.getByRole('list', { name: COPY['hud.inventory'] })
     await expect(inventory).toContainText(`${COPY['item.carrot']} 1`)
     const stats = page.getByLabel(COPY['hud.stats'])
-    await expect(stats.locator('dd').nth(0)).toContainText('9')
+    await expect(stats.locator('dd').nth(0)).toHaveText('9')
     await expect(stats.locator('dd').nth(1)).toHaveText('3')
     await expect(page.getByText(COPY['objective.factory'])).toBeVisible()
 
@@ -101,9 +106,13 @@ test.describe('garden', () => {
     await continueFromTitle(page)
 
     await walkTo(page, GATE)
+    const practicePrompt = page.locator('[data-zone="garden"]')
+    await expect(practicePrompt).toBeVisible()
     await expect(page.getByText(COPY['prompt.garden'])).toBeVisible()
     const durableBefore = await snapshot(page)
-    const storedBefore = await storedSave(page)
+    const storedBefore = await rawSave(page)
+    const poseBefore = await playerPosition(page)
+    expect(poseBefore).not.toBeNull()
 
     await page.keyboard.press('KeyE')
     const dialog = page.getByRole('dialog')
@@ -125,15 +134,11 @@ test.describe('garden', () => {
     await expect(page.getByText(COPY['objective.complete'])).toBeVisible()
 
     expect(await snapshot(page)).toEqual(durableBefore)
-    expect(await storedSave(page)).toEqual(storedBefore)
-
-    await expect.poll(async () => {
-      const pose = await playerPosition(page)
-      return pose === null ? null : Math.hypot(pose.x - GATE.x, pose.z - GATE.z)
-    }, { message: 'expected the player to return to the garden gate' }).toBeLessThan(1)
+    expect(await rawSave(page)).toBe(storedBefore)
 
     const pose = await playerPosition(page)
     expect(pose).not.toBeNull()
+    expect(Math.hypot(pose!.x - poseBefore!.x, pose!.z - poseBefore!.z)).toBeLessThan(0.75)
     expect(Math.hypot(pose!.x - BED.x, pose!.z - BED.z)).toBeGreaterThan(3)
   })
 })

@@ -3,6 +3,12 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { consumeInteract, requestInteract, setPlayerPose } from '../../../../src/engine/player/pose'
+import {
+  GARDEN_BED,
+  GARDEN_CAN,
+  GARDEN_INTERACT_HALF_ANGLE,
+  GARDEN_INTERACT_RANGE,
+} from '../../../../src/engine/village/gardenPoints'
 import { ZoneTrigger } from '../../../../src/engine/village/ZoneTrigger'
 import { initialSave } from '../../../../src/game/initial'
 import { assertInvariants } from '../../../../src/game/invariants'
@@ -52,6 +58,13 @@ function expectFreshSchoolPress() {
 
 const BED = { x: 18.3, z: -4.8, yaw: 0 }
 const CAN = { x: 13.6, z: -4.2, yaw: 0 }
+
+it('derives the garden interact points and cone from the shared layout', () => {
+  expect(GARDEN_BED).toEqual({ x: 18.3, z: -4.8 })
+  expect(GARDEN_CAN).toEqual({ x: 13.6, z: -4.2 })
+  expect(GARDEN_INTERACT_RANGE).toBe(2.2)
+  expect(GARDEN_INTERACT_HALF_ANGLE).toBe(Math.PI / 4)
+})
 
 function gardenSave(): SaveState {
   const base = initialSave()
@@ -251,6 +264,17 @@ it('plants, waters three times and harvests through the garden interact points',
   requestInteract()
   frame()
   expect(useGame.getState().state).toBe(harvested)
+})
+
+it.each([
+  { axis: 'x', pose: { ...BED, x: Number.NaN } },
+  { axis: 'z', pose: { ...BED, z: Number.POSITIVE_INFINITY } },
+  { axis: 'yaw', pose: { ...BED, yaw: Number.NaN } },
+])('treats a non-finite $axis pose as no garden action', ({ pose }) => {
+  useGame.getState().setSave(() => gardenSave())
+  setPlayerPose(pose)
+  frame()
+  expect(useSession.getState().nearbyGarden).toBeNull()
 })
 
 it('treats an empty garden point as a no-op instead of writing an event', () => {

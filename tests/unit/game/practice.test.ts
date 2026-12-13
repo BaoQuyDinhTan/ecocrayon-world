@@ -198,7 +198,20 @@ it('passes the completed fixture through the durable invariant gate', () => {
 it('passes the garden-ready fixture through the durable invariant gate', () => {
   const save = gardenReadySave()
   expect(() => assertDurableInvariants(save)).not.toThrow()
+  expect(save.quest.chapter).toBe('garden')
   expect(save.inventory).toEqual({ seeds: 1, carrots: 0, crayonBoxes: 0, planted: false, waterings: 0 })
+  expect(save.progress.lessonsDone).toEqual(['name.carrot', 'color.match', 'shape.carrot'])
+  expect(save.rewards.stars).toBe(6)
+  expect(save.rewards.greenPoints).toBe(0)
+  expect(save.rewards.badges).toEqual(['scholar'])
+  expect(save.world.unlockedZones).toContain('garden')
+  expect(save.rewards.awarded).toEqual([
+    'lesson.name.carrot',
+    'lesson.color.match',
+    'lesson.shape.carrot',
+    'item.seeds',
+    'badge.scholar',
+  ])
 })
 
 it('routes applyActive writes to the practice clone only', () => {

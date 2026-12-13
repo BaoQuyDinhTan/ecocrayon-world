@@ -6,25 +6,25 @@ import { useActiveSave } from '../../game/session'
 import { useGame } from '../../game/store'
 import { useReducedMotion } from '../../lib/useReducedMotion'
 import { palette } from '../../theme'
+import { GARDEN_BED } from './gardenPoints'
 
-/** The decorative bed rendered by `HeroBuilding`; growth sits on its top face. */
-const BED_POSITION = [18.3, 0.5, -4.8] as const
+/** The decorative bed's top face; growth sits just above it. */
+const BED_TOP_Y = 0.5
 const POP_SECONDS = 0.6
 const HARVEST_SECONDS = 0.6
 
-function Mound({ seeded }: { seeded: boolean }) {
+/** The planted seed's soil mound; an unplanted bed renders nothing here. */
+function Mound() {
   return (
     <group>
       <mesh position={[0, 0.03, 0]} scale={[0.72, 0.14, 0.46]}>
         <sphereGeometry args={[0.5, 12, 8]} />
         <meshLambertMaterial color={palette.ink} />
       </mesh>
-      {seeded && (
-        <mesh position={[0, 0.09, 0]}>
-          <sphereGeometry args={[0.06, 8, 6]} />
-          <meshLambertMaterial color={palette.sun} />
-        </mesh>
-      )}
+      <mesh position={[0, 0.09, 0]}>
+        <sphereGeometry args={[0.06, 8, 6]} />
+        <meshLambertMaterial color={palette.sun} />
+      </mesh>
     </group>
   )
 }
@@ -92,24 +92,28 @@ function Carrot() {
  */
 export function GardenPlot() {
   const save = useActiveSave()
+  const { planted } = save.inventory
   const stage = growthStage(save)
   const reducedMotion = useReducedMotion(useGame((store) => store.state.settings.reducedMotion))
   const growthRef = useRef<Group>(null)
   const carrotRef = useRef<Group>(null)
   const previousStage = useRef(stage)
+  const previousPlanted = useRef(planted)
   const popElapsed = useRef(POP_SECONDS)
   const harvestElapsed = useRef(HARVEST_SECONDS)
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.1)
-    const previous = previousStage.current
-    if (previous !== stage) {
-      // A ready bed returning to mound is the harvest; play the short arc.
-      if (previous === 3 && stage === 0 && !reducedMotion) {
+    if (previousStage.current !== stage || previousPlanted.current !== planted) {
+      // Only a ready bed emptied by the harvest plays the short arc.
+      if (previousPlanted.current && !planted && previousStage.current === 3 && !reducedMotion) {
         harvestElapsed.current = 0
         if (carrotRef.current) carrotRef.current.visible = true
       }
       previousStage.current = stage
+      previousPlanted.current = planted
+      // Planting and each watering both pop the new growth, so no stage
+      // appears at full scale before its animation starts.
       popElapsed.current = reducedMotion ? POP_SECONDS : 0
     }
 
@@ -135,9 +139,9 @@ export function GardenPlot() {
   })
 
   return (
-    <group position={BED_POSITION}>
+    <group position={[GARDEN_BED.x, BED_TOP_Y, GARDEN_BED.z]}>
       <group ref={growthRef}>
-        {stage === 0 && <Mound seeded={save.inventory.planted} />}
+        {planted && stage === 0 && <Mound />}
         {stage === 1 && <Sprout />}
         {stage === 2 && <Leafy ready={false} />}
         {stage === 3 && <Leafy ready />}

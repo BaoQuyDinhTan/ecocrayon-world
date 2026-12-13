@@ -11,6 +11,12 @@ import {
   type TriggerPoint,
 } from '../../game/world'
 import { consumeInteract, getPlayerPose } from '../player/pose'
+import {
+  GARDEN_BED,
+  GARDEN_CAN,
+  GARDEN_INTERACT_HALF_ANGLE,
+  GARDEN_INTERACT_RANGE,
+} from './gardenPoints'
 
 /**
  * Task 10 trigger points sit on the actual door/gate faces rather than at the
@@ -37,8 +43,8 @@ const ZONE_TRIGGERS: readonly TriggerPoint[] = [
 
 /**
  * The garden's two interact points, on the soil bed and beside the can. They
- * share the zone trigger's 2.2 m range and 90° facing cone, and stay in the
- * engine so `game/` never imports the layout.
+ * share the zone trigger's reach and facing cone, and stay in the engine so
+ * `game/` never imports the layout.
  */
 interface GardenInteractPoint {
   at: GardenPoint
@@ -47,8 +53,8 @@ interface GardenInteractPoint {
 }
 
 const GARDEN_POINTS: readonly GardenInteractPoint[] = [
-  { at: 'bed', x: 18.3, z: -4.8 },
-  { at: 'can', x: 13.6, z: -4.2 },
+  { at: 'bed', ...GARDEN_BED },
+  { at: 'can', ...GARDEN_CAN },
 ]
 
 const GARDEN_EVENTS = {
@@ -57,8 +63,6 @@ const GARDEN_EVENTS = {
   harvest: 'HARVESTED',
 } as const satisfies Record<GardenAction, 'PLANTED' | 'WATERED' | 'HARVESTED'>
 
-const INTERACT_RANGE = 2.2
-const INTERACT_HALF_ANGLE = Math.PI / 4
 const INTERACT_ANGLE_EPSILON = 1e-9
 
 /** Distance to an interact point, or null outside range or the facing cone. */
@@ -66,14 +70,17 @@ function interactDistance(
   pose: { x: number; z: number; yaw: number },
   point: GardenInteractPoint,
 ): number | null {
+  if (!Number.isFinite(pose.x) || !Number.isFinite(pose.z) || !Number.isFinite(pose.yaw)) {
+    return null
+  }
   const dx = point.x - pose.x
   const dz = point.z - pose.z
   const distance = Math.hypot(dx, dz)
-  if (!Number.isFinite(distance) || distance > INTERACT_RANGE) return null
+  if (!Number.isFinite(distance) || distance > GARDEN_INTERACT_RANGE) return null
   if (distance > 0) {
     const delta = Math.atan2(dx, dz) - pose.yaw
     const facing = Math.atan2(Math.sin(delta), Math.cos(delta))
-    if (Math.abs(facing) > INTERACT_HALF_ANGLE + INTERACT_ANGLE_EPSILON) return null
+    if (Math.abs(facing) > GARDEN_INTERACT_HALF_ANGLE + INTERACT_ANGLE_EPSILON) return null
   }
   return distance
 }

@@ -1,4 +1,8 @@
+import { advance } from '../../src/game/advance'
+import { initialSave } from '../../src/game/initial'
 import type { SaveState } from '../../src/game/types'
+
+const LESSON_ORDER = ['name.carrot', 'color.match', 'shape.carrot'] as const
 
 /** Ground position every practice test restores to on exit. */
 export const RETURN_POSE = {
@@ -8,42 +12,16 @@ export const RETURN_POSE = {
 
 /**
  * Valid snapshot immediately after the school, standing at the village spawn.
- * The seed is held and the bed is empty, so the garden flow can start at planting.
+ * Replays the real prefixed sequence from `initialSave()` so the seed, stars,
+ * lessons, and grants come from `advance` rather than a hand-authored ledger.
  */
 export function gardenReadySave(): SaveState {
-  return {
-    version: 1,
-    player: { name: 'Bin', preset: 0 },
-    world: {
-      sceneId: 'village',
-      positions: {
-        village: { x: 0, y: 0, z: 0 },
-        factory: { x: 0, y: 0, z: 4.4 },
-      },
-      unlockedZones: ['plaza', 'school', 'garden'],
-    },
-    quest: { chapter: 'garden' },
-    inventory: { seeds: 1, carrots: 0, crayonBoxes: 0, planted: false, waterings: 0 },
-    progress: {
-      lessonsDone: ['name.carrot', 'color.match', 'shape.carrot'],
-      factoryStepsDone: [],
-    },
-    rewards: {
-      stars: 6,
-      greenPoints: 0,
-      badges: ['scholar'],
-      awarded: [
-        'lesson.name.carrot',
-        'lesson.color.match',
-        'lesson.shape.carrot',
-        'item.seeds',
-        'badge.scholar',
-      ],
-    },
-    paintings: [],
-    settings: { muted: false, volume: 1, reducedMotion: false },
-    flags: { certificateSeen: false, creditsSeen: false, certificateAt: null },
+  let state: SaveState = { ...initialSave(), player: { name: 'Bin', preset: 0 } }
+  state = advance(state, { type: 'TUTORIAL_DONE' })
+  for (const lessonId of LESSON_ORDER) {
+    state = advance(state, { type: 'LESSON_ANSWERED', lessonId, correct: true })
   }
+  return state
 }
 
 /**
