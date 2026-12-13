@@ -101,3 +101,4 @@ does not block Stages 3–7.
 | 2026-12-13 | Registered VD-24 for the deferred factory process particles and per-station camera framing; the education line and accepted-press SFX ship. |
 | 2026-12-13 | Registered VD-25 for the accepted `#E5484D` red wax-pot placeholder; station art remains frozen until Stage 8. |
 | 2026-12-13 | Registered VD-26 for the functional studio panel/canvas chrome, VD-27 for the derived studio palette shades, and VD-28 for irreversible Clear; drawing, storage, and progression stay frozen. |
+| 2026-12-13 | Registered VD-29 for the studio panel exceeding 720p/1080p height; scrolling, focus, Escape and committed E2E remain functional, so the composition fix stays in Stage 9. |
