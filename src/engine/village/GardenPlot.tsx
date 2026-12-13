@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber'
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import type { Group } from 'three'
 import { growthStage } from '../../game/garden'
 import { useActiveSave } from '../../game/session'
@@ -7,11 +7,17 @@ import { useGame } from '../../game/store'
 import { useReducedMotion } from '../../lib/useReducedMotion'
 import { artPalette } from '../../theme'
 import { GARDEN_BED } from './gardenPoints'
+import {
+  HARVEST_SECONDS,
+  POP_SECONDS,
+  harvestPose,
+  popScale,
+  shouldPlayHarvest,
+  swayRotation,
+} from './growthAnimation'
 
 /** The timber bed's soil surface; growth sits just above it. */
 const BED_TOP_Y = 0.58
-const POP_SECONDS = 0.6
-const HARVEST_SECONDS = 0.75
 
 function Leaf({ x, y, z, tilt, scale = 1, color = artPalette.leaf }: {
   x: number
@@ -100,12 +106,12 @@ function Leafy({ ready }: { ready: boolean }) {
       ))}
       {ready && (
         <>
-          <mesh position={[0, 0.09, 0]} rotation={[Math.PI, 0, 0]}>
-            <coneGeometry args={[0.13, 0.24, 9]} />
+          <mesh position={[0, 0.18, 0]} rotation={[Math.PI, 0, 0]}>
+            <coneGeometry args={[0.16, 0.3, 9]} />
             <meshStandardMaterial color={artPalette.carrot} roughness={0.85} metalness={0} />
           </mesh>
-          <mesh position={[0, 0.19, 0]}>
-            <sphereGeometry args={[0.1, 8, 6]} />
+          <mesh position={[0, 0.3, 0]}>
+            <sphereGeometry args={[0.12, 8, 6]} />
             <meshStandardMaterial color={artPalette.leaf} roughness={0.9} metalness={0} />
           </mesh>
           <mesh position={[0.15, 0.44, 0.08]} rotation={[0, 0, -0.4]}>
@@ -160,12 +166,20 @@ export function GardenPlot() {
   const harvestElapsed = useRef(HARVEST_SECONDS)
   const clock = useRef(0)
 
+  // A preference change mid-pop or mid-arc snaps to the resting frame.
+  useEffect(() => {
+    if (!reducedMotion) return
+    popElapsed.current = POP_SECONDS
+    harvestElapsed.current = HARVEST_SECONDS
+    if (carrotRef.current) carrotRef.current.visible = false
+  }, [reducedMotion])
+
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.1)
     clock.current += dt
     if (previousStage.current !== stage || previousPlanted.current !== planted) {
       // Only a ready bed emptied by the harvest plays the short arc.
-      if (previousPlanted.current && !planted && previousStage.current === 3 && !reducedMotion) {
+      if (shouldPlayHarvest(previousPlanted.current, planted, previousStage.current, reducedMotion)) {
         harvestElapsed.current = 0
         if (carrotRef.current) carrotRef.current.visible = true
       }
@@ -179,22 +193,22 @@ export function GardenPlot() {
     if (popElapsed.current < POP_SECONDS) {
       popElapsed.current = Math.min(POP_SECONDS, popElapsed.current + dt)
     }
-    const pop = popElapsed.current / POP_SECONDS
-    const eased = 1 - (1 - pop) ** 3
-    if (growthRef.current) growthRef.current.scale.setScalar(0.6 + 0.4 * eased)
+    if (growthRef.current) growthRef.current.scale.setScalar(popScale(popElapsed.current, reducedMotion))
     if (swayRef.current) {
-      swayRef.current.rotation.z = reducedMotion ? 0 : Math.sin(clock.current * 1.6) * 0.025
-      swayRef.current.rotation.x = reducedMotion ? 0 : Math.cos(clock.current * 1.2) * 0.012
+      const sway = swayRotation(clock.current, reducedMotion)
+      swayRef.current.rotation.x = sway.x
+      swayRef.current.rotation.z = sway.z
     }
 
-    if (harvestElapsed.current < HARVEST_SECONDS) {
+    if (!reducedMotion && harvestElapsed.current < HARVEST_SECONDS) {
       harvestElapsed.current = Math.min(HARVEST_SECONDS, harvestElapsed.current + dt)
-      const t = harvestElapsed.current / HARVEST_SECONDS
+      const pose = harvestPose(harvestElapsed.current / HARVEST_SECONDS)
       const carrot = carrotRef.current
       if (carrot) {
         carrot.visible = true
-        carrot.position.set(0.55 * t, 0.4 + Math.sin(Math.PI * t) * 1.35, 0.75 * t)
-        carrot.rotation.set(t * 2.5, t * 4, -t * Math.PI * 0.7)
+        carrot.position.set(...pose.position)
+        carrot.rotation.set(...pose.rotation)
+        carrot.scale.setScalar(pose.scale)
       }
     } else if (carrotRef.current) {
       carrotRef.current.visible = false
@@ -204,12 +218,14 @@ export function GardenPlot() {
   return (
     <group position={[GARDEN_BED.x, BED_TOP_Y, GARDEN_BED.z]}>
       <group ref={growthRef}>
-        <group ref={swayRef}>
-          {planted && stage === 0 && <Mound />}
-          {stage === 1 && <Sprout />}
-          {stage === 2 && <Leafy ready={false} />}
-          {stage === 3 && <Leafy ready />}
-        </group>
+        {planted && stage === 0 && <Mound />}
+        {stage > 0 && (
+          <group ref={swayRef}>
+            {stage === 1 && <Sprout />}
+            {stage === 2 && <Leafy ready={false} />}
+            {stage === 3 && <Leafy ready />}
+          </group>
+        )}
       </group>
       <group ref={carrotRef} visible={false} position={[0, 0.4, 0]}>
         <Carrot />
