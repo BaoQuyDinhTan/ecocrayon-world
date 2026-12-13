@@ -6,12 +6,16 @@ import {
   createSketch,
   drawTo,
   endStroke,
+  hasVisibleInk,
+  isBlankImageData,
   isEmpty,
   mapPointer,
   moveCursor,
+  sketchSignature,
   stamp,
   undo,
   type Ctx2D,
+  type ImageDataLike,
 } from '../../../src/ui/zones/studio/strokes'
 
 interface RecordedCall {
@@ -237,6 +241,109 @@ describe('pointer and keyboard mapping', () => {
     expect(moveCursor({ x: 899, y: 599 }, 10, 10, size)).toEqual({ x: 900, y: 600 })
     expect(moveCursor({ x: 1, y: 1 }, -10, -10, size)).toEqual({ x: 0, y: 0 })
     expect(moveCursor({ x: 2000, y: -50 }, 0, 0, size)).toEqual({ x: 900, y: 0 })
+  })
+})
+
+const PAPER = '#FFF8E7'
+
+function imageData(pixels: Array<[number, number, number, number]>): ImageDataLike {
+  const data = new Uint8ClampedArray(pixels.length * 4)
+  pixels.forEach(([red, green, blue, alpha], index) => {
+    data[index * 4] = red
+    data[index * 4 + 1] = green
+    data[index * 4 + 2] = blue
+    data[index * 4 + 3] = alpha
+  })
+  return { data, width: pixels.length, height: 1 }
+}
+
+describe('sketchSignature', () => {
+  it('is stable for identical content regardless of revision and history', () => {
+    const saved = createSketch()
+    stamp(saved, { x: 10, y: 10 }, '#F58220', 6)
+    const savedSignature = sketchSignature(saved)
+
+    stamp(saved, { x: 20, y: 20 }, '#4CAF50', 14)
+    const changedSignature = sketchSignature(saved)
+    undo(saved)
+
+    expect(sketchSignature(saved)).toBe(savedSignature)
+    expect(changedSignature).not.toBe(savedSignature)
+
+    // Same content built through a different history has the same signature.
+    const rebuilt = createSketch()
+    stamp(rebuilt, { x: 10, y: 10 }, '#F58220', 6)
+    expect(sketchSignature(rebuilt)).toBe(savedSignature)
+    expect(rebuilt.revision).not.toBe(saved.revision)
+  })
+
+  it('differs when a point, brush or colour changes', () => {
+    const base = createSketch()
+    beginStroke(base, { x: 10, y: 20 }, 6, '#F58220')
+    addPoint(base, { x: 30, y: 40 })
+    endStroke(base)
+
+    const movedPoint = createSketch()
+    beginStroke(movedPoint, { x: 11, y: 20 }, 6, '#F58220')
+    addPoint(movedPoint, { x: 30, y: 40 })
+    endStroke(movedPoint)
+
+    const otherBrush = createSketch()
+    beginStroke(otherBrush, { x: 10, y: 20 }, 14, '#F58220')
+    addPoint(otherBrush, { x: 30, y: 40 })
+    endStroke(otherBrush)
+
+    const otherColour = createSketch()
+    beginStroke(otherColour, { x: 10, y: 20 }, 6, '#4CAF50')
+    addPoint(otherColour, { x: 30, y: 40 })
+    endStroke(otherColour)
+
+    const baseSignature = sketchSignature(base)
+    expect(sketchSignature(movedPoint)).not.toBe(baseSignature)
+    expect(sketchSignature(otherBrush)).not.toBe(baseSignature)
+    expect(sketchSignature(otherColour)).not.toBe(baseSignature)
+  })
+})
+
+describe('hasVisibleInk', () => {
+  it('is false for an empty sketch and for paper-coloured eraser strokes only', () => {
+    const s = createSketch()
+    expect(hasVisibleInk(s, PAPER)).toBe(false)
+
+    stamp(s, { x: 10, y: 10 }, PAPER.toLowerCase(), 26)
+    expect(hasVisibleInk(s, PAPER)).toBe(false)
+  })
+
+  it('is true when any stroke uses a non-paper colour, even after erasing', () => {
+    const s = createSketch()
+    stamp(s, { x: 10, y: 10 }, '#4CAF50', 14)
+    expect(hasVisibleInk(s, PAPER)).toBe(true)
+
+    stamp(s, { x: 10, y: 10 }, PAPER, 26)
+    expect(hasVisibleInk(s, PAPER)).toBe(true)
+  })
+})
+
+describe('isBlankImageData', () => {
+  it('treats an all-paper raster as blank', () => {
+    expect(isBlankImageData(imageData([
+      [255, 248, 231, 255],
+      [255, 248, 231, 255],
+    ]), PAPER)).toBe(true)
+  })
+
+  it('rejects a raster with any visible ink', () => {
+    expect(isBlankImageData(imageData([
+      [255, 248, 231, 255],
+      [76, 175, 80, 255],
+    ]), PAPER)).toBe(false)
+  })
+
+  it('supports a tolerance and treats an unparseable paper colour as non-blank', () => {
+    const nearPaper = imageData([[250, 244, 228, 255]])
+    expect(isBlankImageData(nearPaper, PAPER)).toBe(false)
+    expect(isBlankImageData(nearPaper, PAPER, 8)).toBe(true)
+    expect(isBlankImageData(nearPaper, 'cream')).toBe(false)
   })
 })
 

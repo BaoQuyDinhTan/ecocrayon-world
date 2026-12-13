@@ -19,20 +19,60 @@ function webpDataUrl(bytes: number): string {
   return `data:image/webp;base64,${'A'.repeat(chars)}${'='.repeat(padding)}`
 }
 
-function fakeContext(): CanvasRenderingContext2D {
+const PAPER_RGB = [0xff, 0xf8, 0xe7] as const
+const PAPER = '#FFF8E7'
+
+/**
+ * A stubbed 2D context that models the only raster facts the panel inspects:
+ * whether a non-paper stroke/fill ever touched it. `blank` forces the all-paper
+ * result so the raster guard can be exercised even with visible stroke data.
+ */
+function fakeContext({ blank = false }: { blank?: boolean } = {}): CanvasRenderingContext2D {
+  const state = {
+    painted: false,
+    strokeStyle: '#000000',
+    fillStyle: '#000000',
+  }
   return {
     setTransform: vi.fn(),
     fillRect: vi.fn(),
     beginPath: vi.fn(),
     moveTo: vi.fn(),
     lineTo: vi.fn(),
-    stroke: vi.fn(),
+    stroke: vi.fn(() => {
+      if (state.strokeStyle.toLowerCase() !== PAPER.toLowerCase()) state.painted = true
+    }),
     arc: vi.fn(),
-    fill: vi.fn(),
-    lineCap: 'butt',
-    lineJoin: 'miter',
-    strokeStyle: '#000000',
-    fillStyle: '#000000',
+    fill: vi.fn(() => {
+      if (state.fillStyle.toLowerCase() !== PAPER.toLowerCase()) state.painted = true
+    }),
+    getImageData: vi.fn((_x: number, _y: number, width: number, height: number) => {
+      const data = new Uint8ClampedArray(width * height * 4)
+      for (let i = 0; i < data.length; i += 4) {
+        data[i] = PAPER_RGB[0]
+        data[i + 1] = PAPER_RGB[1]
+        data[i + 2] = PAPER_RGB[2]
+        data[i + 3] = 255
+      }
+      if (state.painted && !blank) {
+        data[0] = 0x2e
+        data[1] = 0x3a
+        data[2] = 0x2f
+      }
+      return { data, width, height } as ImageData
+    }),
+    get lineCap() { return 'butt' },
+    set lineCap(_value: CanvasLineCap) {},
+    get lineJoin() { return 'miter' },
+    set lineJoin(_value: CanvasLineJoin) {},
+    get strokeStyle() { return state.strokeStyle },
+    set strokeStyle(value: string | CanvasGradient | CanvasPattern) {
+      state.strokeStyle = String(value)
+    },
+    get fillStyle() { return state.fillStyle },
+    set fillStyle(value: string | CanvasGradient | CanvasPattern) {
+      state.fillStyle = String(value)
+    },
     lineWidth: 1,
   } as unknown as CanvasRenderingContext2D
 }
@@ -43,8 +83,18 @@ beforeEach(() => {
   useSession.setState(useSession.getInitialState(), true)
   container = document.createElement('div')
   document.body.append(container)
+  // Real canvases return the same context for every call; the panel renders
+  // and then re-reads the export canvas, so cache one per element.
+  const contexts = new WeakMap<HTMLCanvasElement, CanvasRenderingContext2D>()
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext')
-    .mockImplementation(() => fakeContext())
+    .mockImplementation(function (this: HTMLCanvasElement) {
+      let context = contexts.get(this)
+      if (context === undefined) {
+        context = fakeContext()
+        contexts.set(this, context)
+      }
+      return context
+    })
   vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL')
     .mockImplementation(() => webpDataUrl(1_200))
 })
@@ -181,6 +231,81 @@ it('re-enables save after undo and disables it again when the canvas is cleared'
   act(() => findButton(dialog, COPY['studio.clear']).click())
   expect(findButton(dialog, COPY['studio.save']).disabled).toBe(true)
   expect(dialog.textContent).toContain(COPY['studio.empty'])
+})
+
+it('keeps the saved content signature so an undo to identical content cannot save or evict', async () => {
+  const dialog = await renderPanel(packedFactorySave())
+  const canvas = dialog.querySelector('canvas')
+  if (!canvas) throw new Error('Expected the studio canvas')
+  const save = () => findButton(dialog, COPY['studio.save'])
+
+  expect(press(canvas, ' ')).toBe(true)
+  act(() => save().click())
+  expect(press(canvas, 'ArrowRight')).toBe(true)
+  expect(press(canvas, ' ')).toBe(true)
+  act(() => save().click())
+
+  const atCap = useGame.getState().state
+  expect(atCap.paintings).toHaveLength(2)
+  const ids = atCap.paintings.map((painting) => painting.id)
+  const images = localStorage.getItem(PAINTING_KEY)
+
+  // A new stroke undone back to the saved content leaves the revision changed
+  // but the content identical.
+  expect(press(canvas, 'ArrowRight')).toBe(true)
+  expect(press(canvas, ' ')).toBe(true)
+  act(() => findButton(dialog, COPY['studio.undo']).click())
+
+  expect(save().disabled).toBe(true)
+  act(() => save().click())
+  const unchanged = useGame.getState().state
+  expect(unchanged.paintings.map((painting) => painting.id)).toEqual(ids)
+  expect(localStorage.getItem(PAINTING_KEY)).toBe(images)
+  expect(unchanged.rewards.badges.filter((badge) => badge === 'artist')).toEqual(['artist'])
+
+  // Genuinely new content re-enables Save.
+  expect(press(canvas, 'ArrowRight')).toBe(true)
+  expect(press(canvas, ' ')).toBe(true)
+  expect(save().disabled).toBe(false)
+})
+
+it('disables save for eraser-only marks and writes nothing', async () => {
+  const dialog = await renderPanel(packedFactorySave())
+  const canvas = dialog.querySelector('canvas')
+  if (!canvas) throw new Error('Expected the studio canvas')
+
+  act(() => findButton(dialog, COPY['studio.eraser']).click())
+  expect(press(canvas, ' ')).toBe(true)
+
+  const save = findButton(dialog, COPY['studio.save'])
+  expect(save.disabled).toBe(true)
+  expect(dialog.textContent).toContain(COPY['studio.empty'])
+  expect(useGame.getState().state.paintings).toEqual([])
+  expect(useGame.getState().state.quest.chapter).toBe('studio')
+  expect(useGame.getState().state.rewards.badges).not.toContain('artist')
+  expect(localStorage.getItem(PAINTING_KEY)).toBeNull()
+})
+
+it('refuses to save when the exported raster contains no ink', async () => {
+  const dialog = await renderPanel(packedFactorySave())
+  const canvas = dialog.querySelector('canvas')
+  if (!canvas) throw new Error('Expected the studio canvas')
+
+  expect(press(canvas, ' ')).toBe(true)
+  const save = findButton(dialog, COPY['studio.save'])
+  expect(save.disabled).toBe(false)
+
+  // The stroke model still has visible ink, but the raster is all paper.
+  vi.mocked(HTMLCanvasElement.prototype.getContext)
+    .mockImplementation(() => fakeContext({ blank: true }))
+  act(() => save.click())
+
+  expect(dialog.textContent).toContain(COPY['studio.empty'])
+  expect(dialog.textContent).not.toContain(COPY['studio.saved'])
+  expect(HTMLCanvasElement.prototype.toDataURL).not.toHaveBeenCalled()
+  expect(useGame.getState().state.paintings).toEqual([])
+  expect(useGame.getState().state.quest.chapter).toBe('studio')
+  expect(localStorage.getItem(PAINTING_KEY)).toBeNull()
 })
 
 it('keeps only two image payloads and prunes the oldest when a third painting is saved', async () => {

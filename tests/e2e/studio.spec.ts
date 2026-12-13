@@ -244,9 +244,65 @@ test.describe('studio', () => {
     await expect(save).toBeDisabled()
     await expect(dialog.getByRole('status')).toHaveText(COPY['studio.empty'])
 
-    // The canvas stays usable after clear: a fresh stroke re-enables Save.
+    // The canvas stays usable after clear: a fresh ink stroke re-enables Save.
+    // The eraser is still the selected tool, so pick a real colour first;
+    // paper-coloured marks are intentionally inert.
+    await dialog.getByRole('button', { name: COPY['studio.colour.leaf'] }).click()
     await dragOn(page, canvas, { x: 0.55, y: 0.45 }, { x: 0.8, y: 0.7 })
     await expect(save).toBeEnabled()
+  })
+
+  test('disables save for eraser-only marks without progress', async ({ page }) => {
+    await seedSave(page, studioReadySave())
+    const dialog = await enterStudio(page)
+    const save = saveButtonOf(dialog)
+    const canvas = canvasOf(dialog)
+
+    await dialog.getByRole('button', { name: COPY['studio.eraser'] }).click()
+    await dragOn(page, canvas, { x: 0.25, y: 0.3 }, { x: 0.7, y: 0.6 })
+    await expect(save).toBeDisabled()
+    await expect(dialog.getByRole('status')).toHaveText(COPY['studio.empty'])
+
+    const state = await snapshot(page)
+    expect(state?.paintings).toEqual([])
+    expect(state?.quest.chapter).toBe('studio')
+    expect(state?.rewards.stars).toBe(13)
+    expect(state?.rewards.badges).not.toContain('artist')
+    expect(await rawPaintings(page)).toBeNull()
+
+    // Only a real colour re-enables Save, proving the eraser mark was inert.
+    await dialog.getByRole('button', { name: COPY['studio.colour.leaf'] }).click()
+    await dragOn(page, canvas, { x: 0.55, y: 0.45 }, { x: 0.8, y: 0.7 })
+    await expect(save).toBeEnabled()
+  })
+
+  test('rejects a drawing fully covered by the eraser', async ({ page }) => {
+    await seedSave(page, studioReadySave())
+    const dialog = await enterStudio(page)
+    const save = saveButtonOf(dialog)
+    const canvas = canvasOf(dialog)
+
+    await dialog.getByRole('button', { name: COPY['studio.brush.small'] }).click()
+    await dialog.getByRole('button', { name: COPY['studio.colour.ink'] }).click()
+    await dragOn(page, canvas, { x: 0.4, y: 0.4 }, { x: 0.6, y: 0.6 })
+    await expect(save).toBeEnabled()
+
+    // The eraser is wider than the ink and covers it end to end, so the
+    // exported raster is all paper even though the ink stroke remains.
+    await dialog.getByRole('button', { name: COPY['studio.brush.large'] }).click()
+    await dialog.getByRole('button', { name: COPY['studio.eraser'] }).click()
+    await dragOn(page, canvas, { x: 0.3, y: 0.3 }, { x: 0.7, y: 0.7 })
+    await expect(save).toBeEnabled()
+    await save.click()
+    await expect(dialog.getByRole('status')).toHaveText(COPY['studio.empty'])
+
+    const state = await snapshot(page)
+    expect(state?.paintings).toEqual([])
+    expect(state?.quest.chapter).toBe('studio')
+    expect(state?.rewards.stars).toBe(13)
+    expect(state?.rewards.badges).not.toContain('artist')
+    expect(await rawPaintings(page)).toBeNull()
+    expect(await rawSave(page)).not.toContain('data:image')
   })
 
   test('keeps practice drawing isolated from the durable save and painting key', async ({ page }) => {

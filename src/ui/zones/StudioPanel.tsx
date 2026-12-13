@@ -23,10 +23,19 @@ import {
 import {
   clear as clearSketch,
   createSketch,
-  isEmpty,
+  hasVisibleInk,
+  isBlankImageData,
+  sketchSignature,
   undo as undoStroke,
   type Sketch,
 } from './studio/strokes'
+
+/**
+ * Canvas anti-aliasing leaves faint sub-level paper blends where an eraser
+ * covered a stroke. Every palette colour differs from the paper colour by far
+ * more than this, so treating near-paper pixels as blank cannot hide real ink.
+ */
+const PAPER_TOLERANCE = 4
 
 function nextPaintingId(): string {
   if (typeof globalThis.crypto?.randomUUID === 'function') return globalThis.crypto.randomUUID()
@@ -50,14 +59,15 @@ export function StudioPanel({ onClose, getReturnFocus }: {
   const [brush, setBrush] = useState<BrushSize>(DEFAULT_BRUSH)
   const [eraser, setEraser] = useState(false)
   const [status, setStatus] = useState('')
-  const lastSaved = useRef(0)
+  const lastSavedSignature = useRef<string | null>(null)
   const practice = mode === 'practice'
-  const empty = isEmpty(sketch)
-  const canSave = !practice && !empty && revision !== lastSaved.current
+  const visibleInk = hasVisibleInk(sketch, PAPER_COLOUR)
+  const signature = sketchSignature(sketch)
+  const canSave = !practice && visibleInk && signature !== lastSavedSignature.current
   const canUndo = sketch.history.length > 0
   const strokeColor = eraser ? PAPER_COLOUR : color
   const header = practiceHeader({ mode }) || COPY['studio.title']
-  const statusText = status || (empty ? COPY['studio.empty'] : '')
+  const statusText = status || (visibleInk ? '' : COPY['studio.empty'])
 
   function noteSketchChange() {
     setStatus('')
@@ -85,12 +95,24 @@ export function StudioPanel({ onClose, getReturnFocus }: {
   }
 
   function savePainting() {
-    if (practice || !canSave) return
-    const currentRevision = sketch.revision
-    if (currentRevision === lastSaved.current) return
+    if (practice) return
+    if (!hasVisibleInk(sketch, PAPER_COLOUR)) return
+    const currentSignature = sketchSignature(sketch)
+    if (currentSignature === lastSavedSignature.current) return
 
     try {
-      const encoded = encodePainting(renderSketchCanvas(sketch))
+      const canvas = renderSketchCanvas(sketch)
+      const ctx = canvas.getContext('2d')
+      if (ctx === null) throw new Error('Canvas 2D is unavailable')
+      // Strokes can leave eraser-coloured marks over earlier colour, so the
+      // exported raster is the only reliable blank test.
+      const image = ctx.getImageData(0, 0, canvas.width, canvas.height)
+      if (isBlankImageData(image, PAPER_COLOUR, PAPER_TOLERANCE)) {
+        setStatus(COPY['studio.empty'])
+        return
+      }
+
+      const encoded = encodePainting(canvas)
       if (encoded.bytes > MAX_PAINTING_BYTES) {
         setStatus(COPY['studio.tooLarge'])
         return
@@ -107,7 +129,7 @@ export function StudioPanel({ onClose, getReturnFocus }: {
       writePainting(meta.id, encoded.dataUrl, encoded.bytes)
       prunePaintings(preview.paintings.map((painting) => painting.id))
       applyActiveEvent({ type: 'PAINTING_SAVED', meta })
-      lastSaved.current = currentRevision
+      lastSavedSignature.current = currentSignature
       setStatus(COPY['studio.saved'])
     } catch {
       setStatus(COPY['studio.storageError'])

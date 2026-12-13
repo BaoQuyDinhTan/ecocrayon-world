@@ -158,6 +158,74 @@ export function isEmpty(sketch: Sketch): boolean {
 }
 
 /**
+ * A stable content signature derived only from the strokes (colour, brush and
+ * points), not from `revision` or undo history. Returning to previously saved
+ * content therefore reproduces its signature, so a content-identical save can
+ * be rejected even when the revision counter moved.
+ */
+export function sketchSignature(sketch: Sketch): string {
+  return sketch.strokes
+    .map((stroke) =>
+      [stroke.color, stroke.brush, ...stroke.points.map((p) => `${p.x},${p.y}`)].join(';'),
+    )
+    .join('|')
+}
+
+/**
+ * True only when at least one stroke uses a colour other than the paper
+ * colour. An eraser is a paper-coloured stroke, so an eraser-only sketch has
+ * no visible ink and must not be savable.
+ */
+export function hasVisibleInk(sketch: Sketch, paperColour: string): boolean {
+  const paper = paperColour.toLowerCase()
+  return sketch.strokes.some((stroke) => stroke.color.toLowerCase() !== paper)
+}
+
+/** The pixel surface the studio inspects before exporting an image. */
+export interface ImageDataLike {
+  data: ArrayLike<number>
+  width: number
+  height: number
+}
+
+function parseHexColour(hex: string): [number, number, number] | null {
+  const match = /^#?([0-9a-f]{6})$/i.exec(hex)
+  if (match === null) return null
+  const value = Number.parseInt(match[1]!, 16)
+  return [(value >> 16) & 0xff, (value >> 8) & 0xff, value & 0xff]
+}
+
+/**
+ * True when every pixel is within `tolerance` of the paper colour, i.e. the
+ * raster has no visible ink. Stroke colours alone cannot reveal that eraser
+ * strokes covered earlier marks, so this is the authoritative save guard.
+ * A non-hex paper colour returns `false` (never treat unknown content as
+ * blank).
+ */
+export function isBlankImageData(
+  image: ImageDataLike,
+  paperColour: string,
+  tolerance = 0,
+): boolean {
+  const paper = parseHexColour(paperColour)
+  if (paper === null) return false
+  const { data } = image
+  for (let i = 0; i + 3 < data.length; i += 4) {
+    const red = data[i] ?? 0
+    const green = data[i + 1] ?? 0
+    const blue = data[i + 2] ?? 0
+    if (
+      Math.abs(red - paper[0]) > tolerance ||
+      Math.abs(green - paper[1]) > tolerance ||
+      Math.abs(blue - paper[2]) > tolerance
+    ) {
+      return false
+    }
+  }
+  return true
+}
+
+/**
  * Creates one completed keyboard stamp at the cursor. A stamp is a single
  * point, rendered as a filled dot by `drawTo`.
  */
