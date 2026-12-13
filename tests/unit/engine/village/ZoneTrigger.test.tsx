@@ -282,6 +282,20 @@ it.each([
   expect(useGame.getState().state).toBe(before)
 })
 
+it('offers a point-blank garden action even when the avatar faces away', () => {
+  useGame.getState().setSave(() => gardenSave())
+  setPlayerPose({ x: BED.x - 0.3, z: BED.z, yaw: Math.PI })
+  frame()
+  expect(useSession.getState().nearbyGarden).toBe('plant')
+})
+
+it('still rejects a garden point beyond point-blank while facing away', () => {
+  useGame.getState().setSave(() => gardenSave())
+  setPlayerPose({ x: BED.x - 1, z: BED.z, yaw: 0 })
+  frame()
+  expect(useSession.getState().nearbyGarden).toBeNull()
+})
+
 it('treats an empty garden point as a no-op instead of writing an event', () => {
   const save = gardenSave()
   useGame.getState().setSave(() => ({

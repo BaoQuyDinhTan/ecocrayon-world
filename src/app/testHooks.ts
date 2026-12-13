@@ -1,9 +1,14 @@
+import type { GardenAction } from '../game/garden'
 import type { Chapter, SaveState, Vec3 } from '../game/types'
 
 /** The read-only surface Playwright uses to observe movement and progress. */
 export interface TestHooksApi {
   playerPosition(): Vec3
+  /** The avatar's displayed heading; the interact cone uses this value. */
+  playerYaw(): number
   cameraYaw(): number
+  /** The garden action currently offered, if any; ephemeral UI state only. */
+  gardenAction(): GardenAction | null
   snapshot(): SaveState
   chapter(): Chapter
 }

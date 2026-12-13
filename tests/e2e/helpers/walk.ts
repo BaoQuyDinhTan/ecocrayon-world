@@ -86,10 +86,24 @@ export async function walkToPrompt(
     await stepToward(page, target)
     await settlePlayer(page)
   }
-  const pose = await page.evaluate(() => window.__ECOCRAYON__?.playerPosition() ?? null)
+  const diagnostic = await page.evaluate(() => {
+    const api = window.__ECOCRAYON__
+    if (!api) return null
+    const pose = api.playerPosition()
+    return {
+      x: pose.x,
+      z: pose.z,
+      playerYaw: api.playerYaw(),
+      cameraYaw: api.cameraYaw(),
+      gardenAction: api.gardenAction(),
+      prompt: document.querySelector('.hud-interact')?.textContent ?? '',
+    }
+  })
   throw new Error(
     `walkToPrompt did not show "${prompt}" near (${target.x}, ${target.z}); ` +
-    `last position (${pose?.x.toFixed(2)}, ${pose?.z.toFixed(2)})`,
+    `last position (${diagnostic?.x.toFixed(2)}, ${diagnostic?.z.toFixed(2)}), ` +
+    `playerYaw ${diagnostic?.playerYaw.toFixed(2)}, cameraYaw ${diagnostic?.cameraYaw.toFixed(2)}, ` +
+    `gardenAction ${diagnostic?.gardenAction}, prompt "${diagnostic?.prompt}"`,
   )
 }
 

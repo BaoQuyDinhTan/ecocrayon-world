@@ -289,3 +289,9 @@
 - Browser evidence: `npx playwright test --project=chromium-hooks` passed 3/3 (garden plant/water/harvest, garden practice exit, clean school journey). A temporary two-viewport acceptance run (deleted before the checkpoint) captured empty/mound/sprout/leafy/ready/harvested and practice/restored views at 1280×720 and 1920×1080 in `/tmp/opencode/stage4-shots/` with zero console errors. `npm run audit:assets` reported 0 errors; `git diff --check` was clean.
 - Visual debt: VD-17 (garden plot/growth placeholders) and VD-18 (close practice camera at the gate) were registered in `docs/design/VISUAL-DEBT.md`; no polish work was done.
 - No `SaveState`, persistence, collider, zone-anchor, camera, reward, lesson-content, or copy-meaning changes. The worktree remains isolated; nothing is merged or deleted. Tag `stage-4` after the final gate.
+
+## 2026-12-13 — Stage 4 final gate rework: point-blank garden interaction
+
+- The first final-head gate run passed `verify` (491 tests) and the asset audit but failed garden E2E once: the avatar stopped 0.07 m from the watering can facing away, and the 90° cone suppressed the prompt (`gardenAction null`). This is a real point-blank usability defect, not a state bug: the bed/can are not colliders, so the avatar can stand on them, and the direction to a point under the avatar is unstable.
+- Fix: garden interaction ignores facing within `0.6 m`; zone doors keep the strict 2.2 m / 90° cone. Added two ZoneTrigger regressions (point-blank facing-away offers the action; 1.0 m facing-away still rejects) and read-only `playerYaw`/`gardenAction` E2E diagnostics. The correction report §7e records the ruling.
+- Verification: focused ZoneTrigger 24/24; garden E2E 10/10 repeats; typecheck and lint pass. The final Stage 4 gate is rerun on the resulting checkpoint before tagging.

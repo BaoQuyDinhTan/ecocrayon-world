@@ -1,5 +1,6 @@
 import { cameraState } from '../engine/camera/cameraState'
 import { getPlayerPose } from '../engine/player/pose'
+import { useSession } from '../game/session'
 import { useGame } from '../game/store'
 import { ErrorBoundary } from './ErrorBoundary'
 import { PanelHost } from './PanelHost'
@@ -14,7 +15,9 @@ if (import.meta.env.VITE_TEST_HOOKS === '1') {
       const { x, z } = getPlayerPose()
       return { x, y: 0, z }
     },
+    playerYaw: () => getPlayerPose().yaw,
     cameraYaw: () => cameraState.yaw,
+    gardenAction: () => useSession.getState().nearbyGarden,
     snapshot: () => structuredClone(useGame.getState().state),
     chapter: () => useGame.getState().state.quest.chapter,
   }

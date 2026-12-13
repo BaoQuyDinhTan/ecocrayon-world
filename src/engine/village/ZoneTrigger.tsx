@@ -64,6 +64,10 @@ const GARDEN_EVENTS = {
 } as const satisfies Record<GardenAction, 'PLANTED' | 'WATERED' | 'HARVESTED'>
 
 const INTERACT_ANGLE_EPSILON = 1e-9
+// Point-blank interaction ignores facing: the avatar can stand on a garden
+// point, where the direction to it is unstable and a 90° cone would hide the
+// prompt. Zone doors keep the strict cone through `nearestTrigger`.
+const POINT_BLANK_RANGE = 0.6
 
 /** Distance to an interact point, or null outside range or the facing cone. */
 function interactDistance(
@@ -77,11 +81,10 @@ function interactDistance(
   const dz = point.z - pose.z
   const distance = Math.hypot(dx, dz)
   if (!Number.isFinite(distance) || distance > GARDEN_INTERACT_RANGE) return null
-  if (distance > 0) {
-    const delta = Math.atan2(dx, dz) - pose.yaw
-    const facing = Math.atan2(Math.sin(delta), Math.cos(delta))
-    if (Math.abs(facing) > GARDEN_INTERACT_HALF_ANGLE + INTERACT_ANGLE_EPSILON) return null
-  }
+  if (distance <= POINT_BLANK_RANGE) return distance
+  const delta = Math.atan2(dx, dz) - pose.yaw
+  const facing = Math.atan2(Math.sin(delta), Math.cos(delta))
+  if (Math.abs(facing) > GARDEN_INTERACT_HALF_ANGLE + INTERACT_ANGLE_EPSILON) return null
   return distance
 }
 

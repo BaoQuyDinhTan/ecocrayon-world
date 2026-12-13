@@ -221,6 +221,15 @@ d. **Garden fixture and segment E2E.** `gardenReadySave()` is event-built from
    cone; Playwright runs one worker because parallel headless WebGL pages
    contend. Both are test infrastructure and do not change gameplay.
 
-e. **Visual presentation.** The garden plot and practice camera remain
+e. **Point-blank garden interaction.** A garden point ignores the facing cone
+   within `0.6 m`; beyond that the approved `2.2 m` / 90° rule is unchanged, and
+   zone doors still use the strict cone. The avatar can stand on the bed or can
+   (they are not colliders), where the direction to the point is unstable and a
+   strict cone can hide the prompt while the avatar is 0.07 m away. This is a
+   functional accessibility fix, not a visual change. Cost if wrong: a player
+   can interact without facing at very close range; the point is the object they
+   are standing on.
+
+f. **Visual presentation.** The garden plot and practice camera remain
    functional placeholders; VD-17 and VD-18 in
    [VISUAL-DEBT.md](../../design/VISUAL-DEBT.md) own the polish.
