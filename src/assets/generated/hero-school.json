@@ -1,5 +1,19 @@
 {
   "id": "generated.hero.school",
-  "method": "palette-coloured rounded primitives",
-  "silhouette": "school bell tower"
+  "method": "palette-coloured merged building primitives",
+  "silhouette": "gabled school with bell tower and flag",
+  "parts": [
+    "stone plinth",
+    "plaster walls",
+    "gabled roof",
+    "bell tower",
+    "bell",
+    "clock opening",
+    "door",
+    "windows",
+    "flower boxes",
+    "sign",
+    "awning",
+    "steps"
+  ]
 }

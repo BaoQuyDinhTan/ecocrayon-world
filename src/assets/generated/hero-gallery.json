@@ -1,5 +1,19 @@
 {
   "id": "generated.hero.gallery",
-  "method": "palette-coloured rounded primitives",
-  "silhouette": "gallery frame"
+  "method": "palette-coloured merged building and frame primitives",
+  "silhouette": "gallery with a large plaza-facing inset frame",
+  "parts": [
+    "stone plinth",
+    "cream walls",
+    "deep green base",
+    "flat roof",
+    "inset frame",
+    "sample sun",
+    "sample leaves",
+    "door",
+    "entrance columns",
+    "frame plaque",
+    "bench",
+    "planter"
+  ]
 }

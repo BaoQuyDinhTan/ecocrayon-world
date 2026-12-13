@@ -1,5 +1,21 @@
 {
   "id": "generated.hero.factory",
-  "method": "palette-coloured rounded primitives",
-  "silhouette": "factory chimney"
+  "method": "palette-coloured merged building and machine primitives",
+  "silhouette": "ochre factory with banded chimney and roof vents",
+  "parts": [
+    "stone plinth",
+    "ochre walls",
+    "flat roof",
+    "parapet",
+    "banded chimney",
+    "roof vents",
+    "skylights",
+    "door",
+    "windows",
+    "pipes",
+    "crates",
+    "wax barrels",
+    "awning",
+    "batch sign"
+  ]
 }

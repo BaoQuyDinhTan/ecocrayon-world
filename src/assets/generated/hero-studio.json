@@ -1,5 +1,20 @@
 {
   "id": "generated.hero.studio",
-  "method": "palette-coloured rounded primitives",
-  "silhouette": "studio easel"
+  "method": "palette-coloured merged building and easel primitives",
+  "silhouette": "rose studio with rooftop easel and skylight",
+  "parts": [
+    "stone plinth",
+    "rose walls",
+    "flat roof",
+    "skylight",
+    "rooftop easel",
+    "canvas",
+    "paint dabs",
+    "door",
+    "studio window",
+    "awning",
+    "brush pot",
+    "paint pots",
+    "plant"
+  ]
 }

@@ -16,6 +16,7 @@ export const palette = {
 export const artPalette = {
   grass: palette.leaf,
   sun: palette.sun,
+  sky: palette.sky,
   cream: palette.cream,
   carrot: palette.carrot,
   ink: palette.ink,

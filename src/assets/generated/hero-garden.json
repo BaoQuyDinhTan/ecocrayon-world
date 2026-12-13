@@ -1,5 +1,17 @@
 {
   "id": "generated.hero.garden",
-  "method": "palette-coloured rounded primitives",
-  "silhouette": "garden gate"
+  "method": "palette-coloured merged timber and crop primitives",
+  "silhouette": "fenced garden with open gate arch and bed grid",
+  "parts": [
+    "rail fence",
+    "pickets",
+    "gate posts",
+    "gate arch",
+    "closed gate bar",
+    "raised beds",
+    "trellis",
+    "watering can",
+    "seed bench",
+    "gate sign"
+  ]
 }
