@@ -18,7 +18,11 @@
 
 Map primitive → semantic → optional component tokens, e.g. `wax-sun → action-primary → button-commit-fill`. Text stays on supported contrast pairs, including tooltip and tab labels. Target ≥4.5:1 text; ≥3:1 meaningful icon, outline and focus contrast. Verify measured pairs again on composed HUD and state variants. Color never carries selected, locked, error, or feedback meaning alone.
 
-Checked solid pairs: ink/paper **11.36:1**, quiet ink/paper **6.27:1**, ink/sun **7.83:1**, paper/active fern **6.90:1**, ink/selected **9.73:1**, focus/paper **6.96:1**, edge/inset **4.27:1**, destructive ink/paper **7.47:1**.
+The HUD uses a warm ochre sign surface (`#EAD19A`) behind forest-ink location text. The map’s pale leaf ground (`#C9DBA7`), grove shapes (`#A6BC82`) and wax path (`#F8E9BD` over an earth hairline) distinguish scenery; ink-edged landmark stamps, lock shapes and the directional pin carry the map’s state.
+
+The cover’s sky, sun, meadow and roof colors are local mixes of the same palette. The shared portrait silhouettes and hat glyphs reinforce the existing preset labels in both setup and the HUD.
+
+Checked solid pairs: ink/paper **11.36:1**, quiet ink/paper **6.27:1**, quiet ink/inset **5.23:1**, ink/sun **7.83:1**, paper/active fern **6.90:1**, ink/selected **9.73:1**, focus/paper **6.96:1**, focus/selected **5.96:1**, edge/inset **4.27:1**, destructive ink/paper **7.47:1**.
 
 **Typography.** One proposed family, [Nunito](https://github.com/google/fonts/tree/main/ofl/nunito) (OFL, upstream Vietnamese subset verified), weights 600/750/900 for reading/actions/titles; no decorative script. Check Vietnamese marks and spacing using “Độ nhạy chuột”, “Quảng trường”, “Mầm xanh” and “Điểm xanh”, including line wraps at 200% zoom. Type scale: 14/20 hint, 16/24 body and labels, 18/26 key action and objective, 24/32 section, 32/40 dialog, 56–80 display. No tight leading on accents. Prototype uses installed rounded/system fallbacks; before production obtain approval for one locally hosted Roman VF subset with Vietnamese, license and registry. No remote font call.
 

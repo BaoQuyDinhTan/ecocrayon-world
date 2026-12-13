@@ -26,6 +26,8 @@ Inspected Stage 2 UX v2 in Chromium at **1280×720** and **1920×1080**. The [co
 
 **Art rules:** paper is an interface material; wax color is a signal. Use quiet matte terrain, richer color on buildings and the strongest accent on the next action. Give every landmark one silhouette and one original stamp. Put subtle paper tooth into borders, illustrations or large surfaces; keep controls and glyphs clean. Favor warmth, not a beige wash: retain the approved leaf/sun/sky/carrot identities, with coordinated light/dark companions. Use textures and decorations where they teach, identify a destination, or add depth.
 
+The Stage 2 UI implementation adds an original inline SVG cover, reused as the backdrop for avatar setup. The cover and the HUD's leaf, cloud and sun portraits are flat illustrations; the runtime village and 3D presets retain the Stage 2 art.
+
 ## 3D art brief
 
 Use the original [v0.4 specification](../superpowers/specs/2026-12-10-ecocrayon-world-design.md) §§6, 10–11 and the [Stage 2 UX v2 amendment](../superpowers/specs/2026-12-12-ecocrayon-stage-2-ux-v2-design.md) as constraints. The SVG in the prototype is an original color-and-shape study, not a proposed world layout or a 3D render.

@@ -54,16 +54,16 @@
 
 **Interface:** optional decorative stamp/variant on `PanelShell` without focus/close API changes. Bag preserves inventory, rewards and painting metadata. Title preserves one Start/Continue action; AvatarSetup preserves nickname, three IDs and native inputs. Match approved original cover illustration with inline self-authored code geometry, never a world/CSS screenshot/import or additional canvas.
 
-- [ ] Add failing accessible/visible-state tests at real app entry points for distinctive preset/selected presentation or shared item slots and labelled dialogs, with existing Start/Continue, nickname and focus/return assertions unchanged.
-- [ ] Run focused shell, UI and profile suites for expected red.
-- [ ] Implement paper slot inventory with readable 0/1, distinct Pause and fallback stamp/return cards, split cover and three distinct original 2D portrait cards using shared glyphs and tokens. Preserve existing focus trap, auto-focused actions and repeated Enter guard; keep the built-in 3D presets untouched.
-- [ ] Run focused and full suites, typecheck/lint/diff; compare at both desktop sizes, commit and independently review.
+- [x] Add failing accessible/visible-state tests at real app entry points for distinctive preset/selected presentation or shared item slots and labelled dialogs, with existing Start/Continue, nickname and focus/return assertions unchanged.
+- [x] Run focused shell, UI and profile suites for expected red.
+- [x] Implement paper slot inventory with readable 0/1, distinct Pause and fallback stamp/return cards, split cover and three distinct original 2D portrait cards using shared glyphs and tokens. Preserve existing focus trap, auto-focused actions and repeated Enter guard; keep the built-in 3D presets untouched.
+- [x] Run focused and full suites, typecheck/lint/diff; compare at both desktop sizes, commit and independently review.
 
 ## Task 4 — Integrated acceptance and tag
 
 **Files:** `docs/PROGRESS.md`, this plan, `docs/design/{ART-DIRECTION,DESIGN-SYSTEM,VISUAL-REFINEMENT}.md`; SDD ledger stores review and browser evidence. No unrelated test-harness/product additions.
 
-- [ ] Capture matched Playwright screenshots of implemented and approved mockups at 1280×720 and 1920×1080 (HUD including guide/proximity, Settings tabs, free-look idle/active, minimap, bag, Pause, fallback, title/avatar). Compare composition, targets, glyphs, focus, readable text and stable layout in a **separate** visual-quality review; record measured discrepancies and disposition. Live 3D remains the original stage scene.
-- [ ] Run trusted browser regressions for profile/reload and restart, unlocked fallback and lock denial, minimap movement/orbit, HUD menus and keyboard tabs, actual native Pointer Lock plus first/second Escape and reopen/no recapture, sensitivity, camera-relative movement/zoom and obstruction. Preserve current reduced-motion path. No synthetic-only proof for lock.
-- [ ] Run `npm run verify`, `npm run audit:assets`, diff checks and whole-pass independent spec/code review. Resolve issues before tagging. No Stage 2 committed Playwright specs exist; don't substitute exploration for a future committed suite.
-- [ ] Record approvals, checks, screenshots, limitations, and commits in plan/ledger/progress/design docs. Verify the existing tag SHAs, commit the checkpoint and create `stage-2-visual-ui` only if all gates pass. Preserve worktree for manual visual review.
+- [x] Capture matched Playwright screenshots of implemented and approved mockups at 1280×720 and 1920×1080 (HUD including guide/proximity, Settings tabs, free-look idle/active, minimap, bag, Pause, fallback, title/avatar). Compare composition, targets, glyphs, focus, readable text and stable layout in a **separate** visual-quality review; record measured discrepancies and disposition. Live 3D remains the original stage scene.
+- [x] Run trusted browser regressions for profile/reload and restart, unlocked fallback and lock denial, minimap movement/orbit, HUD menus and keyboard tabs, actual native Pointer Lock plus first/second Escape and reopen/no recapture, sensitivity, camera-relative movement/zoom and obstruction. Preserve current reduced-motion path. No synthetic-only proof for lock.
+- [x] Run `npm run verify`, `npm run audit:assets`, diff checks and whole-pass independent spec/code review. Resolve issues before tagging. No Stage 2 committed Playwright specs exist; don't substitute exploration for a future committed suite.
+- [x] Record approvals, checks, screenshots, limitations, and commits in plan/ledger/progress/design docs. Verify the existing tag SHAs, commit the checkpoint and create `stage-2-visual-ui` only if all gates pass. Preserve worktree for manual visual review.
