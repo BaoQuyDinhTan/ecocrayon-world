@@ -288,7 +288,7 @@ export function Player({ reducedMotion, orbitRef, keysRef }: {
       position={[stateRef.current.position.x, stateRef.current.position.y, stateRef.current.position.z]}
     >
       {/* A soft contact decal grounds the avatar without a second shadow pass. */}
-      <mesh position={[0, 0.035, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={-1}>
+      <mesh position={[0, 0.052, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={-1}>
         <circleGeometry args={[0.46, 18]} />
         <meshBasicMaterial color={artPalette.ink} transparent opacity={0.2} depthWrite={false} />
       </mesh>
