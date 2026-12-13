@@ -1,6 +1,7 @@
 import { COPY } from '../../game/data/copy.vi'
 import { Button } from '../common/Button'
-import { Card } from '../common/Card'
+import { NotebookIcon } from '../common/NotebookIcon'
+import { TitleIllustration } from './TitleIllustration'
 
 interface Props {
   hasProfile: boolean
@@ -8,16 +9,25 @@ interface Props {
 }
 
 export function Title({ hasProfile, onPlay }: Props) {
+  const [name, world] = COPY['title.name'].split(' ')
+
   return (
-    <main className="menu-screen">
-      <Card className="menu-card title-card" aria-labelledby="title-heading">
-        <span className="title-mark" aria-hidden="true">✿</span>
-        <h1 id="title-heading">{COPY['title.name']}</h1>
+    <main className="title-screen" aria-labelledby="title-heading">
+      <div className="title-page">
+        <NotebookIcon name="crayon" className="title-wax-mark" />
+        <h1 id="title-heading"><span>{name}</span>{' '}<span>{world}</span></h1>
         <p>{COPY['title.subtitle']}</p>
-        <Button autoFocus onClick={onPlay}>
+        <Button autoFocus className="menu-arrow-action" onClick={onPlay}>
+          <NotebookIcon name="arrow" />
           {hasProfile ? COPY['title.continue'] : COPY['title.start']}
         </Button>
-      </Card>
+        <div className="title-stamps" aria-hidden="true">
+          <NotebookIcon name="seed" />
+          <NotebookIcon name="carrot" />
+          <NotebookIcon name="crayon" />
+        </div>
+      </div>
+      <TitleIllustration />
     </main>
   )
 }

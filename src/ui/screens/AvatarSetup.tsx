@@ -4,6 +4,8 @@ import { useGame } from '../../game/store'
 import { AvatarBadge, avatarLabels } from '../common/AvatarBadge'
 import { Button } from '../common/Button'
 import { Card } from '../common/Card'
+import { NotebookIcon } from '../common/NotebookIcon'
+import { TitleIllustration } from './TitleIllustration'
 
 type ProfileResult =
   | { ok: true; name: string; preset: 0 | 1 | 2 }
@@ -51,14 +53,15 @@ export function AvatarSetup({ onBack, onReady }: Props) {
 
   return (
     <main
-      className="menu-screen"
+      className="menu-screen avatar-screen"
       onKeyDown={(event) => {
         if (event.key !== 'Escape' || event.defaultPrevented || event.nativeEvent.isComposing) return
         event.preventDefault()
         onBack()
       }}
     >
-      <Card className="menu-card" aria-labelledby="avatar-heading">
+      <TitleIllustration backdrop />
+      <Card className="menu-card avatar-card" aria-labelledby="avatar-heading">
         <h1 id="avatar-heading">{COPY['avatar.heading']}</h1>
         <form className="avatar-form" onSubmit={submit}>
           <div className="name-field">
@@ -87,7 +90,7 @@ export function AvatarSetup({ onBack, onReady }: Props) {
             <legend>{COPY['avatar.presets']}</legend>
             <div className="preset-options">
               {presets.map((choice) => (
-                <label key={choice} className="preset-option">
+                <label key={choice} className="preset-option" data-selected={preset === choice}>
                   <input
                     type="radio"
                     name="avatar-preset"
@@ -97,13 +100,16 @@ export function AvatarSetup({ onBack, onReady }: Props) {
                   />
                   <AvatarBadge preset={choice} />
                   <span>{avatarLabels[choice]}</span>
+                  {preset === choice && <NotebookIcon name="check" className="preset-check" />}
                 </label>
               ))}
             </div>
           </fieldset>
           <div className="menu-actions">
             <Button variant="plain" onClick={onBack}>{COPY['avatar.back']}</Button>
-            <Button type="submit">{COPY['avatar.enter']}</Button>
+            <Button type="submit" className="menu-arrow-action">
+              <NotebookIcon name="arrow" />{COPY['avatar.enter']}
+            </Button>
           </div>
         </form>
       </Card>

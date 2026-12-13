@@ -4,7 +4,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { App } from '../../../src/app/App'
 import { ErrorBoundary } from '../../../src/app/ErrorBoundary'
-import { consumeInteract, requestInteract, setPlayerPose, type PlayerPose } from '../../../src/engine/player/pose'
+import { consumeInteract, getPlayerPose, requestInteract, setPlayerPose, type PlayerPose } from '../../../src/engine/player/pose'
 import { ZoneTrigger } from '../../../src/engine/village/ZoneTrigger'
 import { COPY } from '../../../src/game/data/copy.vi'
 import { initialSave } from '../../../src/game/initial'
@@ -58,15 +58,14 @@ function find<ElementType extends HTMLElement>(selector: string): ElementType {
   return element
 }
 
-it('returns from avatar setup on Escape and restores focus to Start', async () => {
+it.each(['button', 'Escape'])('returns from avatar setup via %s and restores focus to Start', async (closeWith) => {
   await renderApp()
   await act(async () => find<HTMLButtonElement>('button').click())
   const name = find<HTMLInputElement>('input[type="text"]')
   expect(document.activeElement).toBe(name)
 
-  await act(async () => {
-    name.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
-  })
+  if (closeWith === 'button') clickButton('button', 'Quay lại')
+  else expect(press(name, 'Escape')).toBe(true)
 
   expect(container.querySelector('input')).toBeNull()
   const start = find<HTMLButtonElement>('button')
@@ -75,8 +74,23 @@ it('returns from avatar setup on Escape and restores focus to Start', async () =
   expect(localStorage.getItem('ecocrayon-save')).toBeNull()
 })
 
+function expectTitle(action: string) {
+  const buttons = container.querySelectorAll('button')
+  expect(buttons).toHaveLength(1)
+  expect(buttons[0]?.textContent).toBe(action)
+  expect(document.activeElement).toBe(buttons[0])
+  expect(find('#title-heading').textContent).toBe('ECOCRAYON WORLD')
+  expect(container.querySelectorAll('#title-heading span')).toHaveLength(2)
+  expect(find('main p').textContent).toBe('Khám phá làng bút màu từ thiên nhiên!')
+  const cover = container.querySelector('svg.title-illustration')
+  expect(cover?.getAttribute('aria-hidden')).toBe('true')
+  expect(cover?.querySelector('foreignObject, image, text, a')).toBeNull()
+  expect(container.querySelector('canvas')).toBeNull()
+}
+
 it('persists the chosen profile before displaying the HUD and resumes it after rehydration', async () => {
   await renderApp()
+  expectTitle('Bắt đầu')
   const start = find<HTMLButtonElement>('button')
   expect(start.textContent).toBe('Bắt đầu')
   expect(document.activeElement).toBe(start)
@@ -94,6 +108,16 @@ it('persists the chosen profile before displaying the HUD and resumes it after r
 
   await act(async () => {
     const inputSetter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
+    inputSetter?.call(name, 'a'.repeat(17))
+    name.dispatchEvent(new Event('input', { bubbles: true }))
+    find<HTMLButtonElement>('button[type="submit"]').click()
+  })
+  expect(find('[role="alert"]').textContent).toBe('Chọn tên có tối đa 16 ký tự nhé!')
+  expect(document.activeElement).toBe(name)
+  expect(localStorage.getItem('ecocrayon-save')).toBeNull()
+
+  await act(async () => {
+    const inputSetter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
     inputSetter?.call(name, '  Bin  ')
     name.dispatchEvent(new Event('input', { bubbles: true }))
     find<HTMLInputElement>('input[type="radio"][value="2"]').click()
@@ -105,6 +129,7 @@ it('persists the chosen profile before displaying the HUD and resumes it after r
   expect(document.activeElement?.textContent).toBe('Quảng trường')
   expect(find('.hud-objective[aria-live="polite"]').textContent).toContain('Khám phá làng Ecocrayon')
   expect(find('[role="img"]').getAttribute('aria-label')).toBe('Nhân vật: Mặt trời')
+  expect(find('.hud-portrait [role="img"]').querySelector('[data-hat="sun"]')).not.toBeNull()
   expect(container.textContent).toContain('Bin')
   expect(container.querySelector('canvas')).not.toBeNull()
   expect(container.querySelector('[role="dialog"]')).toBeNull()
@@ -116,12 +141,40 @@ it('persists the chosen profile before displaying the HUD and resumes it after r
   localStorage.setItem('ecocrayon-save', raw ?? '')
   await useGame.persist.rehydrate()
   await renderApp()
+  expectTitle('Tiếp tục')
   const resume = find<HTMLButtonElement>('button')
   expect(resume.textContent).toBe('Tiếp tục')
   await act(async () => resume.click())
   expect(container.textContent).toContain('Bin')
   expect(find('[role="img"]').getAttribute('aria-label')).toBe('Nhân vật: Mặt trời')
   expect(localStorage.getItem('ecocrayon-save')).toBe(raw)
+})
+
+it('gives native avatar choices distinct portraits and marks the checked card', async () => {
+  await renderApp()
+  clickButton('button', 'Bắt đầu')
+  const radios = Array.from(container.querySelectorAll<HTMLInputElement>('input[type="radio"]'))
+  const cards = radios.map((radio) => radio.labels?.[0])
+  expect(radios.map((radio) => radio.value)).toEqual(['0', '1', '2'])
+  expect(cards.map((card) => card?.querySelector('svg[aria-hidden="true"] [data-hat]')?.getAttribute('data-hat')))
+    .toEqual(['leaf', 'cloud', 'sun'])
+  expect(cards.map((card) => card?.dataset.selected)).toEqual(['true', 'false', 'false'])
+  act(() => radios[1]?.click())
+  expect(radios.map((radio) => radio.checked)).toEqual([false, true, false])
+  expect(cards.map((card) => card?.dataset.selected)).toEqual(['false', 'true', 'false'])
+  expect(cards.map((card) => Boolean(card?.querySelector('.preset-check[aria-hidden="true"]'))))
+    .toEqual([false, true, false])
+})
+
+it.each([
+  [0, 'Mầm xanh', 'leaf'], [1, 'Mây xanh', 'cloud'], [2, 'Mặt trời', 'sun'],
+] as const)('keeps the portrait name and silhouette for saved preset %s', async (preset, label, hat) => {
+  useGame.getState().setSave((save) => ({ ...save, player: { name: 'Bin', preset } }))
+  await renderApp()
+  clickButton('button', 'Tiếp tục')
+  const badge = find('.hud-portrait [role="img"]')
+  expect(badge.getAttribute('aria-label')).toBe(`Nhân vật: ${label}`)
+  expect(badge.querySelector('g[data-hat]')?.getAttribute('data-hat')).toBe(hat)
 })
 
 it('offers a focused recovery action without exposing errors or changing the save', async () => {
@@ -162,6 +215,55 @@ function clickButton(selector: string, label: string) {
   if (!button) throw new Error(`Expected a button labeled ${label}`)
   act(() => button.click())
 }
+
+it('shows paper slots with item names and counts and keeps the bag collections and Close', async () => {
+  await enterWorld()
+  const opener = Array.from(container.querySelectorAll<HTMLButtonElement>('.hud-actions button'))
+    .find((button) => button.textContent === 'Túi đồ')
+  opener?.focus()
+  clickButton('.hud-actions button', 'Túi đồ')
+  const dialog = find('[role="dialog"]')
+  expect(dialog.textContent).toContain('Chưa có huy hiệu.')
+  expect(dialog.textContent).toContain('Chưa có tranh.')
+  expect(dialog.querySelectorAll('button')).toHaveLength(1)
+
+  act(() => useGame.getState().setSave((save) => ({
+    ...save, inventory: { ...save.inventory, seeds: 1, carrots: 0, crayonBoxes: 1 },
+    rewards: { ...save.rewards, badges: ['artist'], awarded: ['item.seeds', 'item.crayonbox', 'badge.artist'] },
+    paintings: [{ id: 'art', title: 'Tranh', createdAt: 1 }],
+  })))
+  const slots = Array.from(dialog.querySelectorAll<HTMLLIElement>('ul.bag-slots[aria-label="Vật phẩm"] > li'))
+  expect(slots.map((slot) => [slot.querySelector('span')?.textContent, slot.querySelector('strong')?.textContent, slot.dataset.held]))
+    .toEqual([['Hạt giống', '1', 'true'], ['Cà rốt', '0', 'false'], ['Hộp màu', '1', 'true']])
+  expect(slots.every((slot) => slot.querySelector('svg[aria-hidden="true"]'))).toBe(true)
+  expect(dialog.textContent).toContain('Họa sĩ')
+  expect(dialog.querySelector('time')?.parentElement?.textContent).toContain('Tranh')
+  expect(dialog.querySelector('time')?.dateTime).toBe('1970-01-01T00:00:00.001Z')
+  expect(dialog.textContent).not.toContain('Chưa có tranh.')
+  clickButton('[role="dialog"] button', 'Đóng')
+  expect(document.activeElement).toBe(opener)
+})
+
+it.each(['button', 'Escape'])('resumes from the stamped Pause dialog via %s', async (closeWith) => {
+  await enterWorld()
+  const opener = Array.from(container.querySelectorAll<HTMLButtonElement>('.hud-actions button'))
+    .find((button) => button.textContent === 'Tạm dừng')
+  opener?.focus()
+  clickButton('.hud-actions button', 'Tạm dừng')
+  const dialog = find('[role="dialog"][aria-modal="true"]')
+  expect(document.getElementById(dialog.getAttribute('aria-labelledby') ?? '')?.textContent).toBe('Tạm dừng')
+  expect(dialog.querySelector('.panel-stamp[data-stamp="pause"] svg')?.getAttribute('aria-hidden')).toBe('true')
+  expect(dialog.querySelectorAll('button')).toHaveLength(1)
+  const resume = find<HTMLButtonElement>('[role="dialog"] button')
+  expect(resume.textContent).toBe('Chơi tiếp')
+  expect(document.activeElement).toBe(resume)
+  expect(useSession.getState().frameloop).toBe('never')
+  if (closeWith === 'button') act(() => resume.click())
+  else expect(press(resume, 'Escape')).toBe(true)
+  expect(container.querySelector('[role="dialog"]')).toBeNull()
+  expect(document.activeElement).toBe(opener)
+  expect(useSession.getState().frameloop).toBe('always')
+})
 
 it('keeps the four illustrated tools directly named and exposes the map toggle state', async () => {
   await enterWorld()
@@ -267,6 +369,8 @@ function returnDialog(title: string, message: string) {
   expect(dialog.contains(heading)).toBe(true)
   expect(heading?.textContent).toBe(title)
   expect(dialog.textContent).toContain(message)
+  const stamp = title === 'Lớp học' ? 'book' : 'compass'
+  expect(dialog.querySelector(`.panel-stamp[data-stamp="${stamp}"] svg`)?.getAttribute('aria-hidden')).toBe('true')
   const button = find<HTMLButtonElement>('[role="dialog"] button')
   expect(button.textContent).toBe('Quay lại làng')
   expect(document.activeElement).toBe(button)
@@ -279,6 +383,7 @@ it.each(['button', 'Escape'])('returns from the actual school trigger via %s and
   const saved = localStorage.getItem('ecocrayon-save')
   const state = useGame.getState().state
   setPlayerPose({ x: 0, z: -14, yaw: Math.PI })
+  const pose = { ...getPlayerPose() }
   tickTrigger()
   // A player who has clicked the canvas may no longer have the world heading focused.
   world.blur()
@@ -310,6 +415,7 @@ it.each(['button', 'Escape'])('returns from the actual school trigger via %s and
   returnDialog('Lớp học', 'Lớp học đang được chuẩn bị.')
   expect(useGame.getState().state).toBe(state)
   expect(localStorage.getItem('ecocrayon-save')).toBe(saved)
+  expect(getPlayerPose()).toEqual(pose)
 })
 
 it.each(['achievements', 'certificate', 'credits'] as const)('can dismiss the fallback for %s', async (panel) => {
@@ -341,7 +447,7 @@ it.each(unfinishedDoors)('shows a return dialog from the unlocked $zone door wit
   const world = await enterWorld(true)
   const saved = localStorage.getItem('ecocrayon-save')
   const state = useGame.getState().state
-  setPlayerPose(pose)
+  setPlayerPose({ ...pose })
   tickTrigger()
   expect(useSession.getState().nearbyZone).toBe(zone)
   expect(press(world, 'Enter')).toBe(true)
@@ -354,6 +460,7 @@ it.each(unfinishedDoors)('shows a return dialog from the unlocked $zone door wit
   expect(document.activeElement).toBe(world)
   expect(useGame.getState().state).toBe(state)
   expect(localStorage.getItem('ecocrayon-save')).toBe(saved)
+  expect(getPlayerPose()).toEqual(pose)
 })
 
 it('updates the same polite proximity status from empty to nearby and clears it when a panel opens', async () => {

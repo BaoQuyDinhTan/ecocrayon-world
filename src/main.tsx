@@ -4,6 +4,7 @@ import { App } from './app/App'
 import './styles/base.css'
 import './styles/hud.css'
 import './styles/settings.css'
+import './styles/menus.css'
 
 const root = document.getElementById('root')
 if (!root) throw new Error('Missing app root')

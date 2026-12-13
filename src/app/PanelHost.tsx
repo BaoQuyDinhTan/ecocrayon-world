@@ -3,6 +3,7 @@ import { COPY } from '../game/data/copy.vi'
 import { useSession } from '../game/session'
 import type { PanelId } from '../game/types'
 import { Button } from '../ui/common/Button'
+import { NotebookIcon } from '../ui/common/NotebookIcon'
 import { PanelShell } from '../ui/common/PanelShell'
 import { BagPanel } from '../ui/screens/BagPanel'
 import { Pause } from '../ui/screens/Pause'
@@ -30,16 +31,19 @@ export function PanelHost() {
   return (
     <PanelShell
       title={school ? COPY['school.title'] : COPY['panel.unavailable']}
+      className="notice-card"
+      icon={school ? 'book' : 'compass'}
       getReturnFocus={getWorldFocus}
     >
       <p>{school ? COPY['school.unavailable'] : COPY['panel.unavailableMessage']}</p>
       <Button
+        className="menu-arrow-action"
         onKeyDown={(event) => {
           if (event.key === 'Enter' && event.repeat) event.preventDefault()
         }}
         onClick={closePanel}
       >
-        {COPY['panel.returnToVillage']}
+        <NotebookIcon name="arrow" />{COPY['panel.returnToVillage']}
       </Button>
     </PanelShell>
   )

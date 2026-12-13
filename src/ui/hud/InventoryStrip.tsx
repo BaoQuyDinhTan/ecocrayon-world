@@ -18,14 +18,16 @@ export function formatItems(state: SaveState): { seeds: string; carrot: string; 
   }
 }
 
-export function InventoryStrip({ className }: { className?: string }) {
+export function InventoryStrip({ className, variant = 'hud' }: { className?: string; variant?: 'hud' | 'slots' }) {
   const inventory = useGame((store) => store.state.inventory)
   return (
     <ul className={className} aria-label={COPY['hud.inventory']}>
       {items.map(({ count, label, icon }) => (
-        <li className="notebook-item" key={count} data-held={inventory[count] > 0}>
+        <li className={variant === 'slots' ? 'bag-slot' : 'notebook-item'} key={count} data-held={inventory[count] > 0}>
           <NotebookIcon name={icon} />
-          <span>{COPY[label]} <strong>{inventory[count]}</strong></span>
+          {variant === 'slots'
+            ? <><span>{COPY[label]}</span>{' '}<strong>{inventory[count]}</strong></>
+            : <span>{COPY[label]} <strong>{inventory[count]}</strong></span>}
         </li>
       ))}
     </ul>
