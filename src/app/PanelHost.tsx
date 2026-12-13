@@ -10,10 +10,13 @@ import { entryFor } from '../game/world'
 import { Button } from '../ui/common/Button'
 import { NotebookIcon } from '../ui/common/NotebookIcon'
 import { PanelShell } from '../ui/common/PanelShell'
+import { Achievements } from '../ui/screens/Achievements'
 import { BagPanel } from '../ui/screens/BagPanel'
+import { Certificate } from '../ui/screens/Certificate'
 import { Pause } from '../ui/screens/Pause'
 import { PracticeChoice } from '../ui/screens/PracticeChoice'
 import { Settings } from '../ui/screens/Settings'
+import { GalleryPanel } from '../ui/zones/GalleryPanel'
 import { SchoolPanel } from '../ui/zones/SchoolPanel'
 import { StudioPanel } from '../ui/zones/StudioPanel'
 import { exitPracticeToWorld } from './practiceExit'
@@ -32,12 +35,20 @@ function closeZonePanel() {
   session.closePanel()
 }
 
+/** Screen panels over the world close without leaving the current mode. */
+function closeScreenPanel() {
+  useSession.getState().closePanel()
+}
+
 const panels: Partial<Record<PanelId, () => ReactNode>> = {
   pause: () => <Pause />,
   settings: () => <Settings />,
   bag: () => <BagPanel />,
   school: () => <SchoolPanel onClose={closeZonePanel} getReturnFocus={getWorldFocus} />,
   studio: () => <StudioPanel onClose={closeZonePanel} getReturnFocus={getWorldFocus} />,
+  gallery: () => <GalleryPanel onClose={closeZonePanel} getReturnFocus={getWorldFocus} />,
+  achievements: () => <Achievements onClose={closeScreenPanel} getReturnFocus={getWorldFocus} />,
+  certificate: () => <Certificate onClose={closeScreenPanel} getReturnFocus={getWorldFocus} />,
 }
 
 /** Non-walk panel zones open a dialog; scene zones never do. */

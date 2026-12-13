@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test'
+import { PAINTING_KEY } from '../../../src/game/paintings'
 import type { SaveState } from '../../../src/game/types'
 
 /**
@@ -17,4 +18,17 @@ export async function seedSave(page: Page, save: SaveState): Promise<void> {
       window.localStorage.setItem('ecocrayon-save', JSON.stringify(value))
     }
   }, envelope)
+}
+
+/**
+ * Seed the companion painting-image map before the app boots. Gallery fixtures
+ * keep metadata ids stable; an image is optional for logic but makes the
+ * player's frame render a real picture in browser assertions.
+ */
+export async function seedPaintingImages(page: Page, images: Record<string, string>): Promise<void> {
+  await page.addInitScript(({ key, value }) => {
+    if (window.localStorage.getItem(key) === null) {
+      window.localStorage.setItem(key, JSON.stringify(value))
+    }
+  }, { key: PAINTING_KEY, value: images })
 }

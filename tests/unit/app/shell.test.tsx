@@ -279,9 +279,10 @@ it.each(['button', 'Escape'])('resumes from the stamped Pause dialog via %s', as
   const dialog = find('[role="dialog"][aria-modal="true"]')
   expect(document.getElementById(dialog.getAttribute('aria-labelledby') ?? '')?.textContent).toBe('Tạm dừng')
   expect(dialog.querySelector('.panel-stamp[data-stamp="pause"] svg')?.getAttribute('aria-hidden')).toBe('true')
-  expect(dialog.querySelectorAll('button')).toHaveLength(1)
+  expect(dialog.querySelectorAll('button')).toHaveLength(2)
   const resume = find<HTMLButtonElement>('[role="dialog"] button')
   expect(resume.textContent).toBe('Chơi tiếp')
+  expect(dialog.querySelectorAll('button')[1]?.textContent).toBe(COPY['pause.achievements'])
   expect(document.activeElement).toBe(resume)
   expect(useSession.getState().frameloop).toBe('never')
   if (closeWith === 'button') act(() => resume.click())
@@ -560,18 +561,44 @@ it('exits school practice when Escape starts on the dialog section itself', asyn
   expect(document.activeElement).toBe(world)
 })
 
-it.each(['achievements', 'certificate', 'credits'] as const)('can dismiss the fallback for %s', async (panel) => {
+it('can dismiss the fallback for credits', async () => {
   const world = await enterWorld()
   const saved = localStorage.getItem('ecocrayon-save')
-  act(() => useSession.getState().openPanel(panel))
+  act(() => useSession.getState().openPanel('credits'))
   const back = returnDialog('Chưa sẵn sàng', 'Nội dung đang được chuẩn bị.')
   expect(press(back, 'Enter', { repeat: true })).toBe(true)
-  expect(useSession.getState().panel).toBe(panel)
+  expect(useSession.getState().panel).toBe('credits')
   expect(press(back, 'Enter')).toBe(false)
   expect(press(back, 'Escape')).toBe(true)
   expect(container.querySelector('[role="dialog"]')).toBeNull()
   expect(document.activeElement).toBe(world)
   expect(useSession.getState().frameloop).toBe('always')
+  expect(localStorage.getItem('ecocrayon-save')).toBe(saved)
+})
+
+it('closes achievements and the not-ready certificate back to the world heading', async () => {
+  const world = await enterWorld()
+  const saved = localStorage.getItem('ecocrayon-save')
+
+  act(() => useSession.getState().openPanel('achievements'))
+  const achievements = find('[role="dialog"][aria-modal="true"]')
+  expect(document.getElementById(achievements.getAttribute('aria-labelledby') ?? '')?.textContent)
+    .toBe(COPY['achievements.title'])
+  expect(achievements.querySelectorAll('li')).toHaveLength(5)
+  expect(achievements.textContent).toContain('0/5')
+  expect(achievements.textContent).toContain(COPY['achievements.locked'])
+  clickButton('[role="dialog"] button', COPY['panel.close'])
+  expect(container.querySelector('[role="dialog"]')).toBeNull()
+  expect(document.activeElement).toBe(world)
+
+  act(() => useSession.getState().openPanel('certificate'))
+  const certificate = find('[role="dialog"][aria-modal="true"]')
+  expect(document.getElementById(certificate.getAttribute('aria-labelledby') ?? '')?.textContent)
+    .toBe(COPY['certificate.title'])
+  expect(certificate.textContent).toContain(COPY['certificate.notReady'])
+  clickButton('[role="dialog"] button', COPY['panel.close'])
+  expect(container.querySelector('[role="dialog"]')).toBeNull()
+  expect(document.activeElement).toBe(world)
   expect(localStorage.getItem('ecocrayon-save')).toBe(saved)
 })
 
@@ -743,7 +770,7 @@ const unfinishedDoors: { zone: ZoneId; pose: PlayerPose }[] = [
   { zone: 'gallery', pose: { x: -12.5, z: -1.1, yaw: -Math.PI / 2 } },
 ]
 
-it.each(unfinishedDoors)('shows a return dialog from the unlocked $zone door without changing the save', async ({ zone, pose }) => {
+it.each(unfinishedDoors)('opens the empty gallery from the unlocked $zone door without changing the save', async ({ zone, pose }) => {
   useGame.getState().setSave((save) => {
     save.world.unlockedZones.push(zone)
     return save
@@ -756,9 +783,14 @@ it.each(unfinishedDoors)('shows a return dialog from the unlocked $zone door wit
   expect(useSession.getState().nearbyZone).toBe(zone)
   expect(press(world, 'Enter')).toBe(true)
   tickTrigger()
-  const back = returnDialog('Chưa sẵn sàng', 'Nội dung đang được chuẩn bị.')
-  expect(useGame.getState().state.world.sceneId).toBe('village')
-  act(() => back.click())
+  const dialog = find('[role="dialog"][aria-modal="true"]')
+  expect(document.getElementById(dialog.getAttribute('aria-labelledby') ?? '')?.textContent)
+    .toBe(COPY['gallery.title'])
+  expect(dialog.textContent).toContain(COPY['gallery.empty'])
+  const hang = Array.from(dialog.querySelectorAll<HTMLButtonElement>('button'))
+    .find((button) => button.textContent === COPY['gallery.hang'])
+  expect(hang?.disabled).toBe(true)
+  clickButton('[role="dialog"] button', COPY['panel.close'])
   expect(container.querySelector('[role="dialog"]')).toBeNull()
   expect(useSession.getState().frameloop).toBe('always')
   expect(document.activeElement).toBe(world)

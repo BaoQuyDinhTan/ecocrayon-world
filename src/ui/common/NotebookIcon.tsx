@@ -18,6 +18,17 @@ const glyphs = {
   cloud: <path d="M5 18a4 4 0 0 1 0-8 5 5 0 0 1 10-1 5 5 0 1 1 2 9z" />,
   arrow: <path d="M4 12h15m-6-6 6 6-6 6" />,
   check: <path d="m5 12 4 4L19 6" />,
+  frame: <>
+    <rect x="3" y="3" width="18" height="18" rx="1" />
+    <path d="M7 7h10v10H7zM12 17v4m-3 0h6" />
+  </>,
+  palette: <>
+    <path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 2-2 0-1.5 1-2 2.5-2H18a3 3 0 0 0 3-3 9 9 0 0 0-9-9Z" />
+    <circle cx="7.5" cy="10" r=".9" />
+    <circle cx="10" cy="7" r=".9" />
+    <circle cx="14" cy="7.5" r=".9" />
+    <circle cx="17" cy="10.5" r=".9" />
+  </>,
 }
 
 export type NotebookIconName = keyof typeof glyphs
