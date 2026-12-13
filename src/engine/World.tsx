@@ -1,6 +1,6 @@
 import { Canvas } from '@react-three/fiber'
-import { useRef } from 'react'
-import type { Session } from '../game/session'
+import { useEffect, useRef, useState } from 'react'
+import { useActiveScene, type Session } from '../game/session'
 import { useGame } from '../game/store'
 import { useReducedMotion } from '../lib/useReducedMotion'
 import { palette } from '../theme'
@@ -14,6 +14,8 @@ import {
 import { INITIAL_ORBIT } from './camera/orbit'
 import type { CameraInputProps } from './camera/cameraInput'
 export type { CameraInput, CameraStatus } from './camera/cameraInput'
+import { FactoryRoom } from './factory/FactoryRoom'
+import { FactoryTrigger } from './factory/FactoryTrigger'
 import { Lights } from './Lights'
 import { Player } from './player/Player'
 import { Village } from './village/Village'
@@ -27,8 +29,27 @@ import { Village } from './village/Village'
 export function World({ frameloop, ...controls }: { frameloop: Session['frameloop'] } & CameraInputProps) {
   const savedReducedMotion = useGame((store) => store.state.settings.reducedMotion)
   const reducedMotion = useReducedMotion(savedReducedMotion)
-  const orbitRef = useRef({ ...INITIAL_ORBIT })
+  const activeScene = useActiveScene()
+  const orbitRef = useRef({
+    ...INITIAL_ORBIT,
+    yaw: activeScene === 'factory' ? Math.PI : INITIAL_ORBIT.yaw,
+  })
   const keysRef = useRef(new Set<string>())
+  // The factory mounts on first entry and stays hidden after exit for instant
+  // re-entry. Village stays mounted so returning never rebuilds it.
+  const [factoryMounted, setFactoryMounted] = useState(activeScene === 'factory')
+  const lastSceneRef = useRef(activeScene)
+
+  useEffect(() => {
+    if (activeScene === 'factory') setFactoryMounted(true)
+  }, [activeScene])
+
+  useEffect(() => {
+    if (lastSceneRef.current === activeScene) return
+    lastSceneRef.current = activeScene
+    // Enter facing into the room; leave facing back toward the village plaza.
+    orbitRef.current.yaw = Math.PI
+  }, [activeScene])
 
   return (
     <Canvas
@@ -43,7 +64,15 @@ export function World({ frameloop, ...controls }: { frameloop: Session['frameloo
     >
       <color attach="background" args={[palette.sky]} />
       <Lights />
-      <Village />
+      <group visible={activeScene === 'village'}>
+        <Village />
+      </group>
+      {factoryMounted && (
+        <group visible={activeScene === 'factory'}>
+          <FactoryRoom />
+          <FactoryTrigger />
+        </group>
+      )}
       <Player reducedMotion={reducedMotion} orbitRef={orbitRef} keysRef={keysRef} />
       <CameraRig reducedMotion={reducedMotion} orbitRef={orbitRef} keysRef={keysRef} {...controls} />
     </Canvas>

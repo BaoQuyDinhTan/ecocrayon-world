@@ -1,4 +1,5 @@
 import { advance } from './advance'
+import { FACTORY_SPAWN } from './factory'
 import { COPY } from './data/copy.vi'
 import { CHAPTER_ORDER } from './invariants'
 import type { Chapter, GameEvent, SaveState, ZoneId } from './types'
@@ -52,6 +53,13 @@ export function createPractice(durable: SaveState, zone: ZoneId): SaveState {
     case 'factory':
       clone.progress.factoryStepsDone = []
       clone.inventory = { ...clone.inventory, carrots: 1 }
+      // Practice renders the factory room while the durable save stays in the
+      // village, so the clone carries its own scene and spawn.
+      clone.world = {
+        ...clone.world,
+        sceneId: 'factory',
+        positions: { ...clone.world.positions, factory: { x: FACTORY_SPAWN.x, y: 0, z: FACTORY_SPAWN.z } },
+      }
       return clone
     case 'studio':
     case 'gallery':

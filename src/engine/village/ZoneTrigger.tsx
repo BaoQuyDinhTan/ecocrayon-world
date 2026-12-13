@@ -10,6 +10,7 @@ import {
   nearestTrigger,
   type TriggerPoint,
 } from '../../game/world'
+import { enterFactoryFromVillage } from '../factory/enterFactory'
 import { consumeInteract, getPlayerPose } from '../player/pose'
 import {
   GARDEN_BED,
@@ -114,13 +115,16 @@ export function ZoneTrigger() {
     // A panel can open and close while the frame loop is frozen. Discard
     // edges at the transition itself rather than waiting for another frame.
     const unsubscribeSession = useSession.subscribe((next, previous) => {
-      if (next.panel !== previous.panel || next.mode !== previous.mode || next.frameloop !== previous.frameloop) {
+      const villageActive = activeSave(next, useGame.getState().state).world.sceneId === 'village'
+      if (villageActive
+        && (next.panel !== previous.panel || next.mode !== previous.mode || next.frameloop !== previous.frameloop)) {
         consumeInteract()
       }
     })
     const unsubscribeGame = useGame.subscribe((next, previous) => {
       if (next.state.world.sceneId !== previous.state.world.sceneId) {
         consumeInteract()
+        useSession.getState().setNearbyZone(null)
         useSession.getState().setNearbyGarden(null)
       }
     })
@@ -136,11 +140,18 @@ export function ZoneTrigger() {
   }, [])
 
   useFrame(() => {
-    const interact = consumeInteract()
     const session = useSession.getState()
     const save = useGame.getState().state
-    const active = session.panel === null &&
-      session.frameloop === 'always' && save.world.sceneId === 'village'
+    const saveNow = activeSave(session, save)
+    // A hidden village must not consume an edge the factory sensor needs.
+    if (saveNow.world.sceneId !== 'village') {
+      session.setNearbyZone(null)
+      session.setNearbyGarden(null)
+      return
+    }
+
+    const interact = consumeInteract()
+    const active = session.panel === null && session.frameloop === 'always'
     if (!active) {
       // Both setters are change-only, so this never writes on steady frames.
       session.setNearbyZone(null)
@@ -149,7 +160,7 @@ export function ZoneTrigger() {
     }
 
     const pose = getPlayerPose()
-    const garden = nearestGardenAction(activeSave(session, save), pose)
+    const garden = nearestGardenAction(saveNow, pose)
     // Doors stay quest-only; garden points work in quest and practice.
     const nearby = session.mode === 'quest' ? nearestTrigger(pose, pose.yaw, ZONE_TRIGGERS) : null
     session.setNearbyZone(nearby)
@@ -173,10 +184,12 @@ export function ZoneTrigger() {
       return
     }
 
-    // Stage 2 has no factory interior yet. Keep the player in the village.
-    if (isPanelZone(nearby) || nearby === 'factory') {
-      session.openPanel(nearby)
+    // The factory is a scene entry; the other non-walk zones open panels.
+    if (nearby === 'factory') {
+      enterFactoryFromVillage()
+      return
     }
+    if (isPanelZone(nearby)) session.openPanel(nearby)
     // Walk zones (garden/plaza) need no key press; walking through is the entry.
   })
 

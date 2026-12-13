@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import type { RefObject } from 'react'
 import { Raycaster, Vector3 } from 'three'
 import type { Group, Intersection } from 'three'
-import { useSession } from '../../game/session'
+import { useActiveScene, useSession } from '../../game/session'
 import { useGame } from '../../game/store'
 import { isUnlocked } from '../../game/world'
 import { shouldHandleGameKey } from '../player/input'
@@ -11,7 +11,7 @@ import { getPlayerPose } from '../player/pose'
 import { clampCameraHeight } from './clampCamera'
 import { stepCameraDistance } from './distanceStep'
 import { cameraState } from './cameraState'
-import { cameraBlockerBoxes } from './cameraBlockers'
+import { sceneCameraBlockerBoxes } from './cameraBlockers'
 import { INITIAL_ORBIT, type Orbit } from './orbit'
 import { bindCameraInput, type CameraInputProps } from './cameraInput'
 
@@ -62,7 +62,9 @@ export function CameraRig({ reducedMotion, orbitRef, keysRef, cameraInputRef, on
 } & CameraInputProps) {
   const camera = useThree((state) => state.camera)
   const gl = useThree((state) => state.gl)
+  const activeScene = useActiveScene()
   const gardenUnlocked = useGame((store) => isUnlocked(store.state, 'garden'))
+  const blockers = sceneCameraBlockerBoxes(activeScene, gardenUnlocked)
 
   const blockersRef = useRef<Group>(null)
   const raycaster = useMemo(() => new Raycaster(), [])
@@ -79,9 +81,10 @@ export function CameraRig({ reducedMotion, orbitRef, keysRef, cameraInputRef, on
 
   useLayoutEffect(() => {
     // Static invisible boxes: their world matrices are needed before the first
-    // raycast, which runs before the renderer's next matrix pass.
+    // raycast, which runs before the renderer's next matrix pass. Swapping
+    // scenes replaces this set, so refresh the matrices on every swap.
     blockersRef.current?.updateMatrixWorld(true)
-  }, [gardenUnlocked])
+  }, [activeScene, gardenUnlocked])
 
   useLayoutEffect(() => { notify.current = onCameraStatus }, [onCameraStatus])
   const canvas = gl.domElement
@@ -215,7 +218,7 @@ export function CameraRig({ reducedMotion, orbitRef, keysRef, cameraInputRef, on
 
   return (
     <group ref={blockersRef}>
-      {cameraBlockerBoxes(gardenUnlocked).map(({ position, size }, index) => (
+      {blockers.map(({ position, size }, index) => (
         <mesh key={index} position={position} visible={false}>
           <boxGeometry args={size} />
         </mesh>

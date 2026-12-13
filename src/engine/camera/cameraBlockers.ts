@@ -1,3 +1,4 @@
+import { FACTORY_CAMERA_BLOCKERS } from '../factory/roomColliders'
 import {
   boxFromFootprint,
   GARDEN_ARCH_BOX,
@@ -42,4 +43,12 @@ const LOCKED_GARDEN_BLOCKERS = [
 
 export function cameraBlockerBoxes(gardenUnlocked: boolean): readonly LayoutBox[] {
   return gardenUnlocked ? OPEN_GARDEN_BLOCKERS : LOCKED_GARDEN_BLOCKERS
+}
+
+/** Blocker set for the active scene; the factory never includes the floor. */
+export function sceneCameraBlockerBoxes(
+  sceneId: 'village' | 'factory',
+  gardenUnlocked: boolean,
+): readonly LayoutBox[] {
+  return sceneId === 'factory' ? FACTORY_CAMERA_BLOCKERS : cameraBlockerBoxes(gardenUnlocked)
 }

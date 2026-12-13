@@ -3,7 +3,8 @@ import { World, type CameraInput, type CameraStatus } from '../engine/World'
 import { getPlayerPose, requestInteract, resetPlayerPose, SPAWN_PLAYER_POSE } from '../engine/player/pose'
 import { HERO_FOOTPRINTS, WORLD_BOUNDS, ZONE_ANCHORS } from '../engine/worldLayout'
 import { COPY } from '../game/data/copy.vi'
-import { applyActiveEvent, useSession } from '../game/session'
+import { activeSave } from '../game/practice'
+import { applyActiveEvent, useActiveScene, useSession } from '../game/session'
 import { useGame } from '../game/store'
 import { entryFor, isUnlocked } from '../game/world'
 import { isWorldEnter } from '../lib/worldEnter'
@@ -66,9 +67,10 @@ function WorldMiniMap({ visible }: { visible: boolean }) {
 // Both handlers consult the same claim: the tutorial never depends on
 // the world listener running first and canceling the event.
 function zoneClaimsEnter() {
-  const { nearbyZone, nearbyGarden, panel, frameloop, mode } = useSession.getState()
+  const session = useSession.getState()
+  const { nearbyZone, nearbyGarden, panel, frameloop, mode } = session
   if (panel !== null || frameloop !== 'always') return false
-  const save = useGame.getState().state
+  const save = activeSave(session, useGame.getState().state)
   if (save.world.sceneId !== 'village') return false
   // A garden action claims Enter in both quest and practice.
   if (nearbyGarden !== null) return true
@@ -82,6 +84,7 @@ function WorldScreen() {
   const worldEpoch = useSession((session) => session.worldEpoch)
   const mode = useSession((session) => session.mode)
   const panelOpen = useSession((session) => session.panel !== null)
+  const activeScene = useActiveScene()
   const chapter = useGame((store) => store.state.quest.chapter)
   const [tutorialDoneForEpoch, setTutorialDoneForEpoch] = useState<number | null>(null)
   const [mapVisible, setMapVisible] = useState(true)
@@ -114,7 +117,7 @@ function WorldScreen() {
         <World key={worldEpoch} frameloop={frameloop} cameraInputRef={cameraInput} onCameraStatus={setCameraStatus} />
       </div>
       <h1 id="world-heading" className="hud-chip hud-location" tabIndex={-1} ref={heading}>
-        {COPY['hud.plaza']}
+        {activeScene === 'factory' ? COPY['hud.factory'] : COPY['hud.plaza']}
       </h1>
       <PlayerCard />
       <div className="hud-pocket">
@@ -124,7 +127,7 @@ function WorldScreen() {
         </div>
         <HudActions mapVisible={mapVisible} onToggleMap={() => setMapVisible(!mapVisible)} />
       </div>
-      <WorldMiniMap key={`map-${worldEpoch}`} visible={mapVisible} />
+      <WorldMiniMap key={`map-${worldEpoch}`} visible={mapVisible && activeScene === 'village'} />
       <div className="hud-lower">
         <InteractPrompt />
         <ObjectiveBar />

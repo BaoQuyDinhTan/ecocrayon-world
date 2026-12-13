@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from 'vitest'
 import { initialSave } from '../../../src/game/initial'
-import { useSession } from '../../../src/game/session'
+import { createPractice } from '../../../src/game/practice'
+import { activeSceneId, useSession } from '../../../src/game/session'
 import { useGame } from '../../../src/game/store'
+import { completedSave } from '../../fixtures/saves'
 
 afterEach(() => {
   useSession.setState(useSession.getInitialState(), true)
@@ -56,6 +58,13 @@ it('records and clears locked attempts without touching the durable save', () =>
   expect(useGame.getState().state).toBe(durable)
   expect(localStorage.getItem('ecocrayon-save')).toBe(stored)
   expect(localStorage.length).toBe(1)
+})
+
+it('selects the active scene from the practice clone before the durable save', () => {
+  const durable = completedSave()
+  expect(activeSceneId({ practice: null }, durable)).toBe('village')
+  expect(activeSceneId({ practice: createPractice(durable, 'factory') }, durable)).toBe('factory')
+  expect(durable.world.sceneId).toBe('village')
 })
 
 it('publishes nearby garden actions only on change and never saves them', () => {

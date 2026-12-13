@@ -167,13 +167,11 @@ it('discards the queued press on unmount', async () => {
   expectFreshSchoolPress()
 })
 
-it('opens an ephemeral panel at the unlocked factory door and never transitions the durable scene', () => {
+it('enters the factory scene from the unlocked door instead of opening a placeholder panel', () => {
   useGame.getState().setSave((save) => {
     save.world.unlockedZones.push('factory')
     return save
   })
-  const saved = localStorage.getItem('ecocrayon-save')
-  const state = useGame.getState().state
   setPlayerPose({ x: 14, z: 11.5, yaw: 0 })
   frame()
   expect(useSession.getState().nearbyZone).toBe('factory')
@@ -181,10 +179,33 @@ it('opens an ephemeral panel at the unlocked factory door and never transitions 
   requestInteract()
   frame()
 
-  expect(useGame.getState().state.world.sceneId).toBe('village')
-  expect(useSession.getState()).toMatchObject({ panel: 'factory', frameloop: 'never', nearbyZone: null })
-  expect(useGame.getState().state).toBe(state)
-  expect(localStorage.getItem('ecocrayon-save')).toBe(saved)
+  const state = useGame.getState().state
+  expect(state.world.sceneId).toBe('factory')
+  expect(state.world.positions.village).toEqual({ x: 14, y: 0, z: 11.5 })
+  expect(state.world.positions.factory).toEqual({ x: 0, y: 0, z: 4.4 })
+  expect(useSession.getState()).toMatchObject({ panel: null, frameloop: 'always' })
+  expect(JSON.parse(localStorage.getItem('ecocrayon-save') ?? '{}')).toEqual({ state, version: 1 })
+
+  frame()
+  expect(useSession.getState().nearbyZone).toBeNull()
+})
+
+it('does not run village triggers while factory practice is active', () => {
+  const durable = completedSave()
+  useGame.setState({ state: durable })
+  const stored = localStorage.getItem('ecocrayon-save')
+  useSession.getState().enterPractice(durable, 'factory', {
+    sceneId: 'village',
+    position: { x: 14, y: 0, z: 11 },
+  })
+
+  setPlayerPose({ x: 0, z: -14, yaw: Math.PI })
+  requestInteract()
+  frame()
+
+  expect(useSession.getState()).toMatchObject({ nearbyZone: null, nearbyGarden: null, panel: null })
+  expect(useGame.getState().state).toBe(durable)
+  expect(localStorage.getItem('ecocrayon-save')).toBe(stored)
 })
 
 it.each([

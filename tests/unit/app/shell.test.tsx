@@ -575,8 +575,69 @@ it.each(['achievements', 'certificate', 'credits'] as const)('can dismiss the fa
   expect(localStorage.getItem('ecocrayon-save')).toBe(saved)
 })
 
+it('enters the factory scene from the unlocked door without a panel or the village map', async () => {
+  useGame.getState().setSave((save) => {
+    save.world.unlockedZones.push('factory')
+    return save
+  })
+  const world = await enterWorld(true)
+  setPlayerPose({ x: 14, z: 11.5, yaw: 0 })
+  tickTrigger()
+  expect(useSession.getState().nearbyZone).toBe('factory')
+
+  expect(press(world, 'Enter')).toBe(true)
+  tickTrigger()
+
+  const state = useGame.getState().state
+  expect(state.world.sceneId).toBe('factory')
+  expect(state.world.positions.village).toEqual({ x: 14, y: 0, z: 11.5 })
+  expect(state.world.positions.factory).toEqual({ x: 0, y: 0, z: 4.4 })
+  expect(container.querySelector('[role="dialog"]')).toBeNull()
+  expect(find('#world-heading').textContent).toBe(COPY['hud.factory'])
+  expect(container.querySelector('#world-minimap')).toBeNull()
+  expect(JSON.parse(localStorage.getItem('ecocrayon-save') ?? '{}')).toEqual({ state, version: 1 })
+})
+
+it('enters the factory scene when a completed factory door chooses the normal entry', async () => {
+  act(() => useGame.setState({ state: completedSave() }))
+  await enterWorld(true)
+  setPlayerPose({ x: 14, z: 11.5, yaw: 0 })
+  tickTrigger()
+  expect(useSession.getState().nearbyZone).toBe('factory')
+
+  requestInteract()
+  tickTrigger()
+  expect(find('[role="dialog"]').textContent).toContain(COPY['practice.description'])
+  clickButton('[role="dialog"] button', COPY['practice.normal'])
+
+  expect(useSession.getState().practicePrompt).toBeNull()
+  expect(useGame.getState().state.world.sceneId).toBe('factory')
+  expect(useGame.getState().state.world.positions.village).toEqual({ x: 14, y: 0, z: 11.5 })
+  expect(useGame.getState().state.world.positions.factory).toEqual({ x: 0, y: 0, z: 4.4 })
+  expect(container.querySelector('[role="dialog"]')).toBeNull()
+})
+
+it('shows the factory door action and station label from copy keys', async () => {
+  const base = initialSave()
+  useGame.setState({
+    state: {
+      ...base,
+      player: { name: 'Bin', preset: 0 },
+      world: { ...base.world, sceneId: 'factory', unlockedZones: ['plaza', 'school', 'factory'] },
+    },
+  })
+  await enterWorld()
+
+  act(() => useSession.getState().setNearbyFactory('door'))
+  expect(container.querySelector('.hud-interact kbd')?.textContent).toBe('E')
+  expect(find('.hud-interact').textContent).toBe(`E ${COPY['prompt.factory.exit']}`)
+
+  act(() => useSession.getState().setNearbyFactory('receive'))
+  expect(find('.hud-interact').textContent).toBe(COPY['prompt.factory.station'])
+  expect(container.querySelector('.hud-interact kbd')).toBeNull()
+})
+
 const unfinishedDoors: { zone: ZoneId; pose: PlayerPose }[] = [
-  { zone: 'factory', pose: { x: 14, z: 11.5, yaw: 0 } },
   { zone: 'studio', pose: { x: -14, z: 11.5, yaw: 0 } },
   { zone: 'gallery', pose: { x: -12.5, z: -1.1, yaw: -Math.PI / 2 } },
 ]

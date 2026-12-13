@@ -2,14 +2,17 @@ import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import type { RefObject } from 'react'
 import type { Group } from 'three'
+import { FACTORY_BOUNDS, FACTORY_SPAWN } from '../../game/factory'
+import { activeSave } from '../../game/practice'
+import { useActiveScene, useSession } from '../../game/session'
 import { useGame } from '../../game/store'
-import { useSession } from '../../game/session'
 import { isUnlocked } from '../../game/world'
 import { palette } from '../../theme'
 import type { PlayerState } from '../../game/types'
 import { cameraState } from '../camera/cameraState'
 import type { Orbit } from '../camera/orbit'
 import { getAsset } from '../assets/registry'
+import { FACTORY_COLLIDERS } from '../factory/roomColliders'
 import { GARDEN_GATE_BAR, VILLAGE_COLLIDERS, WORLD_BOUNDS } from '../worldLayout'
 import { easeFacing } from './facing'
 import { projectMovement, readInput, shouldHandleGameKey } from './input'
@@ -27,10 +30,17 @@ const STEP_RATE = 4.6 // limb cycle base, rad/s, scaled up with speed
 
 const PRESET_COLORS = [palette.leaf, palette.sky, palette.sun] as const
 
-const SPAWN: PlayerState = {
-  position: { x: 0, y: 0, z: 0 },
-  velocity: { x: 0, z: 0 },
-  yaw: 0, // yaw 0 faces +Z, per the spawn convention in spec §6
+/** Boot from the active save's current scene, not a hard-coded village spawn. */
+function initialPlayerState(): PlayerState {
+  const session = useSession.getState()
+  const save = activeSave(session, useGame.getState().state)
+  const position = save.world.positions[save.world.sceneId]
+  return {
+    position: { x: position.x, y: position.y, z: position.z },
+    velocity: { x: 0, z: 0 },
+    // yaw 0 faces +Z; factory entry/boot faces into the room at π.
+    yaw: save.world.sceneId === 'factory' ? FACTORY_SPAWN.yaw : 0,
+  }
 }
 
 /**
@@ -48,18 +58,46 @@ export function Player({ reducedMotion, orbitRef, keysRef }: {
   const armRightRef = useRef<Group>(null)
   const legLeftRef = useRef<Group>(null)
   const legRightRef = useRef<Group>(null)
-  const stateRef = useRef<PlayerState>(SPAWN)
-  const displayedYawRef = useRef(SPAWN.yaw)
+  const stateRef = useRef<PlayerState>(initialPlayerState())
+  const displayedYawRef = useRef(stateRef.current.yaw)
   const swingRef = useRef({ phase: 0, amplitude: 0 })
 
+  const activeScene = useActiveScene()
+  const lastSceneRef = useRef(activeScene)
   const preset = useGame((store) => store.state.player.preset)
   const gardenUnlocked = useGame((store) => isUnlocked(store.state, 'garden'))
   // The closed garden gate is a physical barrier only while the garden is
   // locked; unlocking adds no write and removes the collider on the next render.
   const colliders = useMemo(
-    () => (gardenUnlocked ? VILLAGE_COLLIDERS : [...VILLAGE_COLLIDERS, GARDEN_GATE_BAR]),
-    [gardenUnlocked],
+    () => activeScene === 'factory'
+      ? FACTORY_COLLIDERS
+      : gardenUnlocked ? VILLAGE_COLLIDERS : [...VILLAGE_COLLIDERS, GARDEN_GATE_BAR],
+    [activeScene, gardenUnlocked],
   )
+  const bounds = activeScene === 'factory' ? FACTORY_BOUNDS : WORLD_BOUNDS
+
+  // Follow active-scene changes (quest door, practice clone, reload) onto the
+  // destination's saved ground pose. A queued teleport wins because practice
+  // exit restores a captured pose that is not written to the durable save.
+  useEffect(() => {
+    if (lastSceneRef.current === activeScene) return
+    lastSceneRef.current = activeScene
+
+    const teleport = consumePlayerTeleport()
+    const session = useSession.getState()
+    const save = activeSave(session, useGame.getState().state)
+    const saved = save.world.positions[save.world.sceneId]
+    const position = teleport === null
+      ? saved
+      : { x: teleport.x, y: saved.y, z: teleport.z }
+    const yaw = teleport?.yaw ?? (save.world.sceneId === 'factory' ? FACTORY_SPAWN.yaw : stateRef.current.yaw)
+
+    stateRef.current = { position: { ...position }, velocity: { x: 0, z: 0 }, yaw }
+    displayedYawRef.current = yaw
+    swingRef.current.amplitude = 0
+    groupRef.current?.position.set(position.x, position.y, position.z)
+    setPlayerPose({ x: position.x, z: position.z, yaw })
+  }, [activeScene])
 
   useEffect(() => {
     const keys = keysRef.current
@@ -101,13 +139,14 @@ export function Player({ reducedMotion, orbitRef, keysRef }: {
           ...stateRef.current,
           position: { ...stateRef.current.position, x: teleport.x, z: teleport.z },
           velocity: { x: 0, z: 0 },
+          ...(teleport.yaw === undefined ? {} : { yaw: teleport.yaw }),
         }
     const next = stepPlayer(
       start,
       projectMovement(readInput(keysRef.current), orbitRef.current.yaw),
       dt,
       colliders,
-      WORLD_BOUNDS,
+      bounds,
     )
     stateRef.current = next
     const displayedYaw = easeFacing(displayedYawRef.current, next.yaw, dt, reducedMotion)
@@ -140,7 +179,10 @@ export function Player({ reducedMotion, orbitRef, keysRef }: {
   const ink = palette.ink
 
   return (
-    <group ref={groupRef} position={[SPAWN.position.x, SPAWN.position.y, SPAWN.position.z]}>
+    <group
+      ref={groupRef}
+      position={[stateRef.current.position.x, stateRef.current.position.y, stateRef.current.position.z]}
+    >
       {/* legs pivot at the hip so the bob swings them like pendulums */}
       <group ref={legLeftRef} position={[-0.16, 0.5, 0]}>
         <mesh position={[0, -0.25, 0]}>

@@ -49,6 +49,29 @@ it('enters the unlocked factory and persists the origin pose and destination spa
   expect(JSON.parse(localStorage.getItem(key) ?? '{}')).toEqual({ state: expected, version: 1 })
 })
 
+it('exits the factory and persists the interior pose while returning to the village', () => {
+  useGame.getState().setSave((state) => {
+    state.world.unlockedZones.push('factory')
+    return state
+  })
+  const { enterZone, exitZone } = useGame.getState()
+  expect(exitZone).toBeTypeOf('function')
+  enterZone('factory', { x: 14, z: 11 }, { x: 0, y: 0, z: 4.4 })
+  exitZone('factory', { x: 1.2, z: -2 })
+
+  const state = useGame.getState().state
+  expect(state.world.sceneId).toBe('village')
+  expect(state.world.positions.village).toEqual({ x: 14, y: 0, z: 11 })
+  expect(state.world.positions.factory).toEqual({ x: 1.2, y: 0, z: -2 })
+  expect(JSON.parse(localStorage.getItem(key) ?? '{}')).toEqual({ state, version: 1 })
+})
+
+it('ignores an exit request from the wrong active scene', () => {
+  const before = useGame.getState().state
+  useGame.getState().exitZone('factory', { x: 1, z: 2 })
+  expect(useGame.getState().state).toBe(before)
+})
+
 it('refuses to persist any change when the factory is locked', () => {
   rename('An')
   const before = useGame.getState().state
@@ -59,6 +82,22 @@ it('refuses to persist any change when the factory is locked', () => {
 
   expect(useGame.getState().state).toBe(before)
   expect(localStorage.getItem(key)).toBe(raw)
+})
+
+it('rehydrates a mid-factory save with its saved interior position', async () => {
+  const state = initialSave()
+  state.player.name = 'Mai'
+  state.world = {
+    ...state.world,
+    sceneId: 'factory',
+    positions: { village: { x: 14, y: 0, z: 11 }, factory: { x: 2, y: 0, z: -1.5 } },
+    unlockedZones: ['plaza', 'school', 'factory'],
+  }
+  localStorage.setItem(key, JSON.stringify({ state, version: 1 }))
+  await useGame.persist.rehydrate()
+
+  expect(useGame.getState().state.world.sceneId).toBe('factory')
+  expect(useGame.getState().state.world.positions.factory).toEqual({ x: 2, y: 0, z: -1.5 })
 })
 
 it('hydrates a stored save under state without overwriting store actions', async () => {

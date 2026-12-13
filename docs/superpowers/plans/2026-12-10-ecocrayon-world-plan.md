@@ -1152,10 +1152,10 @@ git add tests/e2e/garden.spec.ts tests/fixtures/saves.ts && git commit -m "test:
 - The room is 14 wide (x ∈ [−7, 7]) × 10 deep (z ∈ [−5, 5]); the door alcove is at z = 5, so the spawn at 4.4 is inside the room by 0.6 and outside every station collider. Yaw is set to π on door entry and is not persisted; only the position survives a reload.
 - The room mounts on first factory entry and stays mounted but hidden after exit for instant re-entry (spec §6). Only the Stage 10 performance fallback may unmount it on exit.
 
-- [ ] **Step 1: Test** — the spawn point is inside bounds and clear of every collider by ≥ 0.6; the door trigger is reachable; entering from the village writes `FACTORY_SPAWN` to `world.positions.factory`; a mid-factory reload restores the saved `positions.factory`.
-- [ ] **Step 2–3: Implement** — 14 × 10 room, eight station stands in a line, door back to the village, same camera rig. A door entry calls `enterZone(state, 'factory', fromPos, FACTORY_SPAWN)`; boot with `sceneId === 'factory'` restores `world.positions.factory` unchanged.
-- [ ] **Step 4: Visual acceptance** — enter, walk the line, exit; camera rungs still correct indoors.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Test** — the spawn point is inside bounds and clear of every collider by ≥ 0.6; the door trigger is reachable; entering from the village writes `FACTORY_SPAWN` to `world.positions.factory`; a mid-factory reload restores the saved `positions.factory`.
+- [x] **Step 2–3: Implement** — 14 × 10 room, eight station stands in a line, door back to the village, same camera rig. A door entry calls `enterZone(state, 'factory', fromPos, FACTORY_SPAWN)`; boot with `sceneId === 'factory'` restores `world.positions.factory` unchanged.
+- [x] **Step 4: Visual acceptance** — enter, walk the line, exit; camera rungs still correct indoors.
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/engine/factory src/engine tests/unit/engine

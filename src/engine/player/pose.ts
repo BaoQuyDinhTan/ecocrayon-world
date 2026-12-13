@@ -18,6 +18,8 @@ let pendingTeleport: PlayerTeleport | null = null
 export interface PlayerTeleport {
   x: number
   z: number
+  /** Optional one-shot heading; omitted teleports keep the current heading. */
+  yaw?: number
 }
 
 /** Clear the old avatar's snapshot before the replacement world publishes a frame. */
@@ -41,8 +43,8 @@ export function getPlayerPose(): PlayerPose {
  * a ref and rewrites the snapshot every frame, so the snapshot alone cannot move
  * it; this command is consumed at the top of its next frame.
  */
-export function teleportPlayer(x: number, z: number): void {
-  pendingTeleport = { x, z }
+export function teleportPlayer(x: number, z: number, yaw?: number): void {
+  pendingTeleport = yaw === undefined ? { x, z } : { x, z, yaw }
 }
 
 /** Read and clear the pending teleport, if any. */

@@ -4,12 +4,20 @@ import { initialSave, restartSave } from './initial'
 import { assertDurableInvariants, assertSaveTransition } from './invariants'
 import { clearStoredPaintings, encodeStoredSave, SAVE_VERSION, saveStorage } from './persist'
 import type { SaveState, ZoneId } from './types'
-import { enterZone as applyZoneEntry, isUnlocked, type GroundPoint } from './world'
+import {
+  enterZone as applyZoneEntry,
+  exitZone as applyZoneExit,
+  isUnlocked,
+  type GroundPoint,
+} from './world'
+
+type SceneId = SaveState['world']['sceneId']
 
 interface Store {
   state: SaveState
   setSave: (updater: (state: SaveState) => SaveState) => void
   enterZone: (zone: ZoneId, fromPos: GroundPoint, spawn?: GroundPoint) => void
+  exitZone: (sceneId: SceneId, fromPos: GroundPoint) => void
   restartAdventure: () => void
   reset: () => void
 }
@@ -30,6 +38,11 @@ export const useGame = create<Store>()(
         const { state, setSave } = get()
         if (!isUnlocked(state, zone)) return
         setSave((draft) => applyZoneEntry(draft, zone, fromPos, spawn))
+      },
+      exitZone: (sceneId, fromPos) => {
+        const { state, setSave } = get()
+        if (state.world.sceneId !== sceneId) return
+        setSave((draft) => applyZoneExit(draft, sceneId, fromPos))
       },
       restartAdventure: () => {
         const { state } = encodeStoredSave({

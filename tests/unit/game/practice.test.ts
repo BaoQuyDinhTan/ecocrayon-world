@@ -172,6 +172,24 @@ it('selects the practice clone when present and the durable save otherwise', () 
   expect(clone).not.toBe(durable)
 })
 
+it('stages factory practice inside the factory scene at the approved spawn', () => {
+  const durable = completedSave()
+  const before = structuredClone(durable)
+  const clone = createPractice(durable, 'factory')
+
+  expect(clone.world.sceneId).toBe('factory')
+  expect(clone.world.positions.factory).toEqual({ x: 0, y: 0, z: 4.4 })
+  expect(durable).toEqual(before)
+  expect(durable.world.sceneId).toBe('village')
+})
+
+it('leaves every other practice clone in the durable scene', () => {
+  const durable = completedSave()
+  for (const zone of ['school', 'garden', 'studio', 'gallery'] as const) {
+    expect(createPractice(durable, zone).world).toEqual(durable.world)
+  }
+})
+
 it('compares completion against the fixed chapter order, never the plaza', () => {
   const base = completedSave()
   expect(isCompletedZone({ ...base, quest: { chapter: 'school' } }, 'school')).toBe(false)

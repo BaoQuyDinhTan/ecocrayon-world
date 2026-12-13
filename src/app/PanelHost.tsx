@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { enterFactoryFromVillage } from '../engine/factory/enterFactory'
 import { getPlayerPose } from '../engine/player/pose'
 import { COPY } from '../game/data/copy.vi'
 import { isPanelZone } from '../game/data/zones'
@@ -37,12 +38,10 @@ const panels: Partial<Record<PanelId, () => ReactNode>> = {
   school: () => <SchoolPanel onClose={closeSchoolPanel} getReturnFocus={getWorldFocus} />,
 }
 
-/** Non-walk zones open a panel on normal or practice entry. */
+/** Non-walk panel zones open a dialog; scene zones never do. */
 function panelFor(zone: ZoneId): PanelId | null {
   if (entryFor(zone) === 'walk') return null
   if (isPanelZone(zone)) return zone
-  // The factory interior lands in Stage 5; keep its existing placeholder.
-  if (zone === 'factory') return 'factory'
   return null
 }
 
@@ -62,7 +61,8 @@ export function PanelHost() {
         zone={practicePrompt}
         onNormal={() => {
           useSession.getState().dismissPractice()
-          openZonePanel(practicePrompt)
+          if (practicePrompt === 'factory') enterFactoryFromVillage()
+          else openZonePanel(practicePrompt)
         }}
         onPractice={() => {
           const durable = useGame.getState().state

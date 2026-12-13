@@ -19,11 +19,13 @@ const GARDEN_PROMPTS: Record<GardenAction, { key: CopyKey; icon: NotebookIconNam
 export function InteractPrompt() {
   const nearbyZone = useSession((session) => session.nearbyZone)
   const nearbyGarden = useSession((session) => session.nearbyGarden)
+  const nearbyFactory = useSession((session) => session.nearbyFactory)
   const panel = useSession((session) => session.panel)
   const activeSave = useActiveSave()
   const unlocked = nearbyZone !== null && isUnlocked(activeSave, nearbyZone)
   const zone = nearbyZone !== null && panel === null ? ZONES[nearbyZone] : null
   const garden = nearbyGarden !== null && panel === null ? GARDEN_PROMPTS[nearbyGarden] : null
+  const factory = nearbyFactory !== null && panel === null ? nearbyFactory : null
 
   return (
     <div className="hud-interact" role="status" aria-live="polite" aria-atomic="true">
@@ -34,7 +36,20 @@ export function InteractPrompt() {
           <span>{COPY[garden.key]}</span>
         </p>
       )}
-      {!garden && zone && (
+      {!garden && factory === 'door' && (
+        <p className="hud-chip hud-interact-pill">
+          <kbd className="hud-keycap">{COPY['controls.key.interact']}</kbd>{' '}
+          <NotebookIcon name="arrow" />
+          <span>{COPY['prompt.factory.exit']}</span>
+        </p>
+      )}
+      {!garden && factory !== null && factory !== 'door' && (
+        <p className="hud-chip hud-interact-pill">
+          <NotebookIcon name="gear" />
+          <span>{COPY['prompt.factory.station']}</span>
+        </p>
+      )}
+      {!garden && factory === null && zone && (
         <p className="hud-chip hud-interact-pill">
           {unlocked && zone.entry !== 'walk' && (
             <><kbd className="hud-keycap">{COPY['controls.key.interact']}</kbd>{' '}</>
