@@ -1,4 +1,5 @@
 import { COPY, type CopyKey } from './data/copy.vi'
+import { applyHarvest, applyPlant, applyWater } from './garden'
 import { award, awardAll } from './rewards'
 import type { Chapter, GameEvent, LessonId, Objective, SaveState, ZoneId } from './types'
 import { unlockZone } from './world'
@@ -51,6 +52,19 @@ function applyLessonAnswered(
   return moveChapter(unlockZone(next, 'garden'), 'garden')
 }
 
+function applyGardenEvent(
+  state: SaveState,
+  type: 'PLANTED' | 'WATERED' | 'HARVESTED',
+): SaveState {
+  if (state.quest.chapter !== 'garden') return state
+  if (type === 'PLANTED') return applyPlant(state)
+  if (type === 'WATERED') return applyWater(state)
+
+  const harvested = applyHarvest(state)
+  if (harvested === state) return state
+  return moveChapter(unlockZone(harvested, 'factory'), 'factory')
+}
+
 /**
  * The only quest router. Branches are added incrementally per stage; every
  * event a branch does not own returns the same state reference, and chapter
@@ -62,6 +76,12 @@ export function advance(state: SaveState, event: GameEvent): SaveState {
       return applyTutorialDone(state)
     case 'LESSON_ANSWERED':
       return applyLessonAnswered(state, event.lessonId, event.correct)
+    case 'PLANTED':
+      return applyGardenEvent(state, 'PLANTED')
+    case 'WATERED':
+      return applyGardenEvent(state, 'WATERED')
+    case 'HARVESTED':
+      return applyGardenEvent(state, 'HARVESTED')
     default:
       return state
   }

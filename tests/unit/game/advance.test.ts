@@ -99,16 +99,43 @@ it('does not complete the school table for duplicate lesson ids in a shape-valid
 })
 
 it('ignores every event branch this task has not implemented yet', () => {
-  const s = advance(initialSave(), { type: 'TUTORIAL_DONE' })
+  const s = { ...initialSave(), quest: { chapter: 'garden' as const } }
   const events: GameEvent[] = [
-    { type: 'PLANTED' },
-    { type: 'WATERED' },
-    { type: 'HARVESTED' },
     { type: 'FACTORY_STEP', step: 'receive' },
     { type: 'PAINTING_SAVED', meta: { id: 'painting-1', title: 'Một', createdAt: 1 } },
     { type: 'PAINTING_HUNG', title: 'Một', at: 2 },
   ]
   for (const event of events) expect(advance(s, event)).toBe(s)
+})
+
+it('guards garden events outside the garden chapter', () => {
+  const s = advance(initialSave(), { type: 'TUTORIAL_DONE' })
+  const events: GameEvent[] = [
+    { type: 'PLANTED' },
+    { type: 'WATERED' },
+    { type: 'HARVESTED' },
+  ]
+  for (const event of events) expect(advance(s, event)).toBe(s)
+})
+
+it('plants, waters, and harvests through the garden chapter', () => {
+  let s: SaveState = {
+    ...initialSave(),
+    quest: { chapter: 'garden' },
+    world: { ...initialSave().world, unlockedZones: ['plaza', 'school', 'garden'] },
+    inventory: { ...initialSave().inventory, seeds: 1 },
+  }
+  s = advance(s, { type: 'PLANTED' })
+  expect(s.inventory.planted).toBe(true)
+
+  for (let watering = 0; watering < 3; watering += 1) s = advance(s, { type: 'WATERED' })
+  expect(s.rewards.greenPoints).toBe(3)
+
+  s = advance(s, { type: 'HARVESTED' })
+  expect(s.quest.chapter).toBe('factory')
+  expect(s.world.unlockedZones).toContain('factory')
+  expect(s.inventory.carrots).toBe(1)
+  expect(() => assertInvariants(s)).not.toThrow()
 })
 
 it('keeps earlier lesson guards after the garden opens', () => {

@@ -137,6 +137,28 @@ it('replays a school reset without moving the chapter, unlocks, or reward ledger
   expectFrozen(all, durable)
 })
 
+it('replays the garden flow without moving the chapter, unlocks, or rewards', () => {
+  const durable = completedSave()
+  const before = structuredClone(durable)
+  const practice = createPractice(durable, 'garden')
+  expect(practice.inventory).toMatchObject({ seeds: 1, planted: false, waterings: 0 })
+
+  let next = advancePractice(practice, { type: 'PLANTED' }, 'garden')
+  expect(next.inventory).toMatchObject({ seeds: 0, planted: true, waterings: 0 })
+
+  for (let watering = 0; watering < 3; watering += 1) {
+    next = advancePractice(next, { type: 'WATERED' }, 'garden')
+  }
+  expect(next.inventory.waterings).toBe(3)
+  expect(next.rewards.greenPoints).toBe(durable.rewards.greenPoints)
+
+  next = advancePractice(next, { type: 'HARVESTED' }, 'garden')
+  expect(next.inventory).toMatchObject({ carrots: 1, planted: false, waterings: 0 })
+  expect(next.rewards.greenPoints).toBe(durable.rewards.greenPoints)
+  expectFrozen(next, durable)
+  expect(durable).toEqual(before)
+})
+
 it('returns the input reference when the staged natural chapter makes no change', () => {
   const practice = createPractice(completedSave(), 'school')
   expect(advancePractice(practice, { type: 'TUTORIAL_DONE' }, 'school')).toBe(practice)
