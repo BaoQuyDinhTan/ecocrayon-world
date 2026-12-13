@@ -11,6 +11,7 @@ import { initialSave } from '../../../src/game/initial'
 import { useSession } from '../../../src/game/session'
 import { useGame } from '../../../src/game/store'
 import type { ZoneId } from '../../../src/game/types'
+import { completedSave } from '../../fixtures/saves'
 
 let container: HTMLDivElement
 let root: Root | undefined
@@ -369,12 +370,32 @@ function returnDialog(title: string, message: string) {
   expect(dialog.contains(heading)).toBe(true)
   expect(heading?.textContent).toBe(title)
   expect(dialog.textContent).toContain(message)
-  const stamp = title === 'Lớp học' ? 'book' : 'compass'
-  expect(dialog.querySelector(`.panel-stamp[data-stamp="${stamp}"] svg`)?.getAttribute('aria-hidden')).toBe('true')
+  expect(dialog.querySelector('.panel-stamp[data-stamp="compass"] svg')?.getAttribute('aria-hidden')).toBe('true')
   const button = find<HTMLButtonElement>('[role="dialog"] button')
   expect(button.textContent).toBe('Quay lại làng')
   expect(document.activeElement).toBe(button)
   expect(useSession.getState().frameloop).toBe('never')
+  return button
+}
+
+function expectSchoolDialog() {
+  const dialog = find('[role="dialog"][aria-modal="true"]')
+  const heading = document.getElementById(dialog.getAttribute('aria-labelledby') ?? '')
+  expect(dialog.contains(heading)).toBe(true)
+  expect(heading?.textContent).toBe(COPY['school.title'])
+  expect(dialog.querySelector('.panel-stamp[data-stamp="book"] svg')?.getAttribute('aria-hidden')).toBe('true')
+  expect(dialog.textContent).toContain(COPY['lesson.name.prompt'])
+  expect(dialog.querySelectorAll('.lesson-card')).toHaveLength(3)
+  expect(dialog.querySelector('.lesson-speak')).toBeNull()
+  expect(dialog.contains(document.activeElement)).toBe(true)
+  expect(useSession.getState().frameloop).toBe('never')
+  return dialog
+}
+
+function schoolCloseButton(dialog: HTMLElement) {
+  const button = Array.from(dialog.querySelectorAll<HTMLButtonElement>('button'))
+    .find((element) => element.textContent === COPY['panel.close'])
+  if (!button) throw new Error('Expected the school close button')
   return button
 }
 
@@ -389,13 +410,13 @@ it.each(['button', 'Escape'])('returns from the actual school trigger via %s and
   world.blur()
   expect(press(find('canvas'), 'Enter')).toBe(true)
   tickTrigger()
-  const back = returnDialog('Lớp học', 'Lớp học đang được chuẩn bị.')
+  const dialog = expectSchoolDialog()
+  const back = schoolCloseButton(dialog)
+  expect(back).not.toBe(document.activeElement)
 
-  expect(press(back, 'Enter', { repeat: true })).toBe(true)
-  expect(useSession.getState().panel).toBe('school')
-  expect(document.activeElement).toBe(back)
   // jsdom does not synthesize the native click from an unprevented keydown.
   expect(press(back, 'Enter')).toBe(false)
+  expect(useSession.getState().panel).toBe('school')
   expect(press(back, ' ')).toBe(false)
   requestInteract()
   if (closeWith === 'button') act(() => back.click())
@@ -412,10 +433,59 @@ it.each(['button', 'Escape'])('returns from the actual school trigger via %s and
   expect(container.querySelector('[role="dialog"]')).toBeNull()
   expect(press(world, 'Enter')).toBe(true)
   tickTrigger()
-  returnDialog('Lớp học', 'Lớp học đang được chuẩn bị.')
+  expectSchoolDialog()
   expect(useGame.getState().state).toBe(state)
   expect(localStorage.getItem('ecocrayon-save')).toBe(saved)
   expect(getPlayerPose()).toEqual(pose)
+})
+
+it('replays the school in practice with the practice header and a keyboard answer path', async () => {
+  act(() => useGame.setState({ state: completedSave() }))
+  const world = await enterWorld(true)
+  const durable = useGame.getState().state
+  const saved = localStorage.getItem('ecocrayon-save')
+  setPlayerPose({ x: 0, z: -14, yaw: Math.PI })
+  const pose = { ...getPlayerPose() }
+  tickTrigger()
+  expect(press(world, 'Enter')).toBe(true)
+  tickTrigger()
+  expect(find('[role="dialog"]').textContent).toContain(COPY['practice.description'])
+
+  clickButton('[role="dialog"] button', COPY['practice.enter'])
+  const dialog = find('[role="dialog"][aria-modal="true"]')
+  const heading = document.getElementById(dialog.getAttribute('aria-labelledby') ?? '')
+  expect(heading?.textContent).toBe(COPY['practice.header'])
+  expect(useSession.getState().mode).toBe('practice')
+  expect(dialog.contains(document.activeElement)).toBe(true)
+
+  const colorCard = dialog.querySelector<HTMLElement>('[data-lesson="color.match"]')
+  if (!colorCard) throw new Error('Expected the colour lesson card')
+  const item = colorCard.querySelector<HTMLButtonElement>('.colour-item')
+  if (!item) throw new Error('Expected the liftable colour item')
+  expect(colorCard.querySelectorAll('.colour-target')).toHaveLength(4)
+
+  expect(press(item, 'Enter')).toBe(true)
+  expect(item.getAttribute('aria-pressed')).toBe('true')
+  expect(press(item, 'ArrowRight')).toBe(true)
+  expect(press(item, 'ArrowLeft')).toBe(true)
+  expect(press(item, 'Enter')).toBe(true)
+
+  expect(find('[role="dialog"] [role="status"]').textContent).toContain(COPY['school.feedback.correct'])
+  expect(document.activeElement).toBe(find('[role="dialog"] [role="status"]'))
+  expect(useSession.getState().practice?.progress.lessonsDone).toEqual(['color.match'])
+  expect(useGame.getState().state).toBe(durable)
+  expect(localStorage.getItem('ecocrayon-save')).toBe(saved)
+
+  const exit = Array.from(dialog.querySelectorAll<HTMLButtonElement>('button'))
+    .find((button) => button.textContent === COPY['practice.exit'])
+  if (!exit) throw new Error('Expected the practice exit control')
+  exit.focus()
+  expect(press(exit, 'Escape')).toBe(true)
+  expect(container.querySelector('[role="dialog"]')).toBeNull()
+  expect(useSession.getState().mode).toBe('quest')
+  expect(useGame.getState().state).toBe(durable)
+  expect(getPlayerPose()).toEqual(pose)
+  expect(document.activeElement).toBe(world)
 })
 
 it.each(['achievements', 'certificate', 'credits'] as const)('can dismiss the fallback for %s', async (panel) => {

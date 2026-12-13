@@ -916,7 +916,7 @@ git commit -m "feat: practice shell with per-zone reset and active-save routing"
 - Produces: `LESSONS: Lesson[]` (3 entries; content references `COPY` keys, no inline Vietnamese); `answer(state: SaveState, lessonId, choiceId): { state: SaveState; feedback: 'correct'|'retry' }`; `DraftAnswer = { lifted: string|null; target: string|null }`; `resolveDrop(item: string, target: string): boolean`.
 - `PanelHost` registers `school` here. The panel reads `useActiveSave()`, so answers in practice never touch the durable save; the header shows `practiceHeader(session)`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```ts
 it('a wrong answer gives a retry hint and no penalty', () => {
@@ -935,15 +935,15 @@ it('keyboard lift/drop recognises a correct pair', () => {
 })
 ```
 
-- [ ] **Step 2: Run to fail; Step 3: implement**
+- [x] **Step 2: Run to fail; Step 3: implement**
 
 Three lessons exactly as spec §9. `answer` is a view-model wrapper over `advance`; it never mutates stars or inventory itself. Colour match is click/tap select then target select; keyboard is `Enter` to lift, arrows to change target, `Enter` to drop. This is the approved select-target simplification, not a drag gesture (§2.1). Silhouette is a 3-button choice. No penalties, no timers. The panel traps focus and announces feedback through `aria-live="polite"`.
 
-- [ ] **Step 4: Visual acceptance + verify**
+- [x] **Step 4: Visual acceptance + verify**
 
 Open the panel at 1280×720: all three cards, 56 px targets, focus ring visible after Tab, focus cannot leave the dialog, feedback is announced, speaker button hidden when `speechSynthesis` is unavailable. Re-enter a completed school in practice and confirm the header reads "Luyện tập".
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/game src/ui/zones tests/unit/game/lessons.test.ts

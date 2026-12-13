@@ -340,3 +340,122 @@
   justify-self: end;
   margin-top: var(--space-small);
 }
+
+.school-card {
+  width: min(100%, 58rem);
+}
+
+.school-body {
+  display: grid;
+  gap: var(--space-medium);
+}
+
+.lesson-progress,
+.lesson-help,
+.lesson-feedback {
+  margin: 0;
+}
+
+.lesson-progress {
+  color: var(--notebook-quiet);
+  font-weight: 750;
+}
+
+.lesson-card {
+  display: grid;
+  gap: var(--space-small);
+  padding: var(--space-medium);
+  border: 2px solid var(--notebook-seam);
+  border-radius: var(--notebook-radius-slot);
+  background: var(--notebook-inset);
+}
+
+.lesson-card h3 {
+  font-size: 1.125rem;
+  line-height: 1.35;
+}
+
+.lesson-choices,
+.colour-targets,
+.silhouette-choices {
+  display: grid;
+  gap: var(--space-small);
+}
+
+.lesson-choices {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.colour-targets {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.silhouette-choices {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.lesson-choices button,
+.colour-targets button,
+.silhouette-choices button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-small);
+  padding: var(--space-small);
+}
+
+.colour-swatch {
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 1px solid var(--notebook-edge);
+  border-radius: 50%;
+}
+
+.colour-item[aria-pressed='true'],
+.colour-target[aria-pressed='true'] {
+  --notebook-button-fill: var(--notebook-selected);
+  border-color: var(--notebook-active);
+}
+
+.lesson-speak {
+  justify-self: start;
+}
+
+.lesson-help {
+  color: var(--notebook-quiet);
+  font-size: 0.875rem;
+}
+
+.lesson-feedback {
+  min-height: 1.5rem;
+  font-weight: 750;
+}
+
+.lesson-done {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  color: var(--notebook-active);
+  font-weight: 750;
+}
+
+.lesson-silhouette {
+  width: 3rem;
+  height: 3rem;
+  color: var(--notebook-ink);
+}
+
+.school-close {
+  justify-self: end;
+}
+
+@media (max-width: 720px) {
+  .colour-targets {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .silhouette-choices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

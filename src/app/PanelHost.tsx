@@ -1,6 +1,7 @@
-import type { ComponentType } from 'react'
-import { getPlayerPose } from '../engine/player/pose'
+import type { ReactNode } from 'react'
+import { getPlayerPose, setPlayerPose } from '../engine/player/pose'
 import { COPY } from '../game/data/copy.vi'
+import { isPanelZone } from '../game/data/zones'
 import { useSession } from '../game/session'
 import { useGame } from '../game/store'
 import type { PanelId, ZoneId } from '../game/types'
@@ -12,21 +13,38 @@ import { BagPanel } from '../ui/screens/BagPanel'
 import { Pause } from '../ui/screens/Pause'
 import { PracticeChoice } from '../ui/screens/PracticeChoice'
 import { Settings } from '../ui/screens/Settings'
-
-const panels: Partial<Record<PanelId, ComponentType>> = {
-  pause: Pause,
-  settings: Settings,
-  bag: BagPanel,
-}
+import { SchoolPanel } from '../ui/zones/SchoolPanel'
 
 function getWorldFocus() {
   return document.getElementById('world-heading')
 }
 
+/** Practice exit restores the pre-entry ground pose before the panel unmounts. */
+function closeSchoolPanel() {
+  const session = useSession.getState()
+  if (session.mode === 'practice') {
+    const returned = session.exitPractice()
+    if (returned !== null) {
+      setPlayerPose({ ...getPlayerPose(), x: returned.position.x, z: returned.position.z })
+    }
+    return
+  }
+  session.closePanel()
+}
+
+const panels: Partial<Record<PanelId, () => ReactNode>> = {
+  pause: () => <Pause />,
+  settings: () => <Settings />,
+  bag: () => <BagPanel />,
+  school: () => <SchoolPanel onClose={closeSchoolPanel} getReturnFocus={getWorldFocus} />,
+}
+
 /** Non-walk zones open a panel on normal or practice entry. */
 function panelFor(zone: ZoneId): PanelId | null {
   if (entryFor(zone) === 'walk') return null
-  if (zone === 'school' || zone === 'factory' || zone === 'studio' || zone === 'gallery') return zone
+  if (isPanelZone(zone)) return zone
+  // The factory interior lands in Stage 4; keep its existing placeholder.
+  if (zone === 'factory') return 'factory'
   return null
 }
 
@@ -64,18 +82,17 @@ export function PanelHost() {
 
   if (panel === null) return null
 
-  const Panel = Object.hasOwn(panels, panel) ? panels[panel] : undefined
-  if (Panel) return <Panel />
+  const renderPanel = Object.hasOwn(panels, panel) ? panels[panel] : undefined
+  if (renderPanel) return renderPanel()
 
-  const school = panel === 'school'
   return (
     <PanelShell
-      title={school ? COPY['school.title'] : COPY['panel.unavailable']}
+      title={COPY['panel.unavailable']}
       className="notice-card"
-      icon={school ? 'book' : 'compass'}
+      icon="compass"
       getReturnFocus={getWorldFocus}
     >
-      <p>{school ? COPY['school.unavailable'] : COPY['panel.unavailableMessage']}</p>
+      <p>{COPY['panel.unavailableMessage']}</p>
       <Button
         className="menu-arrow-action"
         onKeyDown={(event) => {
