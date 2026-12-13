@@ -64,6 +64,24 @@ function renderSettings() {
   })
 }
 
+function tabByRole(label: string) {
+  const result = Array.from(container.querySelectorAll<HTMLButtonElement>('[role="tab"]'))
+    .find((element) => element.textContent === label)
+  if (!result) throw new Error(`Missing tab: ${label}`)
+  return result
+}
+
+function activePanel() {
+  const result = Array.from(container.querySelectorAll<HTMLElement>('[role="tabpanel"]'))
+    .find((element) => !element.hasAttribute('hidden'))
+  if (!result) throw new Error('Missing visible tab panel')
+  return result
+}
+
+function selectTab(label: string) {
+  act(() => tabByRole(label).click())
+}
+
 it('uses a bounded volume for settings', () => {
   expect([-1, 0.5, 2].map(clampVolume)).toEqual([0, 0.5, 1])
 })
@@ -91,6 +109,7 @@ it('restarts with the profile only after inline confirmation and clears adventur
     session.setNearbyZone('school')
   })
   expect(container.querySelector('[role="dialog"]')?.getAttribute('aria-modal')).toBe('true')
+  selectTab(COPY['settings.tabGame'])
   act(() => button('Bắt đầu lại').click())
   expect(useGame.getState().state.player.name).toBe('Bin')
   expect(localStorage.getItem('ecocrayon-save')).toBe(saved)
@@ -127,6 +146,7 @@ it('leaves the save bytes and world/session state untouched when restart is canc
     session.openPanel('settings')
     session.noteLockedAttempt('garden')
   })
+  selectTab(COPY['settings.tabGame'])
   act(() => button('Bắt đầu lại').click())
   const world = { ...useSession.getState() }
   act(() => button('Hủy').click())
@@ -149,7 +169,7 @@ it('wraps focus in both directions and restores the opener on close', () => {
     root.render(createElement(PanelHost))
     useSession.getState().openPanel('settings')
   })
-  const first = container.querySelector('input')
+  const first = tabByRole(COPY['settings.cameraMode'])
   const last = button('Đóng')
   expect(document.activeElement).toBe(first)
   const tab = (shiftKey = false) => document.activeElement?.dispatchEvent(
@@ -163,17 +183,178 @@ it('wraps focus in both directions and restores the opener on close', () => {
   expect(document.activeElement).toBe(opener)
 })
 
-it('persists mute and reduced motion through the settings controls', () => {
-  act(() => {
-    root.render(createElement(PanelHost))
-    useSession.getState().openPanel('settings')
-  })
-  const [mute, motion] = Array.from(container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'))
+it('opens on the Cách nhìn tab with one roving tab stop and associated panels', () => {
+  renderSettings()
+  const look = tabByRole(COPY['settings.cameraMode'])
+  const sound = tabByRole(COPY['settings.tabSound'])
+  const game = tabByRole(COPY['settings.tabGame'])
+
+  expect(document.activeElement).toBe(look)
+  expect(look.getAttribute('aria-selected')).toBe('true')
+  expect(look.tabIndex).toBe(0)
+  for (const tab of [sound, game]) {
+    expect(tab.getAttribute('aria-selected')).toBe('false')
+    expect(tab.tabIndex).toBe(-1)
+  }
+  for (const tab of [look, sound, game]) {
+    const panel = document.getElementById(tab.getAttribute('aria-controls') ?? '')
+    expect(panel?.getAttribute('role')).toBe('tabpanel')
+    expect(panel?.getAttribute('aria-labelledby')).toBe(tab.id)
+  }
+  expect(activePanel()).toBe(document.getElementById(look.getAttribute('aria-controls') ?? ''))
+  expect(container.querySelectorAll('[role="tabpanel"]:not([hidden])')).toHaveLength(1)
+  expect(look.closest('[role="tablist"]')?.getAttribute('aria-label')).toBe(COPY['settings.title'])
+})
+
+it('wraps arrow navigation, supports Home/End and never writes the save', () => {
+  renderSettings()
+  const saved = localStorage.getItem('ecocrayon-save')
+  const press = (label: string, key: string) => {
+    const target = tabByRole(label)
+    act(() => target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })))
+  }
+
+  press(COPY['settings.cameraMode'], 'ArrowLeft')
+  expect(tabByRole(COPY['settings.tabGame']).getAttribute('aria-selected')).toBe('true')
+  expect(document.activeElement).toBe(tabByRole(COPY['settings.tabGame']))
+
+  press(COPY['settings.tabGame'], 'ArrowRight')
+  const look = tabByRole(COPY['settings.cameraMode'])
+  expect(look.getAttribute('aria-selected')).toBe('true')
+  expect(document.activeElement).toBe(look)
+  expect(activePanel()).toBe(document.getElementById(look.getAttribute('aria-controls') ?? ''))
+
+  press(COPY['settings.cameraMode'], 'End')
+  expect(tabByRole(COPY['settings.tabGame']).getAttribute('aria-selected')).toBe('true')
+  expect(document.activeElement).toBe(tabByRole(COPY['settings.tabGame']))
+
+  press(COPY['settings.tabGame'], 'Home')
+  expect(look.getAttribute('aria-selected')).toBe('true')
+  expect(document.activeElement).toBe(look)
+  expect(container.querySelectorAll('[role="tabpanel"]:not([hidden])')).toHaveLength(1)
+  expect(localStorage.getItem('ecocrayon-save')).toBe(saved)
+})
+
+it('orders only the active tab and panel controls before the shared Close', () => {
+  renderSettings()
+  const dialog = container.querySelector<HTMLElement>('[role="dialog"]')
+  if (!dialog) throw new Error('Missing dialog')
+  // jsdom can check DOM order and trap interception; Chromium checks native Tab traversal.
+  const order = () => Array.from(dialog.querySelectorAll<HTMLElement>(
+    'button, input, [tabindex]',
+  )).filter((element) => (
+    element.tabIndex >= 0 && !element.matches(':disabled') && !element.closest('[hidden], [inert]') &&
+    getComputedStyle(element).visibility === 'visible'
+  ))
+  const field = (type: string, label: string) => {
+    const input = activePanel().querySelector<HTMLInputElement>(`input[type="${type}"]`)
+    expect(input?.labels?.[0]?.textContent).toContain(label)
+    return input
+  }
+  const close = button('Đóng')
+  const look = tabByRole(COPY['settings.cameraMode'])
+  const tab = (shiftKey = false) => document.activeElement?.dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'Tab', shiftKey, bubbles: true, cancelable: true }),
+  )
+  const expectWrap = (first: HTMLElement) => {
+    expect(document.activeElement).toBe(first)
+    expect(tab(true)).toBe(false)
+    expect(document.activeElement).toBe(close)
+    expect(tab()).toBe(false)
+    expect(document.activeElement).toBe(first)
+  }
+
+  expect(order()).toEqual([
+    look, control('radio', COPY['settings.cameraDrag']), control('radio', COPY['settings.cameraFreeLook']),
+    control('slider', COPY['settings.cameraSensitivity']), close,
+  ])
+  expectWrap(look)
+
+  selectTab(COPY['settings.tabSound'])
+  const sound = tabByRole(COPY['settings.tabSound'])
+  expect(order()).toEqual([
+    sound, field('checkbox', COPY['settings.mute']), field('range', COPY['settings.volume']), close,
+  ])
+  expectWrap(sound)
+
+  selectTab(COPY['settings.tabGame'])
+  const game = tabByRole(COPY['settings.tabGame'])
+  const motion = field('checkbox', COPY['settings.reducedMotion'])
+  const restart = button(COPY['settings.reset'])
+  expect(order()).toEqual([game, motion, restart, close])
+  expectWrap(game)
+
+  restart.focus()
+  act(() => restart.click())
+  const cancel = button(COPY['settings.cancel'])
+  expect(document.activeElement).toBe(cancel)
+  expect(order()).toEqual([game, motion, cancel, button(COPY['settings.confirm']), close])
+  game.focus()
+  expectWrap(game)
+  act(() => close.click())
+  expect(document.activeElement).toBe(opener)
+})
+
+it('persists mute and reduced motion through the settings tabs', () => {
+  renderSettings()
+  selectTab(COPY['settings.tabSound'])
+  const mute = activePanel().querySelector<HTMLInputElement>('input[type="checkbox"]')
+  expect(mute).not.toBeNull()
   act(() => mute?.click())
+
+  selectTab(COPY['settings.tabGame'])
+  const motion = activePanel().querySelector<HTMLInputElement>('input[type="checkbox"]')
+  expect(motion).not.toBeNull()
   act(() => motion?.click())
+
   expect(JSON.parse(localStorage.getItem('ecocrayon-save') ?? '{}')).toMatchObject({
     state: { settings: { muted: true, reducedMotion: true } },
   })
+})
+
+it('disarms the inline restart confirmation when leaving Trò chơi', () => {
+  useGame.getState().setSave((save) => {
+    save.player = { name: 'Bin', preset: 1 }
+    save.quest.chapter = 'gallery'
+    save.progress.lessonsDone.push('name.carrot')
+    save.rewards.awarded.push('lesson.name.carrot')
+    save.rewards.stars = 2
+    save.paintings = [{ id: 'art', title: 'Tranh', createdAt: 1 }]
+    return save
+  })
+  localStorage.setItem('ecocrayon-paintings-v1', 'image-bytes')
+  const saved = localStorage.getItem('ecocrayon-save')
+  const adventure = useGame.getState().state
+  renderSettings()
+  selectTab(COPY['settings.tabGame'])
+  act(() => button('Bắt đầu lại').click())
+  const confirm = button('Xác nhận')
+  expect(container.querySelector('#reset-question')?.textContent).toBe(COPY['settings.resetQuestion'])
+  const { worldEpoch, panel, frameloop } = useSession.getState()
+  const expectAdventureUnchanged = () => {
+    expect(useGame.getState().state).toBe(adventure)
+    expect(localStorage.getItem('ecocrayon-save')).toBe(saved)
+    expect(localStorage.getItem('ecocrayon-paintings-v1')).toBe('image-bytes')
+    expect(useSession.getState()).toMatchObject({ worldEpoch, panel, frameloop })
+  }
+
+  selectTab(COPY['settings.tabSound'])
+  expect(confirm.isConnected).toBe(false)
+  expect(container.querySelector('#reset-question')).toBeNull()
+  expectAdventureUnchanged()
+  act(() => confirm.click())
+  expect(useGame.getState().state.player).toEqual({ name: 'Bin', preset: 1 })
+  expectAdventureUnchanged()
+
+  selectTab(COPY['settings.tabGame'])
+  expect(container.querySelector('#reset-question')).toBeNull()
+  expect(Array.from(activePanel().querySelectorAll('button'), (element) => element.textContent))
+    .toEqual([COPY['settings.reset']])
+  expectAdventureUnchanged()
+  act(() => button(COPY['settings.reset']).click())
+  expect(container.querySelector('#reset-question')?.textContent).toBe(COPY['settings.resetQuestion'])
+  expect(button(COPY['settings.confirm'])).not.toBe(confirm)
+  expectAdventureUnchanged()
 })
 
 it('exposes both camera mode controls and the sensitivity slider with legacy defaults', () => {
@@ -233,6 +414,7 @@ it('restarts with identity and camera preferences and reloads them afterwards', 
     return save
   })
   renderSettings()
+  selectTab(COPY['settings.tabGame'])
 
   act(() => button('Bắt đầu lại').click())
   act(() => button('Xác nhận').click())

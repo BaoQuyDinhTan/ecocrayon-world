@@ -74,6 +74,8 @@ export const COPY = {
   'settings.cameraDrag': 'Kéo chuột',
   'settings.cameraFreeLook': 'Nhìn bằng chuột',
   'settings.cameraSensitivity': 'Độ nhạy chuột',
+  'settings.tabSound': 'Âm thanh',
+  'settings.tabGame': 'Trò chơi',
   'settings.reset': 'Bắt đầu lại',
   'settings.resetQuestion': 'Xóa tiến độ và bắt đầu lại từ quảng trường?',
   'settings.confirm': 'Xác nhận',

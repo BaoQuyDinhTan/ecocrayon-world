@@ -237,6 +237,7 @@ it.each([true, false])('restarts the away-from-spawn pose with map visibility %s
   const epoch = useSession.getState().worldEpoch
 
   clickButton('.hud-actions button', COPY['settings.title'])
+  clickButton('[role="tab"]', COPY['settings.tabGame'])
   clickButton('[role="dialog"] button', COPY['settings.reset'])
   clickButton('[role="dialog"] button', COPY['settings.confirm'])
   expect(useSession.getState().worldEpoch).toBe(epoch + 1)

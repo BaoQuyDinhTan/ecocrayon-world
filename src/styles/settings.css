@@ -1,0 +1,292 @@
+/* Settings notebook: scoped to the tabbed dialog so other panels keep their shell. */
+.panel-card:has(.settings-tabs) {
+  width: min(100%, 39.5rem);
+  min-height: min(27rem, calc(100dvh - 2 * var(--space-large)));
+  grid-template-rows: auto auto minmax(min-content, 1fr) auto;
+}
+
+.panel-card:has(.settings-tabs) h2 {
+  font-size: 2rem;
+  line-height: 1.25;
+  font-weight: 900;
+}
+
+.settings-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  border-bottom: 2px solid var(--notebook-edge);
+}
+
+.settings-tab {
+  position: relative;
+  min-height: 56px;
+  padding: 10px 12px;
+  border: 2px solid var(--notebook-edge);
+  border-bottom: 0;
+  border-radius: var(--notebook-radius-slot) var(--notebook-radius-slot) 0 0;
+  color: var(--notebook-quiet);
+  background: var(--notebook-inset);
+  font-weight: 750;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.settings-tab::before {
+  content: '';
+  position: absolute;
+  inset: 5px 12px auto;
+  height: 3px;
+  border-radius: 999px;
+  background: transparent;
+}
+
+.settings-tab:hover:not([aria-selected='true']) {
+  background: var(--notebook-paper);
+}
+
+.settings-tab[aria-selected='true'] {
+  border-color: var(--notebook-ink);
+  color: var(--notebook-ink);
+  background: var(--notebook-selected);
+  box-shadow: inset 0 0 0 1px var(--notebook-ink);
+  font-weight: 900;
+}
+
+.settings-tab[aria-selected='true']::before {
+  background: var(--notebook-active);
+}
+
+.settings-tab:focus-visible {
+  outline: 3px solid var(--notebook-focus);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--notebook-paper);
+}
+
+.settings-panel {
+  display: grid;
+  align-content: start;
+  gap: var(--space-medium);
+  min-width: 0;
+}
+
+.settings-panel[hidden] {
+  display: none;
+}
+
+.settings-camera {
+  position: relative;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.settings-legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.settings-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-small);
+}
+
+.settings-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 72px;
+  padding: 12px 14px;
+  border: 2px solid var(--notebook-edge);
+  border-radius: var(--notebook-radius-button);
+  background: var(--notebook-paper);
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.settings-card:hover {
+  border-color: var(--notebook-ink);
+}
+
+.settings-card:has(input:checked) {
+  border-color: var(--notebook-ink);
+  background: var(--notebook-selected);
+  box-shadow: inset 0 0 0 1px var(--notebook-ink);
+}
+
+.settings-card .notebook-icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  color: var(--notebook-quiet);
+}
+
+.settings-card:has(input:checked) .notebook-icon {
+  color: var(--notebook-ink);
+}
+
+.settings-radio {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0;
+  accent-color: var(--notebook-active);
+}
+
+.settings-card input:focus-visible {
+  outline: none;
+}
+
+.settings-card:has(input:focus-visible) {
+  outline: 3px solid var(--notebook-focus);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--notebook-paper);
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-medium);
+  min-height: 56px;
+  border-bottom: 1px solid var(--notebook-edge);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.settings-field {
+  display: grid;
+  border-bottom: 1px solid var(--notebook-edge);
+}
+
+.settings-field-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-small);
+  font-weight: 650;
+}
+
+.settings-field-head [aria-hidden='true'] {
+  color: var(--notebook-quiet);
+  font-variant-numeric: tabular-nums;
+}
+
+.settings-range {
+  width: 100%;
+  min-height: 56px;
+  margin: 0;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.settings-range::-webkit-slider-runnable-track {
+  height: 10px;
+  border: 2px solid var(--notebook-edge);
+  border-radius: 6px;
+  background: var(--notebook-inset);
+}
+
+.settings-range::-moz-range-track {
+  height: 6px;
+  border: 2px solid var(--notebook-edge);
+  border-radius: 6px;
+  background: var(--notebook-inset);
+}
+
+.settings-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  margin-top: -9px;
+  border: 2px solid var(--notebook-ink);
+  border-radius: 7px;
+  background: var(--notebook-action);
+}
+
+.settings-range::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--notebook-ink);
+  border-radius: 7px;
+  background: var(--notebook-action);
+}
+
+.settings-range:focus-visible {
+  outline: 3px solid var(--notebook-focus);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--notebook-paper);
+}
+
+.settings-switch {
+  flex: none;
+  width: 3.5rem;
+  height: 2rem;
+  margin: 0;
+  border: 2px solid var(--notebook-ink);
+  border-radius: 999px;
+  appearance: none;
+  background-color: var(--notebook-inset);
+  background-image: radial-gradient(circle at 14px 50%, var(--notebook-paper) 0 9px, var(--notebook-ink) 9.5px 11.5px, transparent 12px);
+  background-repeat: no-repeat;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.settings-switch:checked {
+  background-color: var(--notebook-active);
+  background-image: radial-gradient(circle at calc(100% - 14px) 50%, var(--notebook-selected) 0 9px, var(--notebook-ink) 9.5px 11.5px, transparent 12px);
+}
+
+.settings-switch:focus-visible {
+  outline: 3px solid var(--notebook-focus);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--notebook-paper);
+}
+
+.settings-restart {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-small);
+}
+
+.settings-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-small);
+}
+
+@media (max-width: 520px) {
+  .settings-cards {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (forced-colors: active) {
+  .settings-range,
+  .settings-switch {
+    appearance: auto;
+  }
+}
+
+.app-shell[data-reduced-motion='true'] :is(.settings-tab, .settings-switch) {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.settings-tab, .settings-switch) {
+    transition: none;
+  }
+}
