@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { COPY } from '../../game/data/copy.vi'
 import { levelFor } from '../../game/level'
+import { useActiveSave } from '../../game/session'
 import { useGame } from '../../game/store'
 import type { SaveState } from '../../game/types'
 import { AvatarBadge, avatarLabels } from '../common/AvatarBadge'
@@ -32,7 +33,7 @@ export function PlayerCard() {
 }
 
 export function StatsBar() {
-  const rewards = useGame((store) => store.state.rewards)
+  const rewards = useActiveSave().rewards
   const [starChange, setStarChange] = useState({ total: rewards.stars, increased: false })
   if (starChange.total !== rewards.stars) {
     setStarChange({ total: rewards.stars, increased: rewards.stars > starChange.total })

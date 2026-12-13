@@ -1,13 +1,13 @@
 import { COPY } from '../../game/data/copy.vi'
-import { useSession } from '../../game/session'
-import { useGame } from '../../game/store'
+import { useActiveSave, useSession } from '../../game/session'
 import { Button } from '../common/Button'
 import { PanelShell } from '../common/PanelShell'
 import { InventoryStrip } from '../hud/InventoryStrip'
 
 export function BagPanel() {
-  const badges = useGame((store) => store.state.rewards.badges)
-  const paintings = useGame((store) => store.state.paintings)
+  const save = useActiveSave()
+  const badges = save.rewards.badges
+  const paintings = save.paintings
   const closePanel = useSession((session) => session.closePanel)
 
   return (

@@ -1,5 +1,5 @@
 import { COPY } from '../../game/data/copy.vi'
-import { useGame } from '../../game/store'
+import { useActiveSave } from '../../game/session'
 import type { SaveState, ZoneId } from '../../game/types'
 import { isUnlocked } from '../../game/world'
 import { NotebookIcon } from '../common/NotebookIcon'
@@ -21,7 +21,7 @@ export function minimapPoints(state: SaveState, { bounds, landmarks }: MapLayout
 }
 
 export function MiniMap({ layout, pose }: { layout: MapLayout; pose: MapPosition & { yaw: number } }) {
-  const state = useGame((store) => store.state)
+  const state = useActiveSave()
   const { minX, maxX, minZ, maxZ } = layout.bounds
   const corner = project({ x: minX, z: minZ }, layout.bounds)
   const player = project(pose, layout.bounds)

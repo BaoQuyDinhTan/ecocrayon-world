@@ -1,5 +1,5 @@
 import { COPY } from '../../game/data/copy.vi'
-import { useGame } from '../../game/store'
+import { useActiveSave } from '../../game/session'
 import type { SaveState } from '../../game/types'
 import { NotebookIcon } from '../common/NotebookIcon'
 
@@ -19,7 +19,7 @@ export function formatItems(state: SaveState): { seeds: string; carrot: string; 
 }
 
 export function InventoryStrip({ className, variant = 'hud' }: { className?: string; variant?: 'hud' | 'slots' }) {
-  const inventory = useGame((store) => store.state.inventory)
+  const inventory = useActiveSave().inventory
   return (
     <ul className={className} aria-label={COPY['hud.inventory']}>
       {items.map(({ count, label, icon }) => (

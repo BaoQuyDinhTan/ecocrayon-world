@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import { useSession } from '../../game/session'
 import { useGame } from '../../game/store'
 import { isPanelZone } from '../../game/data/zones'
+import { isCompletedZone } from '../../game/practice'
 import {
   isUnlocked,
   nearestTrigger,
@@ -81,6 +82,12 @@ export function ZoneTrigger() {
     // Locked zones are read-only: record the attempt and never write the save.
     if (!isUnlocked(save, nearby)) {
       session.noteLockedAttempt(nearby)
+      return
+    }
+
+    // A completed zone offers the normal entry or an isolated practice replay.
+    if (isCompletedZone(save, nearby)) {
+      session.offerPractice(nearby)
       return
     }
 

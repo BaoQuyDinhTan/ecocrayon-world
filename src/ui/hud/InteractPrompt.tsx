@@ -1,7 +1,6 @@
 import { COPY } from '../../game/data/copy.vi'
 import { ZONES } from '../../game/data/zones'
-import { useSession } from '../../game/session'
-import { useGame } from '../../game/store'
+import { useActiveSave, useSession } from '../../game/session'
 import { isUnlocked } from '../../game/world'
 import { NotebookIcon } from '../common/NotebookIcon'
 
@@ -12,7 +11,8 @@ import { NotebookIcon } from '../common/NotebookIcon'
 export function InteractPrompt() {
   const nearbyZone = useSession((session) => session.nearbyZone)
   const panel = useSession((session) => session.panel)
-  const unlocked = useGame(({ state }) => nearbyZone !== null && isUnlocked(state, nearbyZone))
+  const activeSave = useActiveSave()
+  const unlocked = nearbyZone !== null && isUnlocked(activeSave, nearbyZone)
   const zone = nearbyZone !== null && panel === null ? ZONES[nearbyZone] : null
 
   return (

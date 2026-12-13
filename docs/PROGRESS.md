@@ -213,3 +213,13 @@
 - TDD: `tests/unit/game/advance.test.ts` failed first with `Cannot find module '../../../src/game/advance'` (0 tests collected); after implementation the focused suite passed 15/15. Adjacent advance/world/copy/shell/settings suites passed 103/103. `npm run typecheck` and `npm run lint` passed.
 - Full suite with coverage: 420 tests in 30 files passed; gated `src/game` coverage 99.67% statements, 99.61% branches, 100% functions/lines. `advance.ts` is 96.29% statement and 95.23% branch covered; the only uncovered line is the unreachable runtime guard for a lesson id outside the closed `LessonId` union. No save schema, persistence, `initialSave`, or `invariants.ts` changes.
 - Next: Task 13A, the practice shell and per-zone reset.
+
+## 2026-12-13 — Stage 3 Task 13A: Practice shell and per-zone reset
+
+- Added `src/game/practice.ts` with pure `createPractice` (deep clone plus School/Garden/Factory resets; Studio/Gallery clone-only), `activeSave`, `practiceHeader`, `isCompletedZone`, and `advancePractice` (stages the zone's natural chapter, restores the input `quest`/`world.unlockedZones`, and returns the input reference on a no-op).
+- `src/game/session.ts` now owns `offerPractice`, `dismissPractice`, `enterPractice`, and `exitPractice`, clears every practice field on `resetWorld`, and exports `useActiveSave`, `applyActive`, and `applyActiveEvent`. The tutorial completion now dispatches through `applyActiveEvent` instead of committing `advance` directly.
+- Migrated `StatsBar`, `InventoryStrip`, `BagPanel`, `MiniMap`, `InteractPrompt`, and `ObjectiveBar` to `useActiveSave`; settings, profile, providers, and the dev panel stay on the durable store.
+- Added presentational `PracticeChoice` and wired it through `PanelHost`; completed zones now offer practice from `ZoneTrigger`, while normal entry and walk-in zones keep their existing behavior. Practice entry captures the pre-entry scene/pose and returns it on exit.
+- Added `tests/fixtures/saves.ts` with the synthetic invariant-valid `completedSave()`: 18 stars, 3 green points, 5 badges, the exact 15-grant ledger, two paintings, and a certificate timestamp.
+- TDD: `tests/unit/game/practice.test.ts` failed first with a missing `src/game/practice` module; after implementation 19/19 focused tests pass. Full suite with coverage: 440 tests in 31 files passed; gated coverage 99.08% statements, 97.94% branches, 100% functions/lines. Typecheck and lint passed. No `SaveState`, persistence, `initialSave`, `store.ts`, or `types.ts` changes.
+- Plan checkboxes checked. Next: Task 14, the school panel and keyboard answer paths.

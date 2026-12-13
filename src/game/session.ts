@@ -1,5 +1,14 @@
 import { create } from 'zustand'
-import type { PanelId, SaveState, Vec3, ZoneId } from './types'
+import { advance } from './advance'
+import { assertInvariants } from './invariants'
+import { activeSave, advancePractice, createPractice } from './practice'
+import { useGame } from './store'
+import type { GameEvent, PanelId, SaveState, Vec3, ZoneId } from './types'
+
+export type PracticeReturn = {
+  sceneId: SaveState['world']['sceneId']
+  position: Vec3
+}
 
 export interface Session {
   mode: 'quest' | 'practice'
@@ -12,17 +21,21 @@ export interface Session {
   practice: SaveState | null
   practiceZone: ZoneId | null
   practicePrompt: ZoneId | null
-  practiceReturn: { sceneId: 'village' | 'factory'; position: Vec3 } | null
+  practiceReturn: PracticeReturn | null
   openPanel: (panel: PanelId) => void
   closePanel: () => void
   setFrameloop: (frameloop: Session['frameloop']) => void
   setNearbyZone: (zone: ZoneId | null) => void
   noteLockedAttempt: (zone: ZoneId) => void
   clearLockedAttempt: () => void
+  offerPractice: (zone: ZoneId) => void
+  dismissPractice: () => void
+  enterPractice: (durable: SaveState, zone: ZoneId, returnTo: PracticeReturn) => void
+  exitPractice: () => PracticeReturn | null
   resetWorld: () => void
 }
 
-export const useSession = create<Session>()((set) => ({
+export const useSession = create<Session>()((set, get) => ({
   mode: 'quest',
   panel: null,
   frameloop: 'always',
@@ -40,5 +53,72 @@ export const useSession = create<Session>()((set) => ({
   setNearbyZone: (nearbyZone) => set((state) => state.nearbyZone === nearbyZone ? state : { nearbyZone }),
   noteLockedAttempt: (lockedAttempt) => set({ lockedAttempt }),
   clearLockedAttempt: () => set({ lockedAttempt: null }),
-  resetWorld: () => set(({ worldEpoch }) => ({ worldEpoch: worldEpoch + 1, nearbyZone: null, lockedAttempt: null })),
+  offerPractice: (practicePrompt) => set({ practicePrompt, frameloop: 'never', nearbyZone: null }),
+  dismissPractice: () => set({ practicePrompt: null, frameloop: 'always' }),
+  enterPractice: (durable, zone, returnTo) => set({
+    mode: 'practice',
+    practice: createPractice(durable, zone),
+    practiceZone: zone,
+    practiceReturn: returnTo,
+    practicePrompt: null,
+    panel: null,
+    frameloop: 'always',
+    nearbyZone: null,
+  }),
+  exitPractice: () => {
+    const { practice, practiceReturn } = get()
+    if (practice === null) return null
+    set({
+      mode: 'quest',
+      practice: null,
+      practiceZone: null,
+      practicePrompt: null,
+      practiceReturn: null,
+      panel: null,
+      frameloop: 'always',
+      nearbyZone: null,
+    })
+    return practiceReturn
+  },
+  resetWorld: () => set(({ worldEpoch }) => ({
+    worldEpoch: worldEpoch + 1,
+    mode: 'quest',
+    practice: null,
+    practiceZone: null,
+    practicePrompt: null,
+    practiceReturn: null,
+    nearbyZone: null,
+    lockedAttempt: null,
+  })),
 }))
+
+/** The only progress selector components use: practice clone or durable save. */
+export function useActiveSave(): SaveState {
+  const practice = useSession((session) => session.practice)
+  const durable = useGame((store) => store.state)
+  return activeSave({ practice }, durable)
+}
+
+/** Route a save edit to the practice clone when one exists. */
+export function applyActive(updater: (state: SaveState) => SaveState): void {
+  const { practice } = useSession.getState()
+  if (practice !== null) {
+    const updated = updater(structuredClone(practice))
+    if (import.meta.env.DEV) assertInvariants(updated)
+    useSession.setState({ practice: updated })
+    return
+  }
+  useGame.getState().setSave(updater)
+}
+
+/** Route a game event to `advancePractice` in practice, `advance` otherwise. */
+export function applyActiveEvent(event: GameEvent): void {
+  const { practice, practiceZone } = useSession.getState()
+  if (practice !== null) {
+    if (practiceZone === null) return
+    const updated = advancePractice(practice, event, practiceZone)
+    if (updated !== practice) useSession.setState({ practice: updated })
+    return
+  }
+  useGame.getState().setSave((state) => advance(state, event))
+}

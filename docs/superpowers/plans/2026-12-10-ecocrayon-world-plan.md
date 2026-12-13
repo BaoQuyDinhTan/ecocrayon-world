@@ -853,7 +853,7 @@ git commit -m "feat: monotonic quest stage machine with derived objectives"
 - `enterPractice` stores the pre-entry `{ sceneId, position }`, clears `practicePrompt`, and `exitPractice` returns the pose so the caller restores it instead of teleporting to the plaza.
 - `tests/fixtures/saves.ts` exports `completedSave()`: every zone complete, all 18 stars, 5 badges, `certificateAt` set, garden `planted: false`/`waterings: 0`/`seeds: 0`, factory complete, and two painting metadata entries. Because the garden/factory/painting branches do not exist yet at T13A, `completedSave()` starts as a synthetic, invariant-valid snapshot; T29 replaces its body with the event replay through studio (16 stars, 4 badges), and T30 finalises it with `PAINTING_HUNG` (18 stars, 5 badges, `certificateAt`) so the final fixture is fully event-built. The later `gardenReadySave()`/`factoryReadySave()`/`studioReadySave()` builders replay the real prefixed event sequence from `initialSave()` (never by hand-editing `awarded`), stopping before the zone under test. `gardenReadySave()` therefore has 6 stars and no carrot grant, `factoryReadySave()` has the carrot and 9 stars, and `studioReadySave()` has the box and 13 stars, so each segment spec observes exactly the grants its zone owns.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```ts
 it('resets only the entered zone in the clone', () => {
@@ -894,11 +894,11 @@ it('offers practice only for a completed zone', () => {
 })
 ```
 
-- [ ] **Step 2: Run to fail; Step 3: implement**
+- [x] **Step 2: Run to fail; Step 3: implement**
 
 `createPractice` uses `structuredClone` and a pure per-zone reset table. `useActiveSave` is the only selector components use; `applyActive` routes writes to `session.practice` when present, otherwise to the durable store. `applyActiveEvent` uses `advancePractice` in practice so a completed chapter's guards do not block a replay, while `award` still blocks duplicate stars, badges, and items; `advancePractice` never changes `quest.chapter` or `world.unlockedZones`. T13A ships the school dispatch arm and the full reset table; T16 adds the garden arm and T19 the factory arm, so practice replay is complete by the stage that owns each zone. The persist middleware remains attached only to `useGame`; the session store is never persisted. Practice entry is offered only for a completed zone, otherwise normal quest entry runs. Studio save and gallery hang are disabled while `session.practice` exists.
 
-- [ ] **Step 4: Run to pass; Step 5: Commit**
+- [x] **Step 4: Run to pass; Step 5: Commit**
 
 ```bash
 git add src/game src/ui tests/unit/game/practice.test.ts tests/fixtures
