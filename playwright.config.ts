@@ -3,6 +3,9 @@ import { defineConfig } from '@playwright/test'
 export default defineConfig({
   testDir: './tests/e2e',
   timeout: 30_000,
+  // Headless WebGL pages contend badly when several run together; one worker
+  // keeps the interaction and screenshot suites deterministic.
+  workers: 1,
   use: { reducedMotion: 'reduce' },
   projects: [
     {

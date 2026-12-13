@@ -3,7 +3,7 @@ import { COPY } from '../../src/game/data/copy.vi'
 import type { SaveState } from '../../src/game/types'
 import { completedSave, gardenReadySave } from '../fixtures/saves'
 import { seedSave } from './helpers/fixtures'
-import { walkTo } from './helpers/walk'
+import { walkTo, walkToPrompt } from './helpers/walk'
 
 const BED = { x: 18.3, z: -4.8 }
 const CAN = { x: 13.6, z: -4.2 }
@@ -48,17 +48,15 @@ test.describe('garden', () => {
     // The direct spawn-to-bed line clips the garden gate post, so cross the
     // gate gap first and then approach the bed inside the fence.
     await walkTo(page, GATE)
-    await walkTo(page, BED)
-    await expect(page.getByText(COPY['prompt.garden.plant'])).toBeVisible()
+    await walkToPrompt(page, BED, COPY['prompt.garden.plant'])
     await page.keyboard.press('KeyE')
     await expect.poll(async () => {
       const state = await snapshot(page)
       return { planted: state?.inventory.planted, seeds: state?.inventory.seeds }
     }).toEqual({ planted: true, seeds: 0 })
 
-    await walkTo(page, CAN)
+    await walkToPrompt(page, CAN, COPY['prompt.garden.water'])
     for (const waterings of [1, 2, 3] as const) {
-      await expect(page.getByText(COPY['prompt.garden.water'])).toBeVisible()
       await page.keyboard.press('KeyE')
       await expect.poll(
         async () => (await snapshot(page))?.inventory.waterings ?? null,
@@ -66,8 +64,7 @@ test.describe('garden', () => {
       ).toBe(waterings)
     }
 
-    await walkTo(page, BED)
-    await expect(page.getByText(COPY['prompt.garden.harvest'])).toBeVisible()
+    await walkToPrompt(page, BED, COPY['prompt.garden.harvest'])
     await page.keyboard.press('KeyE')
     await expect.poll(async () => (await snapshot(page))?.inventory.carrots ?? null).toBe(1)
 
@@ -105,8 +102,7 @@ test.describe('garden', () => {
     await seedSave(page, completedSave())
     await continueFromTitle(page)
 
-    await walkTo(page, GATE)
-    await expect(page.getByText(COPY['prompt.garden'])).toBeVisible()
+    await walkToPrompt(page, GATE, COPY['prompt.garden'])
     const durableBefore = await snapshot(page)
     const storedBefore = await rawSave(page)
     expect(storedBefore).not.toBeNull()
@@ -126,8 +122,7 @@ test.describe('garden', () => {
     const exit = page.getByRole('button', { name: COPY['practice.exit'] })
     await expect(exit).toBeVisible()
 
-    await walkTo(page, BED)
-    await expect(page.getByText(COPY['prompt.garden.plant'])).toBeVisible()
+    await walkToPrompt(page, BED, COPY['prompt.garden.plant'])
     await page.keyboard.press('KeyE')
     await expect(page.getByText(COPY['prompt.garden.water'])).toBeVisible()
 

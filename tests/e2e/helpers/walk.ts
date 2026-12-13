@@ -68,6 +68,56 @@ export async function walkTo(
 }
 
 /**
+ * Walk to a point and keep nudging until its interaction prompt is actually
+ * shown. The final steering quadrant can leave a nearby target just outside the
+ * 90° facing cone even though the avatar is in range; one-frame steps toward it
+ * settle the heading without moving the avatar out of range.
+ */
+export async function walkToPrompt(
+  page: Page,
+  target: { x: number; z: number },
+  prompt: string,
+  opts: { timeout?: number } = {},
+): Promise<void> {
+  await walkTo(page, target, opts)
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    const text = await page.evaluate(() => document.querySelector('.hud-interact')?.textContent ?? '')
+    if (text.includes(prompt)) return
+    await stepToward(page, target)
+    await settlePlayer(page)
+  }
+  const pose = await page.evaluate(() => window.__ECOCRAYON__?.playerPosition() ?? null)
+  throw new Error(
+    `walkToPrompt did not show "${prompt}" near (${target.x}, ${target.z}); ` +
+    `last position (${pose?.x.toFixed(2)}, ${pose?.z.toFixed(2)})`,
+  )
+}
+
+/** One short camera-relative step toward the target to settle the heading. */
+async function stepToward(page: Page, target: { x: number; z: number }): Promise<void> {
+  const state = await page.evaluate(([tx, tz]: [number, number]) => {
+    const api = window.__ECOCRAYON__
+    if (!api) return null
+    const p = api.playerPosition()
+    return { x: p.x - tx, z: p.z - tz, yaw: api.cameraYaw() }
+  }, [target.x, target.z] as [number, number])
+  if (!state) return
+  const desired = Math.atan2(-state.x, -state.z)
+  const rel = Math.atan2(Math.sin(desired - state.yaw), Math.cos(desired - state.yaw))
+  const sector = Math.round(rel / (Math.PI / 4))
+  const keys = [
+    Math.abs(sector) <= 1 ? 'KeyW' : '',
+    Math.abs(sector) >= 3 ? 'KeyS' : '',
+    sector === 1 || sector === 2 || sector === 3 ? 'KeyA' : '',
+    sector === -1 || sector === -2 || sector === -3 ? 'KeyD' : '',
+  ].filter(Boolean)
+  for (const key of keys) await page.keyboard.down(key)
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())))
+  for (const key of keys) await page.keyboard.up(key)
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())))
+}
+
+/**
  * Let the released avatar coast to a stop. Samples the read-only hook once per
  * animation frame and needs three unchanged x/z positions in a row, bounded so
  * a stuck avatar cannot hang the walk. Without this, a 1920×1080 run can press
