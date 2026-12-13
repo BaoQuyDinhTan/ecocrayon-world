@@ -109,15 +109,10 @@ it('advances wash through advance once receive is complete', () => {
   expect(() => assertSaveTransition(received, washed)).not.toThrow()
 })
 
-it('rolls out interaction in prefix order through grind and mix', () => {
-  expect(FACTORY_INTERACTIVE_STEPS).toEqual(FACTORY_STEP_ORDER.slice(0, 6))
-  for (const step of FACTORY_STEP_ORDER.slice(0, 6)) {
+it('rolls out every station in the frozen prefix order', () => {
+  expect(FACTORY_INTERACTIVE_STEPS).toEqual(FACTORY_STEP_ORDER)
+  expect(Object.isFrozen(FACTORY_INTERACTIVE_STEPS)).toBe(true)
+  for (const step of FACTORY_STEP_ORDER) {
     expect(isFactoryStepInteractive(step), step).toBe(true)
-  }
-})
-
-it('keeps the later stations non-interactive until their tasks wire them', () => {
-  for (const step of FACTORY_STEP_ORDER.slice(6)) {
-    expect(isFactoryStepInteractive(step), step).toBe(false)
   }
 })

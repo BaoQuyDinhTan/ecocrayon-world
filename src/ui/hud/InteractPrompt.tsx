@@ -1,7 +1,7 @@
 import { COPY, type CopyKey } from '../../game/data/copy.vi'
 import { FACTORY_COLOURS, FACTORY_STEPS } from '../../game/data/factoryProcess'
 import { ZONES } from '../../game/data/zones'
-import { factoryStepStatus, isFactoryStepInteractive } from '../../game/factory'
+import { canStartStation, factoryStepStatus, isFactoryStepInteractive } from '../../game/factory'
 import type { GardenAction } from '../../game/garden'
 import { useActiveSave, useSession } from '../../game/session'
 import { isUnlocked } from '../../game/world'
@@ -35,9 +35,11 @@ export function InteractPrompt() {
     : null
   const factoryStatus = factoryStep === null ? null : factoryStepStatus(activeSave, factoryStep.id)
   const factoryActionable = factoryStep !== null && isFactoryStepInteractive(factoryStep.id)
+  const factoryCanStart = factoryStep !== null
+    && canStartStation(factoryStep.id, { colour: factoryColour })
   const dryRunning = factoryDryRunning && factoryStep?.id === 'dry' && factoryStatus === 'current'
   // Station 6 offers pot choices instead of a dead E until a colour is chosen.
-  const choosingColour = factoryStep?.id === 'mix' && factoryStatus === 'current' && factoryColour === null
+  const choosingColour = factoryStep?.id === 'mix' && factoryStatus === 'current' && !factoryCanStart
 
   return (
     <div className="hud-interact" role="status" aria-live="polite" aria-atomic="true">
@@ -69,7 +71,7 @@ export function InteractPrompt() {
           </span>
         </p>
       )}
-      {!garden && !choosingColour && factoryStep !== null && factoryStatus === 'current' && factoryActionable && !dryRunning && (
+      {!garden && !choosingColour && factoryStep !== null && factoryStatus === 'current' && factoryActionable && factoryCanStart && !dryRunning && (
         <p className="hud-chip hud-interact-pill">
           <kbd className="hud-keycap">{COPY['controls.key.interact']}</kbd>{' '}
           <NotebookIcon name="gear" />

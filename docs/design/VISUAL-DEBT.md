@@ -59,6 +59,7 @@ does not block Stages 3–7.
 | VD-20 | Factory station labels at spawn | At 1280×720 the leftmost station label sits outside the initial camera framing; its stand and current glow remain visible. Labels are Drei Html DOM projected outside three visibility, so they mount only while the factory is the active scene. | Task 19 visual acceptance: `/tmp/opencode/factory-visual-1280.png`; review fix recheck at 1280 and 1920. | Stage 8, A5; Stage 9, U3. Rebalance the station line/framing without moving station points or collision. |
 | VD-21 | Factory dry progress bar | The placeholder 3D bar sits at the dry station's front edge; in the default third-person view the avatar's head covers its left end. The dark track and growing orange fill stay readable. | Task 21 visual acceptance: `/tmp/opencode/task21-1280x720-dry-bar-{early,}.png`. | Stage 8, A5; Stage 9, U3. Rework the bar as part of the final station machine art. |
 | VD-22 | Factory mix pots and vat | The three colour pots and the colour-tinted vat share the station centre, so in the default third-person view the avatar's head can hide the middle pot and part of the vat. The outer pots, the selected-pot highlight, and the vat colour remain visible. | Task 22 visual acceptance: `/tmp/opencode/task22-1280x720-mix-{choose,selected}.png`. | Stage 8, A5; Stage 9, U3. Recompose the station-6 machine art; do not change the transient colour contract. |
+| VD-23 | Factory pack hand-off | Pack closes the box lid and the HUD box count appears immediately, but there is no authored arc from the station to the HUD; the box simply changes state. | Task 23 visual acceptance: `/tmp/opencode/task23-shots/task23-1280x720-pack-{before,after,bag}.png` and `task23-1920x1080-pack-after.png`. | Stage 9, U3; revisit with the Stage 8 A5 box model. Keep the functional HUD update. |
 
 ## Verification and acceptance debt
 
@@ -90,3 +91,4 @@ does not block Stages 3–7.
 | 2026-12-13 | Registered VD-20 for the clipped leftmost factory station label at the initial 1280 spawn framing. |
 | 2026-12-13 | Registered VD-21 for the dry progress bar's partial avatar occlusion in the default third-person view. |
 | 2026-12-13 | Registered VD-22 for the station-6 mix pots/vat sharing the avatar-occluded station centre. |
+| 2026-12-13 | Registered VD-23 for the missing authored pack-to-HUD arc; the functional box count update ships. |

@@ -85,13 +85,10 @@ it('treats a duplicate mix as a reference no-op', () => {
   expect(applyFactoryStep(mixed, 'mix')).toBe(mixed)
 })
 
-it('rolls out interaction in prefix order through grind and mix', () => {
-  expect(FACTORY_INTERACTIVE_STEPS).toEqual(['receive', 'wash', 'cut', 'dry', 'grind', 'mix'])
+it('rolls out every station in prefix order', () => {
+  expect(FACTORY_INTERACTIVE_STEPS).toEqual(FACTORY_STEP_ORDER)
   expect(Object.isFrozen(FACTORY_INTERACTIVE_STEPS)).toBe(true)
-  for (const step of FACTORY_STEP_ORDER.slice(0, 6)) {
+  for (const step of FACTORY_STEP_ORDER) {
     expect(isFactoryStepInteractive(step), step).toBe(true)
-  }
-  for (const step of FACTORY_STEP_ORDER.slice(6)) {
-    expect(isFactoryStepInteractive(step), step).toBe(false)
   }
 })

@@ -68,7 +68,11 @@ function applyGardenEvent(
 
 function applyFactoryEvent(state: SaveState, step: FactoryStepId): SaveState {
   if (state.quest.chapter !== 'factory') return state
-  return applyFactoryStep(state, step)
+  const advanced = applyFactoryStep(state, step)
+  // Pack is the factory's hand-off: it unlocks the studio and moves the
+  // chapter exactly once. Pour and every earlier step stay in the factory.
+  if (advanced === state || step !== 'pack') return advanced
+  return moveChapter(unlockZone(advanced, 'studio'), 'studio')
 }
 
 /**

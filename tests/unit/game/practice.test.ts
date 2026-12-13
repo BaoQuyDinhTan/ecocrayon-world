@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from 'vitest'
 import { initialSave } from '../../../src/game/initial'
-import { assertDurableInvariants } from '../../../src/game/invariants'
+import { assertDurableInvariants, FACTORY_STEP_ORDER } from '../../../src/game/invariants'
 import {
   activeSave,
   advancePractice,
@@ -17,7 +17,7 @@ import {
 } from '../../../src/game/session'
 import { useGame } from '../../../src/game/store'
 import type { SaveState } from '../../../src/game/types'
-import { completedSave, gardenReadySave, RETURN_POSE } from '../../fixtures/saves'
+import { completedSave, gardenReadySave, packedFactorySave, RETURN_POSE } from '../../fixtures/saves'
 
 afterEach(() => {
   useSession.setState(useSession.getInitialState(), true)
@@ -156,6 +156,30 @@ it('replays the garden flow without moving the chapter, unlocks, or rewards', ()
   expect(next.inventory).toMatchObject({ carrots: 1, planted: false, waterings: 0 })
   expect(next.rewards.greenPoints).toBe(durable.rewards.greenPoints)
   expectFrozen(next, durable)
+  expect(durable).toEqual(before)
+})
+
+it('replays all eight factory steps on the clone without touching the durable hand-off', () => {
+  const durable = packedFactorySave()
+  const before = structuredClone(durable)
+  useGame.setState({ state: durable })
+  const durableRef = useGame.getState().state
+  const stored = localStorage.getItem('ecocrayon-save')
+  useSession.getState().enterPractice(durable, 'factory', RETURN_POSE)
+  expect(useSession.getState().practice?.progress.factoryStepsDone).toEqual([])
+
+  for (const step of FACTORY_STEP_ORDER) {
+    applyActiveEvent({ type: 'FACTORY_STEP', step })
+  }
+
+  const clone = useSession.getState().practice
+  expect(clone?.progress.factoryStepsDone).toEqual(FACTORY_STEP_ORDER)
+  expect(clone?.inventory.crayonBoxes).toBe(1)
+  expect(clone?.rewards.badges).toContain('maker')
+  expect(clone?.quest).toEqual(durable.quest)
+  expect(clone?.world.unlockedZones).toEqual(durable.world.unlockedZones)
+  expect(useGame.getState().state).toBe(durableRef)
+  expect(localStorage.getItem('ecocrayon-save')).toBe(stored)
   expect(durable).toEqual(before)
 })
 

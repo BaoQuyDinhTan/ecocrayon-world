@@ -460,3 +460,40 @@
   advanced to 6/8. Screenshots are
   `/tmp/opencode/task22-{1280,1920}-{grind-prompt,grind-powder,mix-choose,mix-selected,mix-reload-choose,mix-complete}.png`.
 - Next: controller review, then Task 23 (pour/cool and pack).
+
+## 2026-12-13 — Stage 5 Task 23 (F6): pour/cool and pack
+
+- Extended the frozen `FACTORY_INTERACTIVE_STEPS` to all eight stations in
+  prefix order; no station is status-only while current.
+- `applyFactoryStep(state, 'pack')` is the single hand-off owner: it accepts only
+  as the next step, appends `pack`, calls
+  `awardAll(['item.crayonbox', 'badge.maker'])` once, then explicitly writes
+  `crayonBoxes = 1` so a practice replay whose ledger already holds the grant
+  still shows the box. Replays and invalid steps return the same reference.
+- `advance`'s factory branch now unlocks the studio and moves `quest.chapter` to
+  `studio` exactly once after a successful pack. Pour and earlier steps stay in
+  the factory; pack outside the factory chapter is a no-op. Practice restores
+  the clone's quest and unlocks, so the durable hand-off stays frozen.
+- Pour completes on one E press; the 1.5 s fill is `MachineFx` presentation only
+  with no save field, timer, or gate. Pack closes the box lid in the same
+  ref-only, delta-clamped, reduced-motion-safe path.
+- HUD uses `canStartStation` for the E branch instead of duplicating the
+  mix-colour check. After pack the objective derives to `objective.studio`, the
+  inventory strip reads box 1, and the bag lists `badge.maker`. Non-current
+  stations keep exactly `Chưa tới bước này`.
+- TDD red: `factoryPack` failed on the missing pack grant, the silent chapter
+  move, and the six-step gate; engine/HUD red added 16 failures across
+  FactoryTrigger, InteractPrompt, shell, dry/mix/early gate expectations, and
+  the practice full replay. Focused green after implementation.
+- Verification: `NODE_OPTIONS=--no-experimental-webstorage npm run verify` —
+  619 tests in 46 files; typecheck; lint; coverage 99.13% statements / 97.79%
+  branches / 100% functions and lines; production build.
+- Visual: seeded a valid mix-complete save at 1280×720. Pour E advanced 6/8→7/8
+  and the mould filled; a re-seeded pack-current segment at the pack station
+  showed E + pack copy, then E advanced 7/8→8/8, stars 9→13, box 0→1, level
+  2→3, and the objective changed to `Vẽ bức tranh của em`; the bag showed
+  `Thợ làm màu`. Screenshots are
+  `/tmp/opencode/task23-shots/task23-1280x720-{pour-before,pour-after,pack-before,pack-after,pack-bag}.png`
+  and the 1920×1080 `task23-1920x1080-pack-after.png`.
+  The authored box-to-HUD arc remains Stage 9 visual debt (VD-23).
+- Next: controller review, then Task 24 (factory polish, process copy, framing).

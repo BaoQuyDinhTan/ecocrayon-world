@@ -12,6 +12,9 @@ const DROP_SECONDS = 0.7
 const SPRAY_SECONDS = 0.6
 const CUT_SECONDS = 0.45
 const GRIND_SECONDS = 0.85
+const POUR_SECONDS = 1.5
+const PACK_SECONDS = 0.55
+const PACK_LID_OPEN = -0.95
 const DROP_HEIGHT = 1.2
 const CARROT_REST_Y = 1.47
 const CUT_SLICES = [-0.21, -0.07, 0.07, 0.21] as const
@@ -22,13 +25,14 @@ const MIX_POT_OFFSETS = [-0.4, 0, 0.4] as const
 const MIX_BUBBLES = [0, Math.PI * 2 / 3, Math.PI * 4 / 3] as const
 
 /**
- * Placeholder machine effects for the stations that are wired so far: the
- * carrot drops onto the receive tray once, the wash spray plays once, the cut
- * slices pop once, grind powder filters down once, and mix shows three pots
- * with a swirling vat in the ephemeral colour. All motion mutates refs inside
- * `useFrame` with the frame delta; a completion is detected from the
- * save-derived `done` flag, so nothing here writes state. Reduced motion skips
- * the travel and shows the resting/single-frame result.
+ * Placeholder machine effects for the wired stations: the carrot drops onto
+ * the receive tray once, the wash spray plays once, the cut slices pop once,
+ * grind powder filters down once, mix shows three pots with a swirling vat in
+ * the ephemeral colour, pour fills the mould over 1.5 s, and pack closes the
+ * box lid. All motion mutates refs inside `useFrame` with the frame delta; a
+ * completion is detected from the save-derived `done` flag, so nothing here
+ * writes state or gates advancement. Reduced motion skips the travel and shows
+ * the resting/single-frame result.
  */
 export function MachineFx({ step, done, colour = null }: {
   step: FactoryStepId
@@ -41,6 +45,8 @@ export function MachineFx({ step, done, colour = null }: {
   const slicesRef = useRef<Group>(null)
   const powderRef = useRef<Group>(null)
   const mixRef = useRef<Group>(null)
+  const pourRef = useRef<Group>(null)
+  const packRef = useRef<Group>(null)
   // Infinity means "has not started"; a fresh completion resets it to zero.
   const elapsed = useRef(Number.POSITIVE_INFINITY)
   // Explicit null means "not started" for cut; it can never yield NaN/Infinity.
@@ -77,6 +83,40 @@ export function MachineFx({ step, done, colour = null }: {
       if (!mix) return
       mix.visible = colour !== null
       if (colour !== null && !reducedMotion) mix.rotation.y += dt * 2.4
+      return
+    }
+
+    if (step === 'pour') {
+      const mould = pourRef.current
+      if (!mould) return
+      if (done && !wasDone.current) elapsed.current = 0
+      wasDone.current = done
+      if (!done) {
+        mould.visible = false
+        mould.scale.y = 0.02
+        return
+      }
+      // A reloaded done station starts at the full mould; a fresh completion
+      // fills it over POUR_SECONDS. This is presentation only, never a gate.
+      elapsed.current = Math.min(elapsed.current + dt, POUR_SECONDS)
+      const progress = reducedMotion ? 1 : elapsed.current / POUR_SECONDS
+      mould.visible = true
+      mould.scale.y = Math.max(0.02, progress)
+      return
+    }
+
+    if (step === 'pack') {
+      const lid = packRef.current
+      if (!lid) return
+      if (done && !wasDone.current) elapsed.current = 0
+      wasDone.current = done
+      if (!done) {
+        lid.rotation.x = PACK_LID_OPEN
+        return
+      }
+      elapsed.current = Math.min(elapsed.current + dt, PACK_SECONDS)
+      const progress = reducedMotion ? 1 : elapsed.current / PACK_SECONDS
+      lid.rotation.x = (1 - progress) * PACK_LID_OPEN
       return
     }
 
@@ -253,6 +293,60 @@ export function MachineFx({ step, done, colour = null }: {
             </group>
           )
         })}
+      </group>
+    )
+  }
+
+  if (step === 'pour') {
+    return (
+      <group>
+        <mesh position={[0, 1.36, 0]}>
+          <boxGeometry args={[0.66, 0.16, 0.48]} />
+          <meshLambertMaterial color={palette.ink} />
+        </mesh>
+        <mesh position={[0, 1.45, 0]}>
+          <boxGeometry args={[0.56, 0.04, 0.38]} />
+          <meshLambertMaterial color={palette.sun} />
+        </mesh>
+        <group ref={pourRef} visible={false} position={[0, 1.43, 0]}>
+          <mesh position={[0, 0.12, 0]}>
+            <boxGeometry args={[0.5, 0.24, 0.32]} />
+            <meshLambertMaterial
+              color={palette.carrot}
+              emissive={palette.carrot}
+              emissiveIntensity={0.25}
+            />
+          </mesh>
+        </group>
+      </group>
+    )
+  }
+
+  if (step === 'pack') {
+    return (
+      <group>
+        <mesh position={[0, 1.36, 0]}>
+          <boxGeometry args={[0.64, 0.28, 0.44]} />
+          <meshLambertMaterial color={palette.cream} />
+        </mesh>
+        <mesh position={[0, 1.51, 0]}>
+          <boxGeometry args={[0.5, 0.05, 0.32]} />
+          <meshLambertMaterial color={palette.ink} />
+        </mesh>
+        {[-0.16, 0, 0.16].map((x, index) => (
+          <mesh key={x} position={[x, 1.55, 0]}>
+            <cylinderGeometry args={[0.045, 0.045, 0.18, 8]} />
+            <meshLambertMaterial
+              color={[palette.carrot, palette.leaf, palette.sky][index] ?? palette.sun}
+            />
+          </mesh>
+        ))}
+        <group ref={packRef} position={[0, 1.56, -0.24]}>
+          <mesh position={[0, 0, 0.24]}>
+            <boxGeometry args={[0.68, 0.06, 0.48]} />
+            <meshLambertMaterial color={palette.sun} />
+          </mesh>
+        </group>
       </group>
     )
   }

@@ -11,7 +11,7 @@ import { initialSave } from '../../../src/game/initial'
 import { useSession } from '../../../src/game/session'
 import { useGame } from '../../../src/game/store'
 import type { SaveState, ZoneId } from '../../../src/game/types'
-import { completedSave } from '../../fixtures/saves'
+import { completedSave, packedFactorySave } from '../../fixtures/saves'
 
 let container: HTMLDivElement
 let root: Root | undefined
@@ -705,9 +705,38 @@ it('shows the factory door action and truthful station prompts from copy keys', 
     useSession.getState().setNearbyFactory('pour')
   })
   expect(find('.hud-interact').textContent).toContain(COPY['factory.station.pour'])
-  expect(find('.hud-interact').textContent).toContain(COPY['factory.progress.current'])
-  expect(find('.hud-interact').textContent).not.toContain(COPY['factory.action.pour'])
-  expect(container.querySelector('.hud-interact kbd')).toBeNull()
+  expect(find('.hud-interact').textContent).toContain(COPY['factory.action.pour'])
+  expect(find('.hud-interact').textContent).not.toContain(COPY['factory.progress.current'])
+  expect(container.querySelector('.hud-interact kbd')?.textContent).toBe('E')
+
+  act(() => {
+    const state = useGame.getState().state
+    useGame.setState({
+      state: {
+        ...state,
+        progress: {
+          ...state.progress,
+          factoryStepsDone: ['receive', 'wash', 'cut', 'dry', 'grind', 'mix', 'pour'],
+        },
+      },
+    })
+    useSession.getState().setNearbyFactory('pack')
+  })
+  expect(find('.hud-interact').textContent).toContain(COPY['factory.station.pack'])
+  expect(find('.hud-interact').textContent).toContain(COPY['factory.action.pack'])
+  expect(container.querySelector('.hud-interact kbd')?.textContent).toBe('E')
+})
+
+it('derives the studio objective and shows the packed box and maker badge', async () => {
+  act(() => useGame.setState({ state: packedFactorySave() }))
+  await enterWorld()
+
+  expect(find('.hud-objective').textContent).toContain(COPY['objective.studio'])
+  expect(find('.hud-inventory').textContent).toContain(`${COPY['item.crayonbox']} 1`)
+
+  clickButton('.hud-actions button', COPY['bag.title'])
+  const dialog = find('[role="dialog"]')
+  expect(dialog.textContent).toContain(COPY['badge.maker'])
 })
 
 const unfinishedDoors: { zone: ZoneId; pose: PlayerPose }[] = [

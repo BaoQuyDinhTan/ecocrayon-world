@@ -1,4 +1,5 @@
 import { FACTORY_STEP_ORDER } from './invariants'
+import { awardAll } from './rewards'
 import type { FactoryStepId, SaveState } from './types'
 
 /**
@@ -93,10 +94,10 @@ export function nextStep(state: SaveState): FactoryStepId | null {
 }
 
 /**
- * Rollout gate for stations whose E action is wired. It starts with the first
- * four stations and later tasks extend it in prefix order; the sensor and the
- * HUD share it so a current-but-unwired station never offers a dead E action.
- * The runtime array is frozen so a stray push cannot widen the gate.
+ * Rollout gate for stations whose E action is wired. Every station in the
+ * frozen process is interactive; the sensor and the HUD share this list so a
+ * current station never offers a dead E action. The runtime array is frozen so
+ * a stray push cannot widen the gate.
  */
 export const FACTORY_INTERACTIVE_STEPS: readonly FactoryStepId[] = Object.freeze([
   'receive',
@@ -105,6 +106,8 @@ export const FACTORY_INTERACTIVE_STEPS: readonly FactoryStepId[] = Object.freeze
   'dry',
   'grind',
   'mix',
+  'pour',
+  'pack',
 ])
 
 export function isFactoryStepInteractive(step: FactoryStepId): boolean {
@@ -128,13 +131,17 @@ export function canStartStation(step: FactoryStepId, ui: FactoryUiState): boolea
  * Advance the factory prefix by one completed step. Only the next step in the
  * normative order is accepted; a skipped or duplicate step returns the same
  * state reference. `receive` requires and consumes the carrot in this one
- * transition (INV4); the pack hand-off belongs to T23 and is not applied here.
+ * transition (INV4).
+ *
+ * `pack` is the single owner of the hand-off: it grants the crayon box, the
+ * maker badge, and their stars once. The box is then set explicitly so a
+ * practice replay whose ledger already holds the grant still shows it.
  */
 export function applyFactoryStep(state: SaveState, step: FactoryStepId): SaveState {
   if (step !== nextStep(state)) return state
   if (step === 'receive' && state.inventory.carrots !== 1) return state
 
-  return {
+  const advanced: SaveState = {
     ...state,
     inventory: step === 'receive'
       ? { ...state.inventory, carrots: 0 }
@@ -143,6 +150,13 @@ export function applyFactoryStep(state: SaveState, step: FactoryStepId): SaveSta
       ...state.progress,
       factoryStepsDone: [...state.progress.factoryStepsDone, step],
     },
+  }
+  if (step !== 'pack') return advanced
+
+  const granted = awardAll(advanced, ['item.crayonbox', 'badge.maker'])
+  return {
+    ...granted,
+    inventory: { ...granted.inventory, crayonBoxes: 1 },
   }
 }
 

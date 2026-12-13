@@ -104,16 +104,28 @@ it('shows a running status without a keycap while the dry bar is filling', async
   expect(pill?.textContent).not.toContain(COPY['factory.action.dry'])
 })
 
-it('shows only the working status for a current station that is not wired yet', async () => {
+it('offers the E action for the current pour station', async () => {
   const pill = await showPrompt(
     ['receive', 'wash', 'cut', 'dry', 'grind', 'mix'],
     'pour',
   )
 
-  expect(pill?.querySelector('kbd.hud-keycap')).toBeNull()
+  expectKeycap(pill)
   expect(pill?.textContent).toContain(COPY['factory.station.pour'])
-  expect(pill?.textContent).toContain(COPY['factory.progress.current'])
-  expect(pill?.textContent).not.toContain(COPY['factory.action.pour'])
+  expect(pill?.textContent).toContain(COPY['factory.action.pour'])
+  expect(pill?.textContent).not.toContain(COPY['factory.progress.current'])
+})
+
+it('offers the E action for the current pack station', async () => {
+  const pill = await showPrompt(
+    ['receive', 'wash', 'cut', 'dry', 'grind', 'mix', 'pour'],
+    'pack',
+  )
+
+  expectKeycap(pill)
+  expect(pill?.textContent).toContain(COPY['factory.station.pack'])
+  expect(pill?.textContent).toContain(COPY['factory.action.pack'])
+  expect(pill?.textContent).not.toContain(COPY['factory.progress.current'])
 })
 
 it('offers the E action for the current grind station', async () => {

@@ -245,22 +245,61 @@ it('does not advance from a future station press', () => {
   expect(useGame.getState().state).toBe(ready)
 })
 
-it('keeps pour through pack non-interactive while they are current', () => {
-  for (let index = 6; index < FACTORY_STEP_ORDER.length; index += 1) {
-    const step = FACTORY_STEP_ORDER[index]
-    const station = FACTORY_STATIONS[index]
-    if (!step || !station) throw new Error(`Expected station ${index}`)
-    const state = FACTORY_STEP_ORDER.slice(0, index).reduce(applyFactoryStep, factoryReady())
-    useGame.setState({ state })
+it('advances pour then pack, granting the box once and moving to the studio', () => {
+  useGame.setState({ state: factoryWithSteps(FACTORY_STEP_ORDER.slice(0, 6)) })
 
-    setPlayerPose({ x: station.x, z: station.z + 1.5, yaw: Math.PI })
-    frame()
-    expect(useSession.getState().nearbyFactory, step).toBe(step)
-    requestInteract()
-    frame()
+  pressAt('pour')
+  let state = useGame.getState().state
+  expect(state.progress.factoryStepsDone).toEqual(FACTORY_STEP_ORDER.slice(0, 7))
+  expect(state.quest.chapter).toBe('factory')
+  expect(state.inventory.crayonBoxes).toBe(0)
+  expect(state.rewards.badges).not.toContain('maker')
 
-    expect(useGame.getState().state, step).toBe(state)
-  }
+  pressAt('pack')
+  state = useGame.getState().state
+  expect(state.progress.factoryStepsDone).toEqual(FACTORY_STEP_ORDER)
+  expect(state.quest.chapter).toBe('studio')
+  expect(state.world.unlockedZones).toContain('studio')
+  expect(state.inventory.crayonBoxes).toBe(1)
+  expect(state.rewards.badges.filter((badge) => badge === 'maker')).toEqual(['maker'])
+  expect(nextStep(state)).toBeNull()
+})
+
+it('advances every station from the current stand in order', () => {
+  useGame.setState({ state: factoryReady() })
+
+  FACTORY_STEP_ORDER.forEach((step, index) => {
+    if (step === 'dry') {
+      // The dry station completes on its own 2 s bar after the E press.
+      pressAt('dry')
+      tickFrames(40)
+    } else if (step === 'mix') {
+      standAt('mix')
+      frame()
+      pressColour('Digit1')
+      requestInteract()
+      frame()
+    } else {
+      pressAt(step)
+    }
+    expect(useGame.getState().state.progress.factoryStepsDone, step)
+      .toEqual(FACTORY_STEP_ORDER.slice(0, index + 1))
+  })
+})
+
+it('emits pack exactly once and leaves later frames untouched', () => {
+  useGame.setState({ state: factoryWithSteps(FACTORY_STEP_ORDER.slice(0, 7)) })
+
+  pressAt('pack')
+  const packed = useGame.getState().state
+  expect(packed.inventory.crayonBoxes).toBe(1)
+
+  tickFrames(20)
+  expect(useGame.getState().state).toBe(packed)
+
+  requestInteract()
+  frame()
+  expect(useGame.getState().state).toBe(packed)
 })
 
 it('does not dispatch a station press while a panel freezes the loop', () => {

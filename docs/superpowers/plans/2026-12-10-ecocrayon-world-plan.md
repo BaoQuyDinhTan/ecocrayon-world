@@ -1269,10 +1269,10 @@ git commit -m "feat: factory grind, filter and transient colour mix"
 - Modify: `src/game/factory.ts`, `src/game/data/factoryProcess.ts`, `src/engine/factory/{Station,MachineFx}.tsx`
 - Test: `tests/unit/game/factoryPack.test.ts`
 
-- [ ] **Step 1: Write the failing test** — pour and cool complete in order; `pack` grants `crayonBoxes = 1`, `badge.maker`, and `+4` stars exactly once; studio is unlocked; replaying `pack` changes nothing.
-- [ ] **Step 2–3: Implement** — pour/cool, then pack. The box arcs to the HUD; the factory branch already routes `FACTORY_STEP` through `advance` (T19). Pack is the single owner of the box/badge grant (T19 only verifies the prefix).
-- [ ] **Step 4: Visual acceptance** — mold fills, box closes, HUD box appears, studio unlock is announced.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write the failing test** — pour and cool complete in order; `pack` grants `crayonBoxes = 1`, `badge.maker`, and `+4` stars exactly once; studio is unlocked; replaying `pack` changes nothing.
+- [x] **Step 2–3: Implement** — pour/cool, then pack. The box arcs to the HUD; the factory branch already routes `FACTORY_STEP` through `advance` (T19). Pack is the single owner of the box/badge grant (T19 only verifies the prefix).
+- [x] **Step 4: Visual acceptance** — mold fills, box closes, HUD box appears, studio unlock is announced.
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/game src/engine/factory tests/unit/game/factoryPack.test.ts
