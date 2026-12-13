@@ -152,9 +152,10 @@ async function sample(browser) {
     )
   }
 
-  // A fresh page starts at the title. Continue is the only click the sampler
-  // performs; it does not touch any gameplay control.
-  const titleAction = page.locator('.title-screen button')
+  // A fresh page starts at the title. Continue/Start is the only click the
+  // sampler performs; it does not touch any gameplay control. Match the
+  // accessible name so the lookup survives markup and class changes.
+  const titleAction = page.getByRole('button', { name: /^(Bắt đầu|Tiếp tục)$/ })
   if (await titleAction.count() > 0) {
     await titleAction.first().click()
   }

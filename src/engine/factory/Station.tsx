@@ -48,7 +48,7 @@ export function Station({
     <group position={[x, 0, z]}>
       <mesh position={[0, 0.55, 0]}>
         <boxGeometry args={[FACTORY_STATION_HALF_WIDTH * 2, 1.1, FACTORY_STATION_HALF_DEPTH * 2]} />
-        <meshLambertMaterial color={status === 'upcoming' ? '#3B453C' : palette.ink} />
+        <meshLambertMaterial color={palette.ink} />
       </mesh>
       <mesh position={[0, 1.22, 0]}>
         <boxGeometry args={[FACTORY_STATION_HALF_WIDTH * 1.7, 0.24, FACTORY_STATION_HALF_DEPTH * 1.7]} />

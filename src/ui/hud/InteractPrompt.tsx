@@ -78,7 +78,7 @@ export function InteractPrompt() {
           <span>
             <strong>{COPY[factoryStep.stationKey]}</strong>
             {' · '}
-            {COPY[factoryStep.actionKey]}
+            {COPY[factoryStep.id === 'mix' ? 'factory.action.mixReady' : factoryStep.actionKey]}
           </span>
         </p>
       )}

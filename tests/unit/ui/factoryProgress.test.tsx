@@ -81,6 +81,10 @@ it('shows the eight-dot progress overlay only while the factory is active', asyn
   expect(items).toHaveLength(8)
   expect(items.filter((item) => item.dataset.state === 'current')).toHaveLength(1)
   expect(items[2]?.dataset.state).toBe('current')
+  expect(overlay?.getAttribute('aria-label')).toBe(COPY['factory.progress.label'])
+  const list = overlay?.querySelector('ol')
+  expect(list?.getAttribute('aria-label')).toBe(COPY['factory.progress.steps'])
+  expect(list?.getAttribute('aria-label')).not.toBe(COPY['factory.progress.label'])
 
   act(() => useGame.setState({ state: initialSave() }))
   expect(container.querySelector('.hud-factory-progress')).toBeNull()

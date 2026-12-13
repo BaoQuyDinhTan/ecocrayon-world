@@ -756,6 +756,8 @@ depends on a later task to be testable.
 | F7 | Polish: SFX, particles, process copy, per-station camera framing | copy snapshot; no console error | 3-minute playthrough feels finished |
 | F8 | Factory E2E segment and performance sample | closed-loop walk through all 8 | report artifact |
 
+**Stage 5 execution clarification:** SFX, process copy, and education ship in Stage 5; particles and per-station camera framing are deferred to the approved Stage 8/9 visual stages under the functional-stage visual freeze and are registered as VD-24.
+
 ---
 
 ## 14. Rewards — canonical table

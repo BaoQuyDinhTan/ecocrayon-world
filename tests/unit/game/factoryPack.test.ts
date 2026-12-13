@@ -6,7 +6,6 @@ import {
   isFactoryStepInteractive,
   nextStep,
 } from '../../../src/game/factory'
-import { initialSave } from '../../../src/game/initial'
 import {
   FACTORY_STEP_ORDER,
   assertDurableInvariants,
@@ -14,21 +13,10 @@ import {
   assertSaveTransition,
 } from '../../../src/game/invariants'
 import type { FactoryStepId, SaveState } from '../../../src/game/types'
-
-/** Real replay to the factory door: the only valid state holding the carrot. */
-function factoryReady(): SaveState {
-  let state: SaveState = { ...initialSave(), player: { name: 'Bin', preset: 0 } }
-  state = advance(state, { type: 'TUTORIAL_DONE' })
-  for (const lessonId of ['name.carrot', 'color.match', 'shape.carrot'] as const) {
-    state = advance(state, { type: 'LESSON_ANSWERED', lessonId, correct: true })
-  }
-  state = advance(state, { type: 'PLANTED' })
-  for (let watering = 0; watering < 3; watering += 1) state = advance(state, { type: 'WATERED' })
-  return advance(state, { type: 'HARVESTED' })
-}
+import { factoryReadySave, packedFactorySave } from '../../fixtures/saves'
 
 function withSteps(steps: readonly FactoryStepId[]): SaveState {
-  return steps.reduce(applyFactoryStep, factoryReady())
+  return steps.reduce(applyFactoryStep, factoryReadySave())
 }
 
 const MIX_DONE = FACTORY_STEP_ORDER.slice(0, 6)
@@ -74,7 +62,7 @@ it('unlocks the studio and moves the chapter only when pack completes', () => {
 })
 
 it('replaying pack changes neither the prefix nor the rewards', () => {
-  const packed = advance(withSteps(POUR_DONE), { type: 'FACTORY_STEP', step: 'pack' })
+  const packed = packedFactorySave()
 
   expect(applyFactoryStep(packed, 'pack')).toBe(packed)
   expect(advance(packed, { type: 'FACTORY_STEP', step: 'pack' })).toBe(packed)
@@ -114,7 +102,7 @@ it('sets the box on pack even when the grant ledger already holds it', () => {
 })
 
 it('passes invariant, durable, and transition gates through all eight steps', () => {
-  let state = factoryReady()
+  let state = factoryReadySave()
 
   for (const step of FACTORY_STEP_ORDER) {
     const next = advance(state, { type: 'FACTORY_STEP', step })

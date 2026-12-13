@@ -163,7 +163,7 @@ test.describe('factory', () => {
     await nextFrame(page)
     await expectQuestStep(page, 5)
     await page.keyboard.press('Digit1')
-    await expect(page.getByText(COPY['factory.action.mix'])).toBeVisible()
+    await expect(page.getByText(COPY['factory.action.mixReady'])).toBeVisible()
     await page.keyboard.press('KeyE')
     await expectQuestStep(page, 6)
 
@@ -239,7 +239,7 @@ test.describe('factory', () => {
     await nextFrame(page)
     await expectQuestStep(page, 5)
     await page.keyboard.press('Digit1')
-    await expect(page.getByText(COPY['factory.action.mix'])).toBeVisible()
+    await expect(page.getByText(COPY['factory.action.mixReady'])).toBeVisible()
     await page.keyboard.press('KeyE')
     await expectQuestStep(page, 6)
   })

@@ -6,28 +6,16 @@ import {
   isFactoryStepInteractive,
   nextStep,
 } from '../../../src/game/factory'
-import { initialSave } from '../../../src/game/initial'
 import { FACTORY_STEP_ORDER, assertInvariants } from '../../../src/game/invariants'
 import type { FactoryStepId, SaveState } from '../../../src/game/types'
-
-/** Real replay to the factory door: the only valid state holding the carrot. */
-function factoryReady(): SaveState {
-  let state: SaveState = { ...initialSave(), player: { name: 'Bin', preset: 0 } }
-  state = advance(state, { type: 'TUTORIAL_DONE' })
-  for (const lessonId of ['name.carrot', 'color.match', 'shape.carrot'] as const) {
-    state = advance(state, { type: 'LESSON_ANSWERED', lessonId, correct: true })
-  }
-  state = advance(state, { type: 'PLANTED' })
-  for (let watering = 0; watering < 3; watering += 1) state = advance(state, { type: 'WATERED' })
-  return advance(state, { type: 'HARVESTED' })
-}
+import { factoryReadySave } from '../../fixtures/saves'
 
 function withSteps(steps: readonly FactoryStepId[]): SaveState {
-  return steps.reduce(applyFactoryStep, factoryReady())
+  return steps.reduce(applyFactoryStep, factoryReadySave())
 }
 
 it('keeps cut locked until wash completes', () => {
-  const ready = factoryReady()
+  const ready = factoryReadySave()
   const received = withSteps(['receive'])
   expect(nextStep(ready)).toBe('receive')
   expect(applyFactoryStep(ready, 'cut')).toBe(ready)

@@ -592,6 +592,17 @@ it('ignores repeated, modified and focused colour keys', () => {
   expect(useSession.getState().factoryColour).toBeNull()
 })
 
+it('ignores Shift-modified and composing colour keys', () => {
+  useGame.setState({ state: mixCurrent() })
+  standAt('mix')
+  frame()
+
+  pressColour('Digit1', { shiftKey: true })
+  pressColour('Digit2', { isComposing: true })
+
+  expect(useSession.getState().factoryColour).toBeNull()
+})
+
 it('advances mix from E once a colour is selected and clears it afterwards', () => {
   useGame.setState({ state: mixCurrent() })
   standAt('mix')

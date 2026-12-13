@@ -152,9 +152,10 @@ it('shows the choose-colour prompt with three pots and no E action for current m
   expect(keys).toEqual(['1', '2', '3'])
   expect(keys).not.toContain(COPY['controls.key.interact'])
   expect(pill?.textContent).not.toContain(COPY['factory.action.mix'])
+  expect(pill?.textContent).not.toContain(COPY['factory.action.mixReady'])
 })
 
-it('offers the E action for current mix once a colour is selected', async () => {
+it('offers the mix-ready E action for current mix once a colour is selected', async () => {
   const pill = await showPrompt(
     ['receive', 'wash', 'cut', 'dry', 'grind'],
     'mix',
@@ -164,10 +165,23 @@ it('offers the E action for current mix once a colour is selected', async () => 
 
   expectKeycap(pill)
   expect(pill?.textContent).toContain(COPY['factory.station.mix'])
-  expect(pill?.textContent).toContain(COPY['factory.action.mix'])
+  expect(pill?.textContent).toContain(COPY['factory.action.mixReady'])
+  expect(pill?.textContent).not.toContain(COPY['factory.action.mix'])
+  expect(pill?.textContent).not.toContain(COPY['factory.mix.choose'])
   expect(pill?.getAttribute('data-mix-choose')).toBeNull()
   const keys = Array.from(pill?.querySelectorAll('kbd') ?? []).map((key) => key.textContent)
   expect(keys).toEqual([COPY['controls.key.interact']])
+})
+
+it('switches from the choose prompt to the mix-ready action after a colour is selected', async () => {
+  const steps: FactoryStepId[] = ['receive', 'wash', 'cut', 'dry', 'grind']
+  const choosing = await showPrompt(steps, 'mix', false, null)
+  expect(choosing?.textContent).toContain(COPY['factory.mix.choose'])
+  expect(choosing?.textContent).not.toContain(COPY['factory.action.mixReady'])
+
+  const ready = await showPrompt(steps, 'mix', false, '#F58220')
+  expect(ready?.textContent).toContain(COPY['factory.action.mixReady'])
+  expect(ready?.textContent).not.toContain(COPY['factory.mix.choose'])
 })
 
 it('keeps the exact locked copy for a non-current mix station with a colour', async () => {
@@ -177,6 +191,7 @@ it('keeps the exact locked copy for a non-current mix station with a colour', as
   expect(pill?.textContent).toContain(COPY['factory.station.locked'])
   expect(pill?.textContent).not.toContain(COPY['factory.progress.current'])
   expect(pill?.textContent).not.toContain(COPY['factory.action.mix'])
+  expect(pill?.textContent).not.toContain(COPY['factory.action.mixReady'])
 })
 
 it('keeps the exact locked copy for a non-current station', async () => {

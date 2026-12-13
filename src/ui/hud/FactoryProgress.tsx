@@ -31,7 +31,7 @@ export function FactoryProgress() {
         total={FACTORY_STEPS.length}
         completed={completed}
         currentIndex={currentIndex}
-        label={COPY['factory.progress.label']}
+        label={COPY['factory.progress.steps']}
         labels={FACTORY_STEPS.map(({ stationKey }) => COPY[stationKey])}
       />
       {currentStep !== null && (

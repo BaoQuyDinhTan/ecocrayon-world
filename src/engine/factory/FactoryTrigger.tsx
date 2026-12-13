@@ -85,7 +85,15 @@ export function FactoryTrigger() {
     // Pot selection is a discrete key edge, never per-frame work. The same
     // panel/field guards as movement keep it inactive behind UI and inputs.
     const handleColourKey = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.repeat || event.ctrlKey || event.altKey || event.metaKey) return
+      if (
+        event.defaultPrevented ||
+        event.repeat ||
+        event.isComposing ||
+        event.shiftKey ||
+        event.ctrlKey ||
+        event.altKey ||
+        event.metaKey
+      ) return
       const session = useSession.getState()
       if (!shouldHandleGameKey(event.target, session.panel !== null || session.frameloop === 'never')) return
       const colour = colourForKey(event.code)

@@ -5,7 +5,6 @@ import {
   applyFactoryStep,
   isFactoryStepInteractive,
 } from '../../../src/game/factory'
-import { initialSave } from '../../../src/game/initial'
 import {
   FACTORY_STEP_ORDER,
   assertDurableInvariants,
@@ -13,22 +12,7 @@ import {
   assertSaveTransition,
 } from '../../../src/game/invariants'
 import type { SaveState } from '../../../src/game/types'
-
-/**
- * The real event replay up to the factory door: tutorial, three lessons, plant,
- * three waterings, harvest. It is the only state where INV4 gives receive a
- * carrot to consume.
- */
-export function factoryReadySave(): SaveState {
-  let state: SaveState = { ...initialSave(), player: { name: 'Bin', preset: 0 } }
-  state = advance(state, { type: 'TUTORIAL_DONE' })
-  for (const lessonId of ['name.carrot', 'color.match', 'shape.carrot'] as const) {
-    state = advance(state, { type: 'LESSON_ANSWERED', lessonId, correct: true })
-  }
-  state = advance(state, { type: 'PLANTED' })
-  for (let watering = 0; watering < 3; watering += 1) state = advance(state, { type: 'WATERED' })
-  return advance(state, { type: 'HARVESTED' })
-}
+import { factoryReadySave } from '../../fixtures/saves'
 
 it('reaches the factory holding the only carrot', () => {
   const state = factoryReadySave()
