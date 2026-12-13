@@ -4,6 +4,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { CameraInput, CameraInputProps, CameraStatus } from '../../../src/engine/camera/cameraInput'
 import { App } from '../../../src/app/App'
+import { COPY } from '../../../src/game/data/copy.vi'
 import { useGame } from '../../../src/game/store'
 import { useSession } from '../../../src/game/session'
 
@@ -140,4 +141,33 @@ it('releases before pause, ignores repeat and never recaptures on panel close', 
   expect(useSession.getState().panel).toBe('settings')
   expect(escape(container.querySelector('[role="dialog"] button')!)).toBe(true)
   expect(input.request).toHaveBeenCalledOnce()
+})
+
+it('does not request capture or write the save when navigating Settings in free-look mode', async () => {
+  await enter('free-look')
+  const saved = localStorage.getItem('ecocrayon-save')
+  expect(saved).not.toBeNull()
+  act(() => button(COPY['settings.title'])?.click())
+  expect(useSession.getState().panel).toBe('settings')
+
+  for (const [key, label] of [
+    ['ArrowRight', COPY['settings.tabSound']],
+    ['End', COPY['settings.tabGame']],
+    ['ArrowRight', COPY['settings.cameraMode']],
+    ['ArrowLeft', COPY['settings.tabGame']],
+    ['Home', COPY['settings.cameraMode']],
+  ] as const) {
+    act(() => document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', {
+      key, bubbles: true, cancelable: true,
+    })))
+    expect(document.activeElement).toBe(button(label))
+    expect(document.activeElement?.getAttribute('aria-selected')).toBe('true')
+  }
+  act(() => button(COPY['settings.tabSound'])?.click())
+  expect(document.activeElement).toBe(button(COPY['settings.tabSound']))
+  expect(document.activeElement?.getAttribute('aria-selected')).toBe('true')
+  expect(escape(document.activeElement!)).toBe(true)
+  expect(useSession.getState().panel).toBeNull()
+  expect(input.request).not.toHaveBeenCalled()
+  expect(localStorage.getItem('ecocrayon-save')).toBe(saved)
 })
