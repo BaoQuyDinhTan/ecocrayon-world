@@ -1,0 +1,7 @@
+{
+  "id": "generated.props.vegetation",
+  "method": "palette-coloured instanced primitives",
+  "variants": ["broadleaf", "pine", "poplar"],
+  "parts": ["trunk", "canopy-clump", "bush", "flower", "stone", "grass-tuft"],
+  "placement": "deterministic, clear of routes, buildings, anchors, fences and tree colliders"
+}

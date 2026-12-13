@@ -1,0 +1,6 @@
+{
+  "id": "generated.stage.garden",
+  "method": "palette-coloured timber and crop primitives",
+  "parts": ["raised-bed", "soil-layers", "trellis", "watering-can", "seed-packets", "mound", "sprout", "leafy", "carrot", "harvest-arc"],
+  "notes": "Consumes the existing growthStage and garden interact points."
+}

@@ -12,6 +12,11 @@
 - **generated.hero.studio** (`generated/hero-studio.json`) — ECOCRAYON WORLD; source: project:docs/superpowers/plans/2026-12-10-ecocrayon-world-plan.md#task-8-village-scene-hero-buildings-player-in-the-world; PROJECT-OWNED-UNLICENSED; attribution not required; recorded 2026-12-11.
 - **generated.hero.gallery** (`generated/hero-gallery.json`) — ECOCRAYON WORLD; source: project:docs/superpowers/plans/2026-12-10-ecocrayon-world-plan.md#task-8-village-scene-hero-buildings-player-in-the-world; PROJECT-OWNED-UNLICENSED; attribution not required; recorded 2026-12-11.
 - **generated.player** (`generated/player.json`) — ECOCRAYON WORLD; source: project:docs/superpowers/plans/2026-12-10-ecocrayon-world-plan.md#task-8-village-scene-hero-buildings-player-in-the-world; PROJECT-OWNED-UNLICENSED; attribution not required; recorded 2026-12-11.
+- **generated.props.vegetation** (`generated/props-vegetation.json`) — ECOCRAYON WORLD; source: project:docs/superpowers/plans/2026-12-13-ecocrayon-stage-8-3d-overhaul.md#vegetation; PROJECT-OWNED-UNLICENSED; attribution not required; recorded 2026-12-14.
+- **generated.stage.village** (`generated/stage-village.json`) — ECOCRAYON WORLD; source: project:docs/superpowers/plans/2026-12-13-ecocrayon-stage-8-3d-overhaul.md#terrain; PROJECT-OWNED-UNLICENSED; attribution not required; recorded 2026-12-14.
+- **generated.stage.garden** (`generated/stage-garden.json`) — ECOCRAYON WORLD; source: project:docs/superpowers/plans/2026-12-13-ecocrayon-stage-8-3d-overhaul.md#garden; PROJECT-OWNED-UNLICENSED; attribution not required; recorded 2026-12-14.
+- **generated.stage.factory** (`generated/stage-factory.json`) — ECOCRAYON WORLD; source: project:docs/superpowers/plans/2026-12-13-ecocrayon-stage-8-3d-overhaul.md#factory; PROJECT-OWNED-UNLICENSED; attribution not required; recorded 2026-12-14.
+- **generated.stage.lighting** (`generated/stage-lighting.json`) — ECOCRAYON WORLD; source: project:docs/superpowers/plans/2026-12-13-ecocrayon-stage-8-3d-overhaul.md#lighting; PROJECT-OWNED-UNLICENSED; attribution not required; recorded 2026-12-14.
 
 ## Imported assets
 

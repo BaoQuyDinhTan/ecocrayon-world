@@ -1,0 +1,6 @@
+{
+  "id": "generated.stage.factory",
+  "method": "palette-coloured machine and interior primitives",
+  "parts": ["floor-route", "wainscot-walls", "beams", "high-windows", "pipes", "pendant-lamps", "door-alcove", "eight-station-machines", "process-particles"],
+  "notes": "Station points, colliders, prefix rules and transient colour contract unchanged."
+}

@@ -1,0 +1,6 @@
+{
+  "id": "generated.stage.lighting",
+  "method": "renderer lighting and contact-shadow configuration",
+  "parts": ["hemisphere-sky-ground", "warm-key", "cool-fill", "tight-1024-shadow-map", "contact-shadow-decals", "fog-depth"],
+  "notes": "One directional shadow map; no postprocessing or new quality setting."
+}

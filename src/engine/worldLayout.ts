@@ -64,6 +64,11 @@ export const HERO_FOOTPRINTS: Record<HeroZoneId, Rectangle> = {
   gallery: { x: -16.5, z: -3, hw: 3.5, hd: 3 },
 }
 
+/** Visual walkway targets from the plaza rim; no collision or path rules. */
+export const VILLAGE_PATHS = (['school', 'garden', 'factory', 'studio', 'gallery'] as const).map(
+  (zone) => ({ zone, target: ZONE_ANCHORS[zone], width: 1.7 }),
+)
+
 /** Garden fence segments; the west side is split around the 2-unit gate gap. */
 export const GARDEN_FENCE: Rectangle[] = [
   { x: 16.5, z: -7, hw: 4.15, hd: 0.15 }, // north rail, inset past the corners
@@ -122,7 +127,7 @@ export interface TreeSpot {
   s: number
 }
 
-function mulberry32(seed: number): () => number {
+export function mulberry32(seed: number): () => number {
   let a = seed >>> 0
   return () => {
     a = (a + 0x6d2b79f5) | 0
@@ -132,13 +137,13 @@ function mulberry32(seed: number): () => number {
   }
 }
 
-function distanceToRect(rect: Rectangle, x: number, z: number): number {
+export function distanceToRect(rect: Rectangle, x: number, z: number): number {
   const dx = Math.max(Math.abs(x - rect.x) - rect.hw, 0)
   const dz = Math.max(Math.abs(z - rect.z) - rect.hd, 0)
   return Math.hypot(dx, dz)
 }
 
-function distanceToSegment(
+export function distanceToSegment(
   px: number,
   pz: number,
   ax: number,

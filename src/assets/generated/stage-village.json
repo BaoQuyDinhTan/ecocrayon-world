@@ -1,0 +1,6 @@
+{
+  "id": "generated.stage.village",
+  "method": "palette-coloured primitive terrain",
+  "parts": ["meadow-layers", "sand-paths", "path-edging", "plaza-cobbles", "seed-carrot-crayon-medallion", "distant-hills", "boundary-fence"],
+  "notes": "No new traversable terrain or collider changes; decoration is non-solid."
+}
