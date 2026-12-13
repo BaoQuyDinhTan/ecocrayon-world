@@ -198,6 +198,7 @@ it('applies the new factory-prefix clearing only to the garden clone', () => {
 
 it('never writes the durable store or the save key', () => {
   const durable = seedDurable(completedSave())
+  const durableRef = useGame.getState().state
   const before = structuredClone(durable)
   const write = vi.spyOn(useGame, 'setState')
   const setItem = vi.fn()
@@ -212,6 +213,7 @@ it('never writes the durable store or the save key', () => {
   expect(practiceSave().progress.factoryStepsDone).toEqual(['receive'])
   useSession.getState().exitPractice()
 
+  expect(useGame.getState().state).toBe(durableRef)
   expect(useGame.getState().state).toEqual(before)
   expect(write).not.toHaveBeenCalled()
   expect(setItem).not.toHaveBeenCalledWith('ecocrayon-save', expect.anything())

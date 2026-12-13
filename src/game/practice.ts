@@ -35,9 +35,12 @@ function isPracticeZone(zone: ZoneId): zone is PracticeZone {
 }
 
 /**
- * Deep-clones the durable save and resets only the entered zone's local
- * progress. Rewards, badges, stars, chapter, unlocks, and all other inventory
- * are copied unchanged, and the durable argument is never mutated.
+ * Deep-clones the durable save and resets the entered zone's local progress.
+ * The garden branch also clears a non-empty factory prefix: a replayed harvest
+ * sets the carrot, and INV4 forbids holding one while factory steps are done,
+ * even inside the ephemeral clone. Rewards, badges, stars, chapter, unlocks,
+ * and all other inventory are copied unchanged, and the durable argument is
+ * never mutated.
  */
 export function createPractice(durable: SaveState, zone: ZoneId): SaveState {
   const clone = structuredClone(durable)
