@@ -295,3 +295,10 @@
 - The first final-head gate run passed `verify` (491 tests) and the asset audit but failed garden E2E once: the avatar stopped 0.07 m from the watering can facing away, and the 90° cone suppressed the prompt (`gardenAction null`). This is a real point-blank usability defect, not a state bug: the bed/can are not colliders, so the avatar can stand on them, and the direction to a point under the avatar is unstable.
 - Fix: garden interaction ignores facing within `0.6 m`; zone doors keep the strict 2.2 m / 90° cone. Added two ZoneTrigger regressions (point-blank facing-away offers the action; 1.0 m facing-away still rejects) and read-only `playerYaw`/`gardenAction` E2E diagnostics. The correction report §7e records the ruling.
 - Verification: focused ZoneTrigger 24/24; garden E2E 10/10 repeats; typecheck and lint pass. The final Stage 4 gate is rerun on the resulting checkpoint before tagging.
+
+## 2026-12-13 — Stage 4 exit
+
+- Final scoped re-review of the point-blank fix passed with no Critical or Important findings. The spec §6 Interaction text now records the 0.6 m garden-point exemption (zone doors unchanged), and the constant/comments live in `gardenPoints.ts`.
+- Stage 4 gate on `f9aca15`: `NODE_OPTIONS=--no-experimental-webstorage npm run verify` exited 0 with 493 tests in 34 files, typecheck, lint, coverage 99.19% statements / 98.22% branches / 100% functions and lines, and the production build. `npx playwright test --project=chromium-hooks` exited 0 with 3/3 (garden flow, garden practice exit, clean school journey). `npm run audit:assets` reported 0 errors; `git diff --check` was clean.
+- Two-viewport visual acceptance evidence is in `/tmp/opencode/stage4-shots/` at 1280×720 and 1920×1080 with zero console errors. VD-17/VD-18 record the accepted placeholder and close practice camera.
+- Stage 4 acceptance is met: garden plant → three waterings → harvest, carrot in the inventory, factory progression, idempotent practice replay, and a visible scene-aware practice exit. Tag `stage-4` on the verified checkpoint. The worktree remains isolated; nothing is merged or deleted.
