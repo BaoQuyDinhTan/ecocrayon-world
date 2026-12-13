@@ -52,6 +52,7 @@ does not block Stages 3–7.
 | VD-10 | World boundary | The visual fence at ±30.2 can be overlapped by about 0.29 m because the player centre clamps at ±30. There is no wall penetration; the effect is cosmetic. | Task 8 review note in `docs/PROGRESS.md`. | Stage 8, A3. Align the visual fence without changing `WORLD_BOUNDS` or collision. |
 | VD-14 | Practice choice dialog | `PracticeChoice` wraps the notice card's two actions in an unstyled `.practice-actions` div, so the existing `.notice-card > button` spacing rule no longer matches and the two-button composition has no dedicated layout rule. | Task 13A review note; `src/ui/screens/PracticeChoice.tsx:27`. | Stage 9, U2. Add a real two-action layout and verify the dialog at both desktop sizes. |
 | VD-15 | School panel at 1280×720 | The three stacked lesson cards exceed the dialog's 672 px content height, so the silhouette card and the in-panel feedback/exit row begin below the fold. The dialog scrolls, focus reaches every control, and all cards are present. | Task 14 visual acceptance; `.playwright-mcp/task14-school-1280x720.png`. | Stage 9, U2. Rebalance the card layout at 720p; do not restyle the notebook system during the functional stages. |
+| VD-16 | School success and failure feedback | Spec §8 asks for a success chime, a star flight to the counter, confetti, and a soft failure wobble. The functional panel ships icon + text only: a check/arrow glyph beside a polite status line, with no sound, star travel, confetti, or wobble. | Task 14 final review; `src/ui/zones/SchoolPanel.tsx:47-53,76-83`. | Stage 9, U2–U3. Add the motion and sound while preserving the icon + text meaning and the reduced-motion path. |
 
 ## Verification and acceptance debt
 
@@ -77,3 +78,4 @@ does not block Stages 3–7.
 | Date | Change |
 |---|---|
 | 2026-12-13 | Register created with the functional-first sequencing amendment. Current UI and 3D accepted as placeholders. |
+| 2026-12-13 | Registered VD-16 for the missing school success/failure effects; the functional panel keeps icon + text. |

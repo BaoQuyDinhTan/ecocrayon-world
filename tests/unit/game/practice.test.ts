@@ -48,6 +48,7 @@ it('never writes the durable store or localStorage', () => {
   const durable = completedSave()
   const before = structuredClone(durable)
   const setItem = vi.fn()
+  useGame.setState({ state: structuredClone(durable) })
   vi.stubGlobal('localStorage', { setItem, getItem: vi.fn(() => null), removeItem: vi.fn() })
   useSession.getState().enterPractice(durable, 'school', { sceneId: 'village', position: { x: 3, y: 0, z: 4 } })
   applyActiveEvent({ type: 'LESSON_ANSWERED', lessonId: 'name.carrot', correct: true })
@@ -56,7 +57,9 @@ it('never writes the durable store or localStorage', () => {
   expect(setItem).not.toHaveBeenCalledWith('ecocrayon-save', expect.anything())
 })
 it('restores the pre-entry scene and position', () => {
-  useSession.getState().enterPractice(completedSave(), 'factory', { sceneId: 'village', position: { x: 3, y: 0, z: 4 } })
+  const durable = completedSave()
+  useGame.setState({ state: durable })
+  useSession.getState().enterPractice(durable, 'factory', { sceneId: 'village', position: { x: 3, y: 0, z: 4 } })
   expect(useSession.getState().mode).toBe('practice')
   expect(useSession.getState().exitPractice()).toEqual({ sceneId: 'village', position: { x: 3, y: 0, z: 4 } })
   expect(useSession.getState().mode).toBe('quest')
@@ -200,7 +203,10 @@ it('routes applyActiveEvent to the practice clone inside practice', () => {
 })
 
 it('clears every practice field and returns to quest mode on resetWorld', () => {
-  useSession.getState().enterPractice(completedSave(), 'gallery', RETURN_POSE)
+  const durable = completedSave()
+  useGame.setState({ state: durable })
+  useSession.getState().enterPractice(durable, 'gallery', RETURN_POSE)
+  expect(useSession.getState().practiceBaseline).not.toBeNull()
   useSession.getState().resetWorld()
   expect(useSession.getState()).toMatchObject({
     mode: 'quest',
@@ -208,12 +214,15 @@ it('clears every practice field and returns to quest mode on resetWorld', () => 
     practiceZone: null,
     practicePrompt: null,
     practiceReturn: null,
+    practiceBaseline: null,
   })
 })
 
 it('leaves no practice state after exit and returns null without an active clone', () => {
   expect(useSession.getState().exitPractice()).toBeNull()
-  useSession.getState().enterPractice(completedSave(), 'factory', RETURN_POSE)
+  const durable = completedSave()
+  useGame.setState({ state: durable })
+  useSession.getState().enterPractice(durable, 'factory', RETURN_POSE)
   expect(useSession.getState().practice).not.toBeNull()
   expect(useSession.getState().exitPractice()).toEqual(RETURN_POSE)
   expect(useSession.getState()).toMatchObject({
@@ -222,8 +231,20 @@ it('leaves no practice state after exit and returns null without an active clone
     practiceZone: null,
     practicePrompt: null,
     practiceReturn: null,
+    practiceBaseline: null,
     panel: null,
     frameloop: 'always',
     nearbyZone: null,
   })
+})
+
+it('throws INV10 when the durable save is tampered with during practice', () => {
+  const durable = completedSave()
+  useGame.setState({ state: durable })
+  useSession.getState().enterPractice(durable, 'school', RETURN_POSE)
+  useGame.getState().setSave((state) => ({ ...state, player: { ...state.player, name: 'Tam' } }))
+
+  expect(() => useSession.getState().exitPractice()).toThrow('INV10')
+  expect(useSession.getState().mode).toBe('quest')
+  expect(useSession.getState().practiceBaseline).toBeNull()
 })

@@ -19,6 +19,7 @@ it('starts in quest mode with no active panel, lock or practice state', () => {
     practiceZone: null,
     practicePrompt: null,
     practiceReturn: null,
+    practiceBaseline: null,
   })
 })
 

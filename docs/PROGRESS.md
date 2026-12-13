@@ -244,4 +244,4 @@
 - Production hook absence: `VITE_TEST_HOOKS= npm run build:prod` contains no `__ECOCRAYON__` string in `dist/assets`; a real Chromium load of the preview on 4174 reported `typeof window.__ECOCRAYON__ = undefined` with no page errors.
 - Plan Steps 1–3 checked. Step 4's commit is this checkpoint; the `stage-3` tag is deliberately left to the controller after the stage gate and review.
 - Cosmetic finding recorded as VD-15 in `docs/design/VISUAL-DEBT.md`: at 1280×720 the stacked cards exceed the dialog height, so the silhouette card and feedback/exit row require scrolling; the dialog scrolls and focus reaches every control. Owner Stage 9.
-- No `SaveState`, persistence, `initialSave`, `store.ts`, `types.ts`, rewards or invariant changes. Next: Task 15, the first-loop E2E and the `stage-3` tag.
+- No `SaveState`, persistence, `initialSave`, `store.ts`, `types.ts`, rewards or invariant changes. Next: Stage 3 exit gate and tag.

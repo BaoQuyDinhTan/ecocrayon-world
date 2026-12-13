@@ -43,7 +43,7 @@ const panels: Partial<Record<PanelId, () => ReactNode>> = {
 function panelFor(zone: ZoneId): PanelId | null {
   if (entryFor(zone) === 'walk') return null
   if (isPanelZone(zone)) return zone
-  // The factory interior lands in Stage 4; keep its existing placeholder.
+  // The factory interior lands in Stage 5; keep its existing placeholder.
   if (zone === 'factory') return 'factory'
   return null
 }

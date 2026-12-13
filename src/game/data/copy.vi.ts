@@ -88,7 +88,7 @@ export const COPY = {
   'lesson.name.potato': 'potato',
   'lesson.name.cabbage': 'cabbage',
   'lesson.color.prompt': 'Cà rốt có màu gì?',
-  'lesson.color.help': 'Nhấn Enter để nhấc, dùng phím mũi tên để chọn màu, rồi nhấn Enter để thả.',
+  'lesson.color.help': 'Nhấn Enter để nhấc, chọn màu bằng mũi tên, Enter để thả.',
   'lesson.color.orange': 'Cam',
   'lesson.color.purple': 'Tím',
   'lesson.color.green': 'Xanh lá',

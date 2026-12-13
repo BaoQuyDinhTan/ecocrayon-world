@@ -161,3 +161,26 @@ performance report, not by further design changes.
 
 **Stop condition:** this correction pass ends here. No code, scaffold, dependency
 install, or commit was made.
+
+---
+
+## 6. Stage 3 execution notes (2026-12-13)
+
+These notes record how the approved requirements were executed. They clarify
+locations and verification mechanics only; they do not change requirements,
+interfaces, rewards, copy meaning, or acceptance criteria.
+
+a. **Task 13 tutorial/objective wiring location.** The tutorial and objective
+   completion wiring landed in `src/app/screens.tsx`, where `TutorialSequence`
+   mounts. `src/app/App.tsx` remains the composition root; no game rule moved
+   into it.
+
+b. **Task 15 preview commands.** The Playwright projects add `--host 127.0.0.1`
+   to each preview command and set `webServer.timeout: 120_000`. Vite preview
+   otherwise bound only `localhost`, and cold builds exceeded the default
+   server timeout while Playwright's `127.0.0.1` health check waited. Both
+   Playwright projects and their `baseURL`s are unchanged.
+
+c. **Walk-in zone practice exit.** Completed walk-in zone practice has no
+   visible exit control yet. It is unreachable in Stage 3 and must be owned by
+   T16/T17 before garden practice ships.

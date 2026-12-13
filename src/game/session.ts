@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { advance } from './advance'
-import { assertInvariants } from './invariants'
+import { assertInvariants, assertPracticeUntouched } from './invariants'
 import { activeSave, advancePractice, createPractice } from './practice'
 import { useGame } from './store'
 import type { GameEvent, PanelId, SaveState, Vec3, ZoneId } from './types'
@@ -22,6 +22,8 @@ export interface Session {
   practiceZone: ZoneId | null
   practicePrompt: ZoneId | null
   practiceReturn: PracticeReturn | null
+  /** Dev-only pre-entry durable snapshot compared on exit; never persisted. */
+  practiceBaseline: SaveState | null
   openPanel: (panel: PanelId) => void
   closePanel: () => void
   setFrameloop: (frameloop: Session['frameloop']) => void
@@ -46,6 +48,7 @@ export const useSession = create<Session>()((set, get) => ({
   practiceZone: null,
   practicePrompt: null,
   practiceReturn: null,
+  practiceBaseline: null,
   openPanel: (panel) => set({ panel, frameloop: 'never', nearbyZone: null }),
   closePanel: () => set({ panel: null, frameloop: 'always' }),
   setFrameloop: (frameloop) => set(frameloop === 'never' ? { frameloop, nearbyZone: null } : { frameloop }),
@@ -60,13 +63,14 @@ export const useSession = create<Session>()((set, get) => ({
     practice: createPractice(durable, zone),
     practiceZone: zone,
     practiceReturn: returnTo,
+    practiceBaseline: structuredClone(durable),
     practicePrompt: null,
     panel: null,
     frameloop: 'always',
     nearbyZone: null,
   }),
   exitPractice: () => {
-    const { practice, practiceReturn } = get()
+    const { practice, practiceReturn, practiceBaseline } = get()
     if (practice === null) return null
     set({
       mode: 'quest',
@@ -74,10 +78,15 @@ export const useSession = create<Session>()((set, get) => ({
       practiceZone: null,
       practicePrompt: null,
       practiceReturn: null,
+      practiceBaseline: null,
       panel: null,
       frameloop: 'always',
       nearbyZone: null,
     })
+    // Spec §7.3: practice must leave the durable save byte-identical.
+    if (import.meta.env.DEV && practiceBaseline !== null) {
+      assertPracticeUntouched(practiceBaseline, useGame.getState().state)
+    }
     return practiceReturn
   },
   resetWorld: () => set(({ worldEpoch }) => ({
@@ -87,6 +96,7 @@ export const useSession = create<Session>()((set, get) => ({
     practiceZone: null,
     practicePrompt: null,
     practiceReturn: null,
+    practiceBaseline: null,
     nearbyZone: null,
     lockedAttempt: null,
   })),
