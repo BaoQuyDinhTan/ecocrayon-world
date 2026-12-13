@@ -819,12 +819,12 @@
   outer signs hide cleanly at 1280; completed school uses a footer row so the
   close never covers feedback; the school star burst is anchored to its
   feedback; studio Clear confirmation intercepts Escape, focuses the alert and
-  restores focus to Clear; RewardFlight skips reduced motion, runs for 1.2 s and
+  restores focus to Clear; RewardFlight skips reduced motion, runs for 1.8 s and
   is covered by a component timer test; the certificate title has a negative
   assertion.
 - Recaptured all affected evidence: completed school both sizes, school
   feedback motion, garden, factory 1280/1920, reward hand-off both sizes,
-  realistic bag dates and the 640×360 title. Evidence is now 33 images.
+  realistic bag dates and the 640×360 title. Evidence is now 33 images; completed-school and reward captures are settled/mid-flight.
 - Final fix-wave gate: 750 tests / 63 files, coverage 99.12/97.49/100/99.82,
   build CSS 7.94 kB gzip / JS 377.47 kB gzip, hooks E2E 18/18 in 7.0 min,
   audit 0, diff check clean.
