@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react'
 import { BoxGeometry, ConeGeometry, CylinderGeometry, Mesh, MeshStandardMaterial, SphereGeometry } from 'three'
 import { artPalette, palette } from '../../../theme'
+import { materials } from '../../art/materials'
 
 /** The minimal per-instance props the merged building parts use. */
 export interface PartProps {
@@ -12,7 +13,7 @@ export interface PartProps {
 
 export type Part = ComponentType<PartProps>
 
-const mergedMaterial = new MeshStandardMaterial({ color: '#FFFFFF', roughness: 0.95, metalness: 0 })
+const mergedMaterial = new MeshStandardMaterial({ ...materials.instanceTint })
 
 /**
  * Shared unit meshes for drei's `Merged`. Every building becomes four instanced

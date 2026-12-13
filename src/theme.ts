@@ -64,6 +64,7 @@ export const artPalette = {
   flowerWhite: palette.cream,
   flowerYellow: palette.sun,
   flowerBlue: '#7EC8E3',
+  instanceTint: '#FFFFFF',
 } as const
 
 export const spacing = {

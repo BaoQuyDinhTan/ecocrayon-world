@@ -48,6 +48,7 @@ export const materials = {
   waxBlue: { color: artPalette.waxBlue, roughness: 0.7, metalness: 0 },
   ink: { color: artPalette.ink, roughness: 0.85, metalness: 0 },
   shadow: { color: artPalette.shadow, roughness: 1, metalness: 0 },
+  instanceTint: { color: artPalette.instanceTint, roughness: 0.95, metalness: 0 },
   flowerPink: { color: artPalette.flowerPink, roughness: 0.9, metalness: 0 },
   flowerWhite: { color: artPalette.flowerWhite, roughness: 0.9, metalness: 0 },
   flowerYellow: { color: artPalette.flowerYellow, roughness: 0.9, metalness: 0 },

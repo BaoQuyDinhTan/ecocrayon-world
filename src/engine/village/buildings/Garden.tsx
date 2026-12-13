@@ -67,11 +67,11 @@ export function Garden() {
                   key={`picket-${railIndex}-${picket}`}
                   position={[
                     rail.x - gardenRect.x + (alongX ? offset : 0),
-                    0.62,
+                    0.54,
                     rail.z - gardenRect.z + (alongX ? 0 : offset),
                   ]}
-                  scale={[0.1, 0.9, 0.1]}
-                  color={picket % 2 === 0 ? artPalette.cream : artPalette.plasterCool}
+                  scale={[0.12, 1.08, 0.12]}
+                  color={picket % 2 === 0 ? artPalette.cream : artPalette.plaster}
                 />
               )
             })
@@ -186,8 +186,9 @@ export function Garden() {
           {/* gate sign on a post beside the open entrance */}
           <Box position={[-4.05, 1.05, -3]} scale={[0.08, 1.4, 0.08]} color={artPalette.timberDark} />
           <Box position={[-4.02, 1.6, -3]} scale={[0.1, 0.62, 0.95]} color={artPalette.cream} />
-          <Sphere position={[-3.95, 1.62, -3]} scale={[0.13, 0.2, 0.13]} color={artPalette.leaf} />
-          <Cylinder position={[-3.94, 1.82, -3]} rotation={[0, 0, Math.PI / 2]} scale={[0.04, 0.2, 0.04]} color={artPalette.leafDark} />
+          <Sphere position={[-3.95, 1.62, -3]} scale={[0.15, 0.22, 0.06]} color={artPalette.leaf} />
+          <Sphere position={[-3.95, 1.72, -3]} scale={[0.05, 0.08, 0.04]} color={artPalette.leafDark} />
+          <Cylinder position={[-3.94, 1.38, -3]} rotation={[0, 0, Math.PI / 2]} scale={[0.035, 0.16, 0.035]} color={artPalette.timberDark} />
         </>
       )}
     </Merged>

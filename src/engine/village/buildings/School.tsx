@@ -14,20 +14,20 @@ export function School() {
           <Box position={[0, 0.55, 0]} scale={[rect.hw * 2 + 0.08, 0.7, rect.hd * 2 + 0.08]} color={artPalette.plasterWarm} />
 
           {/* two gabled roof planes with a ridge and a bell tower */}
-          <Box position={[0, 3.62, 1.38]} rotation={[0.62, 0, 0]} scale={[7.7, 0.2, 3.2]} color={artPalette.roof} />
-          <Box position={[0, 3.62, -1.38]} rotation={[-0.62, 0, 0]} scale={[7.7, 0.2, 3.2]} color={artPalette.roofDark} />
-          <Box position={[0, 4.25, 0]} scale={[7.8, 0.16, 0.26]} color={artPalette.roofDark} />
-          <Box position={[0, 3.02, 1.75]} scale={[7.9, 0.12, 0.24]} color={artPalette.timberDark} />
-          <Box position={[0, 3.02, -1.75]} scale={[7.9, 0.12, 0.24]} color={artPalette.timberDark} />
+          <Box position={[0, 3.88, 1.38]} rotation={[0.62, 0, 0]} scale={[7.7, 0.2, 3.2]} color={artPalette.roof} />
+          <Box position={[0, 3.88, -1.38]} rotation={[-0.62, 0, 0]} scale={[7.7, 0.2, 3.2]} color={artPalette.roofDark} />
+          <Box position={[0, 4.51, 0]} scale={[7.8, 0.16, 0.26]} color={artPalette.roofDark} />
+          <Box position={[0, 3.02, 2.52]} scale={[7.9, 0.12, 0.24]} color={artPalette.timberDark} />
+          <Box position={[0, 3.02, -2.52]} scale={[7.9, 0.12, 0.24]} color={artPalette.timberDark} />
 
-          <Box position={[0, 4.15, -1]} scale={[1.55, 2.1, 1.55]} color={artPalette.plasterWarm} />
-          <Box position={[0, 4.55, -0.2]} scale={[0.72, 1.05, 0.12]} color={artPalette.ink} />
-          <Cylinder position={[0, 4.18, -0.13]} scale={[0.18, 0.16, 0.18]} color={artPalette.sun} />
-          <Cone position={[0, 5.55, -1]} rotation={[0, Math.PI / 4, 0]} scale={[1.2, 0.95, 1.2]} color={artPalette.roof} />
-          <Cylinder position={[0, 6.12, -1]} scale={[0.05, 0.22, 0.05]} color={artPalette.ink} />
-          <Cylinder position={[-2.9, 4.7, -1.5]} scale={[0.05, 1.7, 0.05]} color={artPalette.timberDark} />
-          <Box position={[-2.55, 5.35, -1.5]} scale={[0.7, 0.38, 0.04]} color={artPalette.sun} />
-          <Sphere position={[-2.9, 5.58, -1.5]} scale={[0.09, 0.09, 0.09]} color={artPalette.leaf} />
+          <Box position={[0, 4.3, -1]} scale={[1.55, 2.1, 1.55]} color={artPalette.plasterWarm} />
+          <Box position={[0, 4.7, -0.2]} scale={[0.72, 1.05, 0.12]} color={artPalette.ink} />
+          <Cylinder position={[0, 4.33, -0.13]} scale={[0.18, 0.16, 0.18]} color={artPalette.sun} />
+          <Cone position={[0, 5.8, -1]} rotation={[0, Math.PI / 4, 0]} scale={[1.2, 0.95, 1.2]} color={artPalette.roof} />
+          <Cylinder position={[0, 6.38, -1]} scale={[0.05, 0.22, 0.05]} color={artPalette.ink} />
+          <Cylinder position={[-2.9, 4.95, -1.5]} scale={[0.05, 1.7, 0.05]} color={artPalette.timberDark} />
+          <Box position={[-2.55, 5.6, -1.5]} scale={[0.7, 0.38, 0.04]} color={artPalette.sun} />
+          <Sphere position={[-2.9, 5.83, -1.5]} scale={[0.09, 0.09, 0.09]} color={artPalette.leaf} />
 
           <DoorZ Box={Box} x={0} z={rect.hd + 0.08} facing={1} accent={artPalette.glassDark} />
           <WindowZ Box={Box} x={-2.2} y={1.9} z={rect.hd + 0.08} facing={1} />

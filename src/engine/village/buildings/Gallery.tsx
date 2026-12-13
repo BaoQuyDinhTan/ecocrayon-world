@@ -21,9 +21,9 @@ export function Gallery() {
           <Box position={[rect.hw + 0.08, 1.8, -2.7]} scale={[0.14, 2.95, 0.42]} color={artPalette.timberDark} />
           <Box position={[rect.hw + 0.08, 1.8, 0.2]} scale={[0.14, 2.95, 0.42]} color={artPalette.timberDark} />
           <Box position={[rect.hw + 0.02, 1.8, -1.25]} scale={[0.1, 2.55, 2.55]} color={artPalette.cream} />
-          <Sphere position={[rect.hw + 0.12, 2.3, -1.85]} scale={[0.28, 0.28, 0.08]} color={artPalette.sun} />
-          <Box position={[rect.hw + 0.12, 1.45, -0.7]} rotation={[0, 0, 0.5]} scale={[0.24, 0.48, 0.08]} color={artPalette.leaf} />
-          <Box position={[rect.hw + 0.12, 1.18, -1.1]} rotation={[0, 0, -0.4]} scale={[0.2, 0.38, 0.08]} color={artPalette.leafLight} />
+          <Sphere position={[rect.hw + 0.12, 2.3, -1.85]} scale={[0.06, 0.28, 0.28]} color={artPalette.sun} />
+          <Box position={[rect.hw + 0.12, 1.45, -0.7]} rotation={[0.5, 0, 0]} scale={[0.06, 0.38, 0.2]} color={artPalette.leaf} />
+          <Box position={[rect.hw + 0.12, 1.18, -1.1]} rotation={[-0.4, 0, 0]} scale={[0.06, 0.3, 0.16]} color={artPalette.leafLight} />
 
           <DoorX Box={Box} x={rect.hw + 0.08} z={1.9} facing={1} width={1.25} height={2.0} accent={artPalette.leafDark} />
           <WindowZ Box={Box} x={-1.8} y={1.9} z={-rect.hd - 0.08} facing={-1} width={1.1} height={1.0} />

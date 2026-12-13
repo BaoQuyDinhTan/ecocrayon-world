@@ -59,11 +59,11 @@ export function Factory() {
           {/* pipes on the west wall and crates beside the entrance */}
           <Cylinder position={[-rect.hw - 0.16, 2.45, 1.2]} rotation={[Math.PI / 2, 0, 0]} scale={[0.12, 3.8, 0.12]} color={artPalette.metal} />
           <Cylinder position={[-rect.hw - 0.16, 1.15, 1.2]} rotation={[Math.PI / 2, 0, 0]} scale={[0.09, 3.8, 0.09]} color={artPalette.metalLight} />
-          <Box position={[-3.2, 0.55, -2.25]} scale={[0.9, 0.8, 0.9]} color={artPalette.timber} />
-          <Box position={[-2.5, 0.45, -2.5]} scale={[0.7, 0.6, 0.7]} color={artPalette.timberLight} />
-          <Box position={[-3.05, 1.02, -2.3]} scale={[0.74, 0.16, 0.74]} color={artPalette.timberDark} />
-          <Cylinder position={[3.25, 0.55, -2.3]} scale={[0.38, 1.1, 0.38]} color={artPalette.waxBlue} />
-          <Cylinder position={[3.25, 1.14, -2.3]} scale={[0.4, 0.12, 0.4]} color={artPalette.ink} />
+          <Box position={[-2.7, 0.55, -3.35]} scale={[0.9, 0.8, 0.9]} color={artPalette.timber} />
+          <Box position={[-1.85, 0.45, -3.5]} scale={[0.7, 0.6, 0.7]} color={artPalette.timberLight} />
+          <Box position={[-2.7, 1.02, -3.35]} scale={[0.74, 0.16, 0.74]} color={artPalette.timberDark} />
+          <Cylinder position={[3.0, 0.55, -3.45]} scale={[0.38, 1.1, 0.38]} color={artPalette.waxBlue} />
+          <Cylinder position={[3.0, 1.14, -3.45]} scale={[0.4, 0.12, 0.4]} color={artPalette.ink} />
 
           {/* door awning and loading step */}
           <Box position={[0, 2.42, -rect.hd - 0.55]} rotation={[0.18, 0, 0]} scale={[2.4, 0.12, 1.1]} color={artPalette.roofWarm} />
@@ -72,7 +72,7 @@ export function Factory() {
           <Box position={[1.1, 2.25, -rect.hd - 0.55]} scale={[0.08, 0.4, 0.08]} color={artPalette.ink} />
 
           <Sphere position={[0.74, 1.32, -rect.hd - 0.2]} scale={[0.09, 0.09, 0.09]} color={artPalette.sun} />
-          <Cone position={[-2.2, 3.95, 1.8]} scale={[0.34, 0.45, 0.34]} color={artPalette.roof} />
+          <Cone position={[-2.2, 3.7, 1.8]} scale={[0.34, 0.45, 0.34]} color={artPalette.roof} />
         </>
       )}
     </Merged>
