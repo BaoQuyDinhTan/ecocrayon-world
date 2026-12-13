@@ -102,4 +102,4 @@ Resolve or explicitly accept every item in `docs/design/VISUAL-DEBT.md`:
 - [x] Keyboard-only path, focus trap/restore, labels, live regions and 200% zoom
       checked; no console errors.
 - [x] Unit/component/E2E/typecheck/lint/coverage/build/audit green.
-- [ ] Independent whole-stage review clean before the tag.
+- [x] Independent whole-stage review clean before the tag.
