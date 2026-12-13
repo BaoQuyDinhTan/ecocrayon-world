@@ -40,8 +40,7 @@ afterEach(async () => {
   root = undefined
   triggerFrame = undefined
   container.remove()
-  useSession.getState().closePanel()
-  useSession.getState().setNearbyZone(null)
+  useSession.setState(useSession.getInitialState(), true)
   consumeInteract()
   useGame.getState().reset()
   vi.useRealTimers()
@@ -483,6 +482,30 @@ it('replays the school in practice with the practice header and a keyboard answe
   expect(press(exit, 'Escape')).toBe(true)
   expect(container.querySelector('[role="dialog"]')).toBeNull()
   expect(useSession.getState().mode).toBe('quest')
+  expect(useGame.getState().state).toBe(durable)
+  expect(getPlayerPose()).toEqual(pose)
+  expect(document.activeElement).toBe(world)
+})
+
+it('exits school practice when Escape starts on the dialog section itself', async () => {
+  act(() => useGame.setState({ state: completedSave() }))
+  const world = await enterWorld(true)
+  const durable = useGame.getState().state
+  setPlayerPose({ x: 0, z: -14, yaw: Math.PI })
+  const pose = { ...getPlayerPose() }
+  tickTrigger()
+  expect(press(world, 'Enter')).toBe(true)
+  tickTrigger()
+  clickButton('[role="dialog"] button', COPY['practice.enter'])
+
+  const dialog = find<HTMLElement>('[role="dialog"][aria-modal="true"]')
+  expect(useSession.getState().mode).toBe('practice')
+  dialog.focus()
+  expect(document.activeElement).toBe(dialog)
+
+  expect(press(dialog, 'Escape')).toBe(true)
+  expect(useSession.getState().mode).toBe('quest')
+  expect(container.querySelector('[role="dialog"]')).toBeNull()
   expect(useGame.getState().state).toBe(durable)
   expect(getPlayerPose()).toEqual(pose)
   expect(document.activeElement).toBe(world)

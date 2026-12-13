@@ -58,15 +58,9 @@ export function SchoolPanel({ onClose, getReturnFocus }: {
       className="school-card"
       icon="book"
       getReturnFocus={getReturnFocus}
+      onEscape={onClose}
     >
-      <div
-        className="school-body"
-        onKeyDown={(event) => {
-          if (event.key !== 'Escape') return
-          event.preventDefault()
-          onClose()
-        }}
-      >
+      <div className="school-body">
         <p className="lesson-progress">{COPY['school.progress']}: {done.length}/{LESSONS.length}</p>
         {LESSONS.map((lesson) => {
           const lessonDone = done.includes(lesson.id)
