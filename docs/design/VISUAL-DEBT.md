@@ -50,6 +50,7 @@ does not block Stages 3–7.
 | VD-08 | Typography | The design system proposes Nunito; the build uses installed rounded/system fallbacks. A locally hosted Roman VF subset with Vietnamese coverage needs separate approval, licence, registry entry, and self-hosting. | `docs/design/DESIGN-SYSTEM.md` typography section. | Stage 9, U1. The fallback stack remains viable if the font is not approved. |
 | VD-09 | Close camera and avatar | The avatar can remain visible for one frame when the camera reaches its closest rung because `Player` runs before `CameraRig`. | Task 9 review note in `docs/PROGRESS.md`; deferred by design. | Stage 9, U3. Fix only within the existing camera contract; do not hide the avatar in normal play. |
 | VD-10 | World boundary | The visual fence at ±30.2 can be overlapped by about 0.29 m because the player centre clamps at ±30. There is no wall penetration; the effect is cosmetic. | Task 8 review note in `docs/PROGRESS.md`. | Stage 8, A3. Align the visual fence without changing `WORLD_BOUNDS` or collision. |
+| VD-14 | Practice choice dialog | `PracticeChoice` wraps the notice card's two actions in an unstyled `.practice-actions` div, so the existing `.notice-card > button` spacing rule no longer matches and the two-button composition has no dedicated layout rule. | Task 13A review note; `src/ui/screens/PracticeChoice.tsx:27`. | Stage 9, U2. Add a real two-action layout and verify the dialog at both desktop sizes. |
 
 ## Verification and acceptance debt
 
