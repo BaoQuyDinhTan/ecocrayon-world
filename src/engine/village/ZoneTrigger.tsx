@@ -16,6 +16,7 @@ import {
   GARDEN_CAN,
   GARDEN_INTERACT_HALF_ANGLE,
   GARDEN_INTERACT_RANGE,
+  GARDEN_POINT_BLANK_RANGE,
 } from './gardenPoints'
 
 /**
@@ -43,8 +44,8 @@ const ZONE_TRIGGERS: readonly TriggerPoint[] = [
 
 /**
  * The garden's two interact points, on the soil bed and beside the can. They
- * share the zone trigger's reach and facing cone, and stay in the engine so
- * `game/` never imports the layout.
+ * use the zone trigger's reach and facing cone above point-blank range, and
+ * stay in the engine so `game/` never imports the layout.
  */
 interface GardenInteractPoint {
   at: GardenPoint
@@ -64,10 +65,6 @@ const GARDEN_EVENTS = {
 } as const satisfies Record<GardenAction, 'PLANTED' | 'WATERED' | 'HARVESTED'>
 
 const INTERACT_ANGLE_EPSILON = 1e-9
-// Point-blank interaction ignores facing: the avatar can stand on a garden
-// point, where the direction to it is unstable and a 90° cone would hide the
-// prompt. Zone doors keep the strict cone through `nearestTrigger`.
-const POINT_BLANK_RANGE = 0.6
 
 /** Distance to an interact point, or null outside range or the facing cone. */
 function interactDistance(
@@ -81,7 +78,7 @@ function interactDistance(
   const dz = point.z - pose.z
   const distance = Math.hypot(dx, dz)
   if (!Number.isFinite(distance) || distance > GARDEN_INTERACT_RANGE) return null
-  if (distance <= POINT_BLANK_RANGE) return distance
+  if (distance <= GARDEN_POINT_BLANK_RANGE) return distance
   const delta = Math.atan2(dx, dz) - pose.yaw
   const facing = Math.atan2(Math.sin(delta), Math.cos(delta))
   if (Math.abs(facing) > GARDEN_INTERACT_HALF_ANGLE + INTERACT_ANGLE_EPSILON) return null

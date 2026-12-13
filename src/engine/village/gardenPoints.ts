@@ -22,6 +22,8 @@ export const GARDEN_CAN = {
   z: garden.z + GARDEN_CAN_LOCAL.z,
 }
 
-/** Garden actions share the zone trigger's reach and facing cone. */
+/** Garden actions use the zone trigger's reach and facing cone above 0.6 m. */
 export const GARDEN_INTERACT_RANGE = 2.2
 export const GARDEN_INTERACT_HALF_ANGLE = Math.PI / 4
+/** Point-blank radius where facing is ignored (the avatar can stand on the point). */
+export const GARDEN_POINT_BLANK_RANGE = 0.6

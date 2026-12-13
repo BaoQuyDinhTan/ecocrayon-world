@@ -285,7 +285,10 @@ Additional rules:
 
 Nearest trigger within 2.2 m and inside a 90° total facing cone (half-angle
 `Math.PI / 4`). HUD pill "Nhấn E để …". Garden prompts sit at the bed and the
-can; factory prompts at each station.
+can; factory prompts at each station. At the garden bed and can, facing is
+ignored within 0.6 m because the avatar can stand on the point and its bearing
+is unstable; zone doors keep the full cone. (Stage 4 execution clarification,
+2026-12-13.)
 
 ---
 

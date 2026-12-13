@@ -282,16 +282,17 @@ it.each([
   expect(useGame.getState().state).toBe(before)
 })
 
-it('offers a point-blank garden action even when the avatar faces away', () => {
+it('offers a point-blank garden action even when the avatar faces 180° away', () => {
   useGame.getState().setSave(() => gardenSave())
-  setPlayerPose({ x: BED.x - 0.3, z: BED.z, yaw: Math.PI })
+  // The bed is due east of this pose; yaw -π/2 points due west.
+  setPlayerPose({ x: BED.x - 0.3, z: BED.z, yaw: -Math.PI / 2 })
   frame()
   expect(useSession.getState().nearbyGarden).toBe('plant')
 })
 
-it('still rejects a garden point beyond point-blank while facing away', () => {
+it('still rejects a garden point beyond point-blank while facing 180° away', () => {
   useGame.getState().setSave(() => gardenSave())
-  setPlayerPose({ x: BED.x - 1, z: BED.z, yaw: 0 })
+  setPlayerPose({ x: BED.x - 1, z: BED.z, yaw: -Math.PI / 2 })
   frame()
   expect(useSession.getState().nearbyGarden).toBeNull()
 })
