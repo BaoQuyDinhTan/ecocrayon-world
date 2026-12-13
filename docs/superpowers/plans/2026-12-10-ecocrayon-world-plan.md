@@ -1075,7 +1075,7 @@ git tag stage-3
 - Produces: `applyPlant(state: SaveState)`, `applyWater(state: SaveState)`, `applyHarvest(state: SaveState)`; `growthStage(state): 0|1|2|3`.
 - `applyWater` calls `award(state, \`gp.water.${nextWatering}\`)`; `applyHarvest` calls `awardAll(state, ['item.carrot', 'badge.gardener'])`. Replays are blocked by `awarded`, so practice cannot duplicate a green point, star, or badge.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```ts
 it('plants by consuming the seed', () => {
@@ -1107,15 +1107,15 @@ it('awards each green point and the harvest once, even on replay', () => {
 })
 ```
 
-- [ ] **Step 2: Run to fail; Step 3: implement**
+- [x] **Step 2: Run to fail; Step 3: implement**
 
 `GardenPlot` renders four stage meshes (mound, sprout, leafy, ready) selected by `growthStage`; a 0.6 s scale pop on change; a carrot mesh arcs to the HUD on harvest. Prompts come from T10. `advance` adds the `PLANTED`, `WATERED`, and `HARVESTED` branches, delegating to these functions; no UI component mutates inventory directly.
 
-- [ ] **Step 4: Visual acceptance**
+- [x] **Step 4: Visual acceptance**
 
 Plant, water three times watching each stage appear, harvest, then replay in practice (T13A): HUD green points, stars, and badge do not change on exit; no pop-in, no missing-stage frame.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/game src/engine/village tests/unit/game/garden.test.ts
@@ -1130,7 +1130,7 @@ git commit -m "feat: 3d garden growth loop with harvest"
 
 - [x] **Step 1: Write the spec** — `seedSave(page, gardenReadySave())` from `tests/fixtures/saves.ts`, walk to the bed, plant, walk to the can, water ×3 (each followed by a `waitForFunction` on `waterings`), harvest, assert HUD carrot `1`, green points `3`, stars increased by `3`, badge `gardener`, and objective mentions the factory.
 - [x] **Step 2: Run** — `npx playwright test --project=chromium-hooks tests/e2e/garden.spec.ts`
-- [ ] **Step 3: Commit and tag**
+- [x] **Step 3: Commit and tag**
 
 ```bash
 git add tests/e2e/garden.spec.ts tests/fixtures/saves.ts && git commit -m "test: garden planting to harvest e2e" && git tag stage-4

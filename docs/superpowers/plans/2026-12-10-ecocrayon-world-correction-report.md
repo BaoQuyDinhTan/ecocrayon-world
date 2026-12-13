@@ -184,3 +184,43 @@ b. **Task 15 preview commands.** The Playwright projects add `--host 127.0.0.1`
 c. **Walk-in zone practice exit.** Completed walk-in zone practice has no
    visible exit control yet. It is unreachable in Stage 3 and must be owned by
    T16/T17 before garden practice ships.
+
+---
+
+## 7. Stage 4 execution notes (2026-12-13)
+
+These notes record how the approved requirements were executed. They clarify
+locations and verification mechanics only; they do not change requirements,
+interfaces, rewards, copy meaning, or acceptance criteria.
+
+a. **Garden interaction sensor.** `ZoneTrigger` remains the village's single
+   interact consumer, so the Stage 2 stale-edge guarantee is preserved. The bed
+   `(18.3, -4.8)` and can `(13.6, -4.2)` points, the shared 2.2 m / 90° cone,
+   and the active-save eligibility live in `engine/village/gardenPoints.ts` and
+   `ZoneTrigger`; `GardenPlot` is presentational. Events go through
+   `applyActiveEvent`, never a reducer.
+
+b. **Practice exit and pose restoration.** The visible `Thoát luyện tập` HUD
+   control is shown whenever practice has no panel. `app/practiceExit.ts` owns
+   the exit, uses the pure `restoreScene` helper when the captured scene
+   differs, and sends a one-shot `teleportPlayer` command so the authoritative
+   `Player` ref moves, not only the read-only pose snapshot. `PanelHost` reuses
+   the same helper for the school panel.
+
+c. **ColorMatch hardening.** The Stage 3 deferred issue was a genuine defect:
+   lifting preselected the correct first target, so Enter twice passed without a
+   colour choice. Lifting now starts with no target, arrows select a target, and
+   a bare drop is a no-op; the clean journey and practice UI regressions select
+   deliberately. This changes no lesson data, copy, rewards, or game rules.
+
+d. **Garden fixture and segment E2E.** `gardenReadySave()` is event-built from
+   `initialSave()` through `TUTORIAL_DONE` and the three lesson answers, then
+   gains only the profile. The segment spec seeds it; the full-journey spec
+   remains clean. `walkToPrompt` nudges until the real prompt appears because
+   the final steering quadrant can leave a nearby target outside the facing
+   cone; Playwright runs one worker because parallel headless WebGL pages
+   contend. Both are test infrastructure and do not change gameplay.
+
+e. **Visual presentation.** The garden plot and practice camera remain
+   functional placeholders; VD-17 and VD-18 in
+   [VISUAL-DEBT.md](../../design/VISUAL-DEBT.md) own the polish.
