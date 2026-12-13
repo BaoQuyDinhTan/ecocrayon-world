@@ -262,6 +262,7 @@ it('marks the certificate seen once under StrictMode and shows its dated details
   expect(dialog.textContent).toContain(COPY['certificate.awardedTo'])
   expect(dialog.textContent).toContain('Bin')
   expect(dialog.textContent).toContain(COPY['certificate.body'])
+  expect(dialog.textContent).not.toContain(COMPLETED_TITLE)
   const time = dialog.querySelector('time')
   expect(time?.getAttribute('datetime')).toBe(new Date(COMPLETED_AT).toISOString())
   expect(time?.textContent).toBe(expectedDate(COMPLETED_AT))

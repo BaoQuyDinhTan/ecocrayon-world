@@ -319,7 +319,7 @@ button[data-variant]:active:not(:disabled) {
 .reward-flight {
   position: fixed;
   z-index: 4;
-  top: 42%;
+  top: 58%;
   left: 50%;
   width: 58px;
   height: 58px;
@@ -331,7 +331,7 @@ button[data-variant]:active:not(:disabled) {
   background: var(--notebook-action);
   box-shadow: 0 3px 0 var(--notebook-edge);
   pointer-events: none;
-  animation: reward-flight 900ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  animation: reward-flight 1200ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
 }
 
 .reward-flight .notebook-icon {
@@ -351,7 +351,7 @@ button[data-variant]:active:not(:disabled) {
 
   100% {
     opacity: 0;
-    transform: translate(calc(-50% + 28vw), -30vh) scale(0.9) rotate(10deg);
+    transform: translate(calc(-50% + 29vw), -46vh) scale(0.9) rotate(10deg);
   }
 }
 
@@ -505,5 +505,39 @@ button[data-variant]:active:not(:disabled) {
   .factory-station-label[data-station-id='pour'],
   .factory-station-label[data-station-id='pack'] {
     display: none;
+  }
+}
+
+.school-footer {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  min-height: 56px;
+}
+
+.school-footer .lesson-feedback {
+  position: relative;
+  flex: 1 1 14rem;
+  min-height: 0;
+  margin: 0;
+}
+
+.school-footer .star-burst {
+  inset: auto auto calc(100% + 4px) 0;
+}
+
+.school-footer .school-close {
+  position: static;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+}
+
+@media (max-width: 900px) {
+  .school-footer {
+    align-items: flex-start;
   }
 }

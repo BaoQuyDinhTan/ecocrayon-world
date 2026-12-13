@@ -144,8 +144,8 @@ by Stage 9/10.
 | VD-14 | Addressed — practice choice is a real two-action grid with a primary `Vào`. | `after-practice-*` |
 | VD-15 | Addressed — desktop school is three compact columns; close is sticky and visible at 720p. | `after-school-*` |
 | VD-16 | Addressed — correct/retry SFX, star burst, soft wobble and icon+text feedback; reduced motion removes travel/wobble. | `after-school-feedback-*` |
-| VD-20 | Addressed — labels sit below the HUD, outer signs move inward, and the two off-frame signs hide at 1280 while eight progress dots remain. | `after-factory-1280` |
-| VD-23 | Addressed — a short DOM reward token flies to the HUD on box/badge hand-offs; reduced motion keeps it static. | `RewardFlight`, unit test |
+| VD-20 | Addressed — labels sit below the HUD; at 1920 the inward clamp keeps them ordered without overlap, and at 1280 the two off-frame signs hide while eight progress dots remain. | `after-factory-*` |
+| VD-23 | Addressed — a short DOM reward token flies to the HUD on box/badge hand-offs; reduced motion skips it. | `after-reward-*`, component test |
 | VD-26 | Addressed — studio chrome, responsive canvas, compact palette/tools and sticky close. | `after-studio-*` |
 | VD-27 | Addressed — studio derived shades now use audited `waxGreen`/`waxBlue`/`waxRed` tokens. | palette + materials test |
 | VD-28 | Addressed — two-step Clear confirmation with cancel/confirm. | unit/E2E |
@@ -153,13 +153,13 @@ by Stage 9/10.
 | VD-30 | Addressed — inline hang action, shorter frames at 720p, responsive gallery, certificate without a mutable title. | `after-gallery-*`, `after-certificate-*` |
 | VD-31 | Addressed — one accent `Chơi tiếp`, quieter achievements/certificate actions. | `after-pause-*` |
 | VD-32 | Addressed — practice title is read-only; certificate no longer shows the live newest-painting title. | component tests |
-| VD-12 | Addressed for the MVP — both-size screenshots cover every screen/state; no pixel-diff suite is added. | `evidence/stage9/` |
+| VD-12 | Addressed for the MVP — both-size screenshots now cover the completed school, garden, factory, reward hand-off and 640×360 (200%) title; no pixel-diff suite is added. | `evidence/stage9/` |
 | VD-08 | Accepted for MVP — no external font approval; the installed rounded/system fallback remains, with Vietnamese marks checked in every capture. | Stage 9 review |
 | VD-11 | Accepted — automated evidence cannot prove real screen-reader speech or subjective child feel; manual acceptance remains in the handoff. | Stage 10 report |
 | VD-13 | Deferred to Stage 10 — release frame-time certification requires the reference machine; hooks samples remain budget evidence only. | Stage 10 |
 | VD-18 | Accepted — the garden-gate practice camera stays on the approved ladder/controls; the visible exit and functional E2E remain. | Stage 4/9 evidence |
-| VD-19 | Accepted — the factory doorway now shows the room; the entrance arm still starts in close/first mode and hides the avatar until the player walks in, preserving the camera ladder. | `after-factory-*` |
-| VD-22 | Accepted — mix pots/vat were recomposed; the centre pot can still sit behind the avatar from the default stance, while the outer pots and prompt stay visible. | `after-factory-1280` |
+| VD-19 | Accepted — the factory doorway now shows the room; the entrance arm still starts in close/first mode and hides the avatar until the player walks in, preserving the camera ladder. | `after-factory-*` (Stage 8/9) |
+| VD-22 | Accepted — mix pots/vat were recomposed; the centre pot can still sit behind the avatar from the default stance, while the outer pots and prompt stay visible. | `evidence/stage8/after-factory-1280-mix.png` |
 | VD-24 | Accepted — eight station bodies and the dry gauge ship; per-station camera framing and richer particle systems are not added because they would change the approved camera/process presentation without a functional need. | Stage 9 review |
 
 No functional contract was reopened. The remaining accepted items are explicitly

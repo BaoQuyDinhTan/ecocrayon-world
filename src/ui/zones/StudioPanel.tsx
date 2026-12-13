@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { COPY } from '../../game/data/copy.vi'
 import {
   applyPainting,
@@ -61,6 +61,7 @@ export function StudioPanel({ onClose, getReturnFocus }: {
   const [status, setStatus] = useState('')
   const [confirmClear, setConfirmClear] = useState(false)
   const lastSavedSignature = useRef<string | null>(null)
+  const confirmRef = useRef<HTMLDivElement>(null)
   const practice = mode === 'practice'
   const visibleInk = hasVisibleInk(sketch, PAPER_COLOUR)
   const signature = sketchSignature(sketch)
@@ -95,11 +96,22 @@ export function StudioPanel({ onClose, getReturnFocus }: {
     noteSketchChange()
   }
 
+  function cancelClearing() {
+    setConfirmClear(false)
+    requestAnimationFrame(() => {
+      document.querySelector<HTMLButtonElement>('[data-studio-clear]')?.focus()
+    })
+  }
+
   function confirmClearing() {
     clearSketch(sketch)
     setConfirmClear(false)
     noteSketchChange()
   }
+
+  useEffect(() => {
+    if (confirmClear) confirmRef.current?.focus()
+  }, [confirmClear])
 
   function undoPainting() {
     undoStroke(sketch)
@@ -154,7 +166,7 @@ export function StudioPanel({ onClose, getReturnFocus }: {
       className="studio-card"
       icon="crayon"
       getReturnFocus={getReturnFocus}
-      onEscape={onClose}
+      onEscape={confirmClear ? cancelClearing : onClose}
     >
       <div className="studio-body">
         <StudioCanvas
@@ -166,9 +178,9 @@ export function StudioPanel({ onClose, getReturnFocus }: {
         />
         <p className="studio-hint">{COPY['studio.keyboardHelp']}</p>
         {confirmClear && (
-          <div className="studio-clear-confirm" role="group" aria-label={COPY['studio.clearConfirm']}>
+          <div className="studio-clear-confirm" role="alert" aria-label={COPY['studio.clearConfirm']} tabIndex={-1} ref={confirmRef}>
             <strong>{COPY['studio.clearConfirm']}</strong>
-            <Button variant="plain" onClick={() => setConfirmClear(false)}>{COPY['studio.clearCancel']}</Button>
+            <Button variant="plain" onClick={cancelClearing}>{COPY['studio.clearCancel']}</Button>
             <Button onClick={confirmClearing}>{COPY['studio.clearYes']}</Button>
           </div>
         )}

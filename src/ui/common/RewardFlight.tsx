@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useActiveSave } from '../../game/session'
+import { useGame } from '../../game/store'
+import { useReducedMotion } from '../../lib/useReducedMotion'
 import { NotebookIcon } from './NotebookIcon'
 
 export interface RewardSnapshot {
@@ -23,6 +25,7 @@ export function rewardFlightFor(previous: RewardSnapshot, next: RewardSnapshot):
  */
 export function RewardFlight() {
   const save = useActiveSave()
+  const reducedMotion = useReducedMotion(useGame((store) => store.state.settings.reducedMotion))
   const previous = useRef<RewardSnapshot>({
     boxes: save.inventory.crayonBoxes,
     badges: save.rewards.badges.length,
@@ -40,11 +43,11 @@ export function RewardFlight() {
 
     const key = Date.now()
     setFlight({ kind, key })
-    const timer = window.setTimeout(() => setFlight(null), 950)
+    const timer = window.setTimeout(() => setFlight(null), 1250)
     return () => window.clearTimeout(timer)
   }, [save.inventory.crayonBoxes, save.rewards.badges.length])
 
-  if (flight === null) return null
+  if (flight === null || reducedMotion) return null
   return (
     <div className="reward-flight" key={flight.key} aria-hidden="true">
       <NotebookIcon name={flight.kind === 'crayon' ? 'crayon' : 'star'} />

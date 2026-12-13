@@ -66,7 +66,7 @@ export function Toolbar({ selectedColor, onColor, brush, onBrush, eraser, onEras
         >
           {COPY['studio.eraser']}
         </Button>
-        <Button variant="plain" onClick={onClear}>
+        <Button variant="plain" data-studio-clear onClick={onClear}>
           {COPY['studio.clear']}
         </Button>
         <Button variant="plain" disabled={!canUndo} onClick={onUndo}>

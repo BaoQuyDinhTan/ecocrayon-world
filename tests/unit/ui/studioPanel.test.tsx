@@ -206,6 +206,10 @@ it('confirms Clear and can cancel without losing the sketch', async () => {
 
   act(() => findButton(dialog, COPY['studio.clear']).click())
   expect(dialog.textContent).toContain(COPY['studio.clearConfirm'])
+  expect(press(dialog, 'Escape')).toBe(true)
+  expect(container.querySelector('[role="dialog"]')).not.toBeNull()
+  expect(save.disabled).toBe(false)
+  act(() => findButton(dialog, COPY['studio.clear']).click())
   act(() => findButton(dialog, COPY['studio.clearCancel']).click())
   expect(save.disabled).toBe(false)
 

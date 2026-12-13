@@ -80,18 +80,20 @@ export function SchoolPanel({ onClose, getReturnFocus }: {
           }
           return <SilhouettePick key={lesson.id} lesson={lesson} done={lessonDone} onAnswer={onAnswer} />
         })}
-        <p className="lesson-feedback" role="status" aria-live="polite" tabIndex={-1} ref={status}>
-          {message && (
-            <>
-              <NotebookIcon name={allDone || feedback === 'correct' ? 'check' : 'arrow'} />
-              {' '}{message}
-              {feedback === 'correct' && <StarBurst key={burst} />}
-            </>
-          )}
-        </p>
-        <Button className="school-close" variant="plain" onClick={onClose}>
-          {mode === 'practice' ? COPY['practice.exit'] : COPY['panel.close']}
-        </Button>
+        <footer className="school-footer">
+          <p className="lesson-feedback" role="status" aria-live="polite" tabIndex={-1} ref={status}>
+            {message && (
+              <>
+                <NotebookIcon name={allDone || feedback === 'correct' ? 'check' : 'arrow'} />
+                {' '}{message}
+                {feedback === 'correct' && <StarBurst key={burst} />}
+              </>
+            )}
+          </p>
+          <Button className="school-close" variant="plain" onClick={onClose}>
+            {mode === 'practice' ? COPY['practice.exit'] : COPY['panel.close']}
+          </Button>
+        </footer>
       </div>
     </PanelShell>
   )

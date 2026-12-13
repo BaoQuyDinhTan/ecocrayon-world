@@ -794,17 +794,39 @@
   hand-offs.
 - Camera: reordered CameraRig before Player so the obstruction ladder resolves
   before the avatar reads `hidePlayer` (fixes the one-frame close-rung flash).
-- Evidence: `docs/design/evidence/stage9/` contains both-size captures of title,
-  avatar, HUD, school (+feedback), studio, gallery, achievements, certificate,
-  pause, settings, bag, practice choice and factory.
+- Evidence: `docs/design/evidence/stage9/` contains 33 both-size captures of
+  title, avatar, HUD, completed school (+feedback), garden, factory, reward
+  hand-off, studio, gallery, achievements, certificate, pause, settings, bag,
+  practice choice and the 640×360 (200%) title. The fix wave added the missing
+  completed-school/garden/reward states and recaptured the 1920 factory labels.
 - Gate on the final code checkpoint: `NODE_OPTIONS=--no-experimental-webstorage
-  npm run verify` exited 0 with 748 tests in 62 files, typecheck, lint,
+  npm run verify` exited 0 with 750 tests in 63 files, typecheck, lint,
   coverage 99.12% statements / 97.49% branches / 100% functions / 99.82%
   lines, and the production build. Full `chromium-hooks` E2E passed 18/18 in
-  7.1 min. `npm run audit:assets` reported 0 errors; `git diff --check` clean.
-  Production build: CSS 7.87 kB gzip, JS 377.35 kB gzip.
+  6.9 min. `npm run audit:assets` reported 0 errors; `git diff --check` clean.
+  Production build: CSS 7.94 kB gzip, JS 377.48 kB gzip (rechecked after the
+  Stage 9 fix wave).
 - Debt: VD-06/07/09/12/14/15/16/20/23/26–32 resolved; VD-08 (font fallback),
   VD-11 (manual screen-reader feel), VD-13 (Stage 10 reference perf), VD-18/19/
   22/24 (camera/particle contract) explicitly accepted with evidence.
 - Next: independent whole-stage review, any scoped fix wave, then the final
   documentation checkpoint and `stage-9` tag; then Stage 10.
+
+
+## 2026-12-14 — Stage 9 whole-stage fix wave
+
+- Fixed the review findings: factory labels no longer collide at 1920 and the
+  outer signs hide cleanly at 1280; completed school uses a footer row so the
+  close never covers feedback; the school star burst is anchored to its
+  feedback; studio Clear confirmation intercepts Escape, focuses the alert and
+  restores focus to Clear; RewardFlight skips reduced motion, runs for 1.2 s and
+  is covered by a component timer test; the certificate title has a negative
+  assertion.
+- Recaptured all affected evidence: completed school both sizes, school
+  feedback motion, garden, factory 1280/1920, reward hand-off both sizes,
+  realistic bag dates and the 640×360 title. Evidence is now 33 images.
+- Final fix-wave gate: 750 tests / 63 files, coverage 99.12/97.49/100/99.82,
+  build CSS 7.94 kB gzip / JS 377.48 kB gzip, hooks E2E 18/18 in 6.9 min,
+  audit 0, diff check clean.
+- Next: scoped re-review of the fix wave, final debt/plan correction, then
+  `stage-9` tag.

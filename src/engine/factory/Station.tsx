@@ -45,7 +45,7 @@ export function Station({
   const accent = STATUS_COLOR[status]
   // Pull the outer labels inward so the HUD's top-right cluster does not cover
   // the current station's sign at 1280.
-  const labelX = x > 4 ? -1.6 : x < -4 ? 1.6 : 0
+  const labelX = x > 4 ? -0.8 : x < -4 ? 0.8 : 0
   return (
     <group position={[x, 0, z]}>
       {/* cabinet, front panel, accent, worktop and backboard in one batch */}
