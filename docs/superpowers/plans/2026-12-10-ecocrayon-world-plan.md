@@ -1304,12 +1304,15 @@ git commit -m "feat: factory polish, copy and station framing"
 - [x] **Step 1: Write the spec** — `seedSave(page, factoryReadySave())`, closed-loop walk through all eight stations, asserting the step index after each; ends with the box in the HUD and studio unlocked.
 - [x] **Step 2: Add the perf sample** — collects rAF deltas over the factory route, writes `perf-report.json`; the script prints the numbers and never exits non-zero on a slow frame (release target, not a CI gate).
 - [x] **Step 3: Run** — `npx playwright test --project=chromium-hooks tests/e2e/factory.spec.ts` and `node scripts/perf-sample.mjs`
-- [ ] **Step 4: Commit and tag**
+- [x] **Step 4: Commit and tag**
 
 ```bash
 git add tests/e2e/factory.spec.ts tests/fixtures/saves.ts scripts/perf-sample.mjs src
 git commit -m "test: factory e2e with perf sampling" && git tag stage-5
 ```
+
+The task checkpoint committed the E2E/fixtures/perf script; `stage-5` is tagged
+by the controller after the stage gate and whole-stage review (AGENTS §9).
 
 ---
 
