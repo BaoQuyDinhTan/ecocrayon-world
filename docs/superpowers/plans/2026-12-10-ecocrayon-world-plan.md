@@ -1328,7 +1328,7 @@ by the controller after the stage gate and whole-stage review (AGENTS §9).
 - Produces: `createSketch(): Sketch`; `beginStroke(sketch, p, brush, color)`; `addPoint(sketch, p)`; `endStroke(sketch)`; `undo(sketch)`; `drawTo(ctx: Ctx2D, sketch, size)`; `moveCursor(cursor, dx, dy, size)`; `stamp(sketch, cursor, color, brush)`.
 - A snapshot is taken only in `endStroke`; `addPoint` extends the live stroke. `stamp` is one completed stroke.
 
-- [ ] **Step 1: Write the failing tests (Review Focus #5)**
+- [x] **Step 1: Write the failing tests (Review Focus #5)**
 
 ```ts
 it('takes one snapshot per completed freehand stroke', () => {
@@ -1362,9 +1362,9 @@ it('caps history at 20 completed strokes', () => {
 })
 ```
 
-- [ ] **Step 2: Run to fail; Step 3: implement** with a `Ctx2D` interface so tests run without a real canvas. History stores completed stroke sets, not per-point snapshots.
+- [x] **Step 2: Run to fail; Step 3: implement** with a `Ctx2D` interface so tests run without a real canvas. History stores completed stroke sets, not per-point snapshots.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add src/ui/zones/studio tests/unit/ui/strokes.test.ts
@@ -1382,7 +1382,7 @@ git commit -m "feat: sketch model with stroke undo and keyboard cursor"
 - Produces: `PAINTING_KEY = 'ecocrayon-paintings-v1'`; `encodePainting(canvas, quality = 0.8): { dataUrl: string; bytes: number }`; `isWebpDataUrl(dataUrl): boolean`; `assertPaintingSize(bytes): void` (throws over 400 000); `writePainting(id, dataUrl, bytes): void` (separate key, quota-safe, rejects non-WebP and oversize); `readPainting(id): string | null`; `prunePaintings(keepIds: string[]): void` (delete image data for dropped ids); `applyPainting(state: SaveState, meta: PaintingMeta): SaveState` (metadata only, idempotent by painting id, cap 2, oldest replaced); `PaintingMeta = { id; title; createdAt }`.
 - `advance` handles `PAINTING_SAVED` by delegating to `applyPainting` and awarding `badge.artist` once; `applyPainting` itself never awards. Save is disabled in practice. `PanelHost` registers `studio`; the panel reads `useActiveSave()`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```ts
 // withStudio(save) sets chapter 'studio', unlocks studio, and adds the box; meta(id) builds PaintingMeta.
@@ -1430,13 +1430,13 @@ it('awards the artist badge once and treats a repeated painting id as a no-op', 
 
 The fake canvas exposes only `toDataURL` and a configured byte count; `encodePainting` is tested as the real wrapper, not by pretending a stub can re-encode itself.
 
-- [ ] **Step 2: Run to fail; Step 3: implement**
+- [x] **Step 2: Run to fail; Step 3: implement**
 
 Eight palette swatches, brushes 6/14/26, eraser, clear, undo, arrow-key cursor + Space stamp, save button. On save, derive the next metadata with `applyPainting` as a pure preview (for the kept-id list), write the WebP to `PAINTING_KEY`, call `prunePaintings` with the kept ids, then dispatch `advance(state, { type: 'PAINTING_SAVED', meta })` through the durable store; that branch applies the metadata and awards `badge.artist` once. The panel never calls `applyPainting` or `award` directly. `reset()` now calls `prunePaintings([])` after clearing the save, so a reset removes both metadata and image data. Quota failure path: catch, keep in memory, do not advance metadata, show "Không lưu được tranh, thử lại nhé!". Practice shows "Luyện tập — không lưu" and disables the button.
 
-- [ ] **Step 4: Visual acceptance** — draw with the mouse; draw with arrows and Space; undo; save; the painting appears in the gallery metadata without a page reload; a second save replaces the oldest image; practice save is disabled.
+- [x] **Step 4: Visual acceptance** — draw with the mouse; draw with arrows and Space; undo; save; the painting appears in the gallery metadata without a page reload; a second save replaces the oldest image; practice save is disabled.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/ui src/game tests/unit/ui tests/unit/game/paintings.test.ts
@@ -1449,10 +1449,10 @@ git commit -m "feat: studio canvas with separated painting storage"
 - Create: `tests/e2e/studio.spec.ts`
 - Modify: `tests/fixtures/saves.ts` (add `studioReadySave()`)
 
-- [ ] **Step 1: Spec A** — `seedSave(page, studioReadySave())`, mouse draw + save + gallery unlock; assert painting metadata and that `ecocrayon-paintings-v1` holds the image.
-- [ ] **Step 2: Spec B** — keyboard only: focus canvas, arrow keys, Space ≥ 10 times, save. Asserts a painting exists and the artist badge appears.
-- [ ] **Step 3: Spec C** — seed `studioReadySave`, save one painting to complete the studio, exit, then re-enter in practice: confirm the save button is disabled and the durable save/painting key are unchanged after exit.
-- [ ] **Step 4: Run and commit and tag**
+- [x] **Step 1: Spec A** — `seedSave(page, studioReadySave())`, mouse draw + save + gallery unlock; assert painting metadata and that `ecocrayon-paintings-v1` holds the image.
+- [x] **Step 2: Spec B** — keyboard only: focus canvas, arrow keys, Space ≥ 10 times, save. Asserts a painting exists and the artist badge appears.
+- [x] **Step 3: Spec C** — seed `studioReadySave`, save one painting to complete the studio, exit, then re-enter in practice: confirm the save button is disabled and the durable save/painting key are unchanged after exit.
+- [x] **Step 4: Run and commit and tag**
 
 ```bash
 npx playwright test --project=chromium-hooks tests/e2e/studio.spec.ts
