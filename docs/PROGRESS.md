@@ -198,3 +198,10 @@
 - Created [docs/design/VISUAL-DEBT.md](design/VISUAL-DEBT.md) as the single register for accepted placeholder baselines, known deferred defects, and verification debt. Updated [VISUAL-REFINEMENT.md](design/VISUAL-REFINEMENT.md), [ART-DIRECTION.md](design/ART-DIRECTION.md), and [DESIGN-SYSTEM.md](design/DESIGN-SYSTEM.md) to mark the current UI/3D as frozen placeholders and assign each item to Stage 8, 9, or 10.
 - Verification: `git diff --check` passed; a local-link check across the seven changed documentation files resolved every relative link. This checkpoint changes documentation only, so the `ec88deb` code-gate result remains the product baseline; no tests or product code were rerun or changed.
 - Blocker: none. Next: the user reviews the revised roadmap and chooses subagent-driven or native execution for Stage 3 (School and the Quest Axis, Tasks 12–15 + T13A).
+
+## 2026-12-13 — Stage 3 Task 12: Rewards table and idempotent `award`
+
+- Added `src/game/rewards.ts` with `REWARDS` covering all 19 `RewardId` members from spec §14 (including the deferred `badge.ecohero` and four certificate placeholders) plus pure `award`/`awardAll`; `award` returns the state untouched when the id is already in `rewards.awarded`, caps 0/1 items at 1, and never duplicates a badge.
+- TDD: `tests/unit/game/rewards.test.ts` failed first with `Cannot find module '../../../src/game/rewards'`; after implementation 11/11 focused tests pass. The brief's 18-star test needed one local `RewardId[]` annotation to satisfy strict typecheck; test behaviour is unchanged.
+- `npm run typecheck` and `npm run lint` passed. Full suite with coverage: 405 tests in 29 files passed; gated coverage 99.71% statements, 99.64% branches, 100% functions/lines. No new copy, save, or invariant changes.
+- Next: Task 13, wiring `award`/`awardAll` into the pure `advance` quest router.

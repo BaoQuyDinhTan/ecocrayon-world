@@ -749,7 +749,7 @@ git tag stage-2
 - Produces: `REWARDS: Record<RewardId, RewardDef>`; `award(state: SaveState, id: RewardId): SaveState`; `awardAll(state: SaveState, ids: RewardId[]): SaveState`; `RewardDef = { stars?: number; green?: number; badge?: BadgeId; item?: 'seeds'|'carrot'|'crayonbox' }`.
 - Garden ids are explicit: `gp.water.1`, `gp.water.2`, `gp.water.3` (1 green each), `item.carrot` (+3 stars), `badge.gardener` (badge). They are consumed by T16, not by a separate UI path.
 
-- [ ] **Step 1: Write the failing tests (Review Focus #4)**
+- [x] **Step 1: Write the failing tests (Review Focus #4)**
 
 ```ts
 it('grants stars once', () => {
@@ -771,9 +771,9 @@ it('totals 18 stars across the MVP table', () => {
 })
 ```
 
-- [ ] **Step 2: Run to fail; Step 3: implement the §14 table verbatim**
+- [x] **Step 2: Run to fail; Step 3: implement the §14 table verbatim**
 
-- [ ] **Step 4: Run to pass; Step 5: Commit**
+- [x] **Step 4: Run to pass; Step 5: Commit**
 
 ```bash
 git add src/game/rewards.ts tests/unit/game/rewards.test.ts
