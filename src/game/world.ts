@@ -51,6 +51,18 @@ export function isUnlocked(state: SaveState, zone: ZoneId): boolean {
   return isZoneId(zone) && state.world.unlockedZones.includes(zone)
 }
 
+/** Adds a zone to the monotonic unlock list; a repeated or invalid zone is a no-op. */
+export function unlockZone(state: SaveState, zone: ZoneId): SaveState {
+  if (!isZoneId(zone) || state.world.unlockedZones.includes(zone)) return state
+  return {
+    ...state,
+    world: {
+      ...state.world,
+      unlockedZones: [...state.world.unlockedZones, zone],
+    },
+  }
+}
+
 /**
  * Nearest trigger within `maxDist` and inside a 90° facing cone (half-angle
  * `halfAngle`) whose direction is `yaw` (yaw 0 = +Z, matching `stepPlayer`).

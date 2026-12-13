@@ -205,3 +205,11 @@
 - TDD: `tests/unit/game/rewards.test.ts` failed first with `Cannot find module '../../../src/game/rewards'`; after implementation 11/11 focused tests pass. The brief's 18-star test needed one local `RewardId[]` annotation to satisfy strict typecheck; test behaviour is unchanged.
 - `npm run typecheck` and `npm run lint` passed. Full suite with coverage: 405 tests in 29 files passed; gated coverage 99.71% statements, 99.64% branches, 100% functions/lines. No new copy, save, or invariant changes.
 - Next: Task 13, wiring `award`/`awardAll` into the pure `advance` quest router.
+
+## 2026-12-13 — Stage 3 Task 13: Quest router and derived objectives
+
+- Added `src/game/advance.ts` with `advance` (only `TUTORIAL_DONE` and `LESSON_ANSWERED` in this task; every other event returns the same reference) and `objectiveFor` for all seven chapters. Correct lessons award `lesson.<id>`; the third also awards `item.seeds` and `badge.scholar`, unlocks the garden through the new monotonic `unlockZone` in `src/game/world.ts`, and moves the chapter to `garden`. `Objective` was added to `types.ts`, objective copy keys to `copy.vi.ts`, the objective pill now reads durable state, and the tutorial completion writes through `useGame.setSave`.
+- Added `tests/unit/game/fuzz.ts`: deterministic `eventFuzz(n)` whose opening prefix covers every `GameEvent` variant and payload in quest order, then repeats type-valid events pseudo-randomly. The module is reusable unchanged by T16/T19/T27/T30.
+- TDD: `tests/unit/game/advance.test.ts` failed first with `Cannot find module '../../../src/game/advance'` (0 tests collected); after implementation the focused suite passed 15/15. Adjacent advance/world/copy/shell/settings suites passed 103/103. `npm run typecheck` and `npm run lint` passed.
+- Full suite with coverage: 420 tests in 30 files passed; gated `src/game` coverage 99.67% statements, 99.61% branches, 100% functions/lines. `advance.ts` is 96.29% statement and 95.23% branch covered; the only uncovered line is the unreachable runtime guard for a lesson id outside the closed `LessonId` union. No save schema, persistence, `initialSave`, or `invariants.ts` changes.
+- Next: Task 13A, the practice shell and per-zone reset.

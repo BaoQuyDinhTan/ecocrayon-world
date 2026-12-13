@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { World, type CameraInput, type CameraStatus } from '../engine/World'
 import { getPlayerPose, requestInteract, resetPlayerPose, SPAWN_PLAYER_POSE } from '../engine/player/pose'
 import { HERO_FOOTPRINTS, WORLD_BOUNDS, ZONE_ANCHORS } from '../engine/worldLayout'
+import { advance } from '../game/advance'
 import { COPY } from '../game/data/copy.vi'
 import { useSession } from '../game/session'
 import { useGame } from '../game/store'
@@ -126,6 +127,7 @@ function WorldScreen() {
       </div>
       {chapter === 'intro' && tutorialDoneForEpoch !== worldEpoch && (
         <TutorialSequence key={worldEpoch} zoneClaimsEnter={zoneClaimsEnter} onComplete={() => {
+          useGame.getState().setSave((save) => advance(save, { type: 'TUTORIAL_DONE' }))
           setTutorialDoneForEpoch(worldEpoch)
           heading.current?.focus()
         }} />

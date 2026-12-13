@@ -1,0 +1,68 @@
+import { COPY, type CopyKey } from './data/copy.vi'
+import { award, awardAll } from './rewards'
+import type { Chapter, GameEvent, LessonId, Objective, SaveState, ZoneId } from './types'
+import { unlockZone } from './world'
+
+const LESSONS: readonly LessonId[] = ['name.carrot', 'color.match', 'shape.carrot']
+
+const OBJECTIVE_TABLE: Record<Chapter, { key: CopyKey; zone: ZoneId }> = {
+  intro: { key: 'objective.intro', zone: 'school' },
+  school: { key: 'objective.school', zone: 'school' },
+  garden: { key: 'objective.garden', zone: 'garden' },
+  factory: { key: 'objective.factory', zone: 'factory' },
+  studio: { key: 'objective.studio', zone: 'studio' },
+  gallery: { key: 'objective.gallery', zone: 'gallery' },
+  complete: { key: 'objective.complete', zone: 'gallery' },
+}
+
+/** The current goal, derived from the chapter and never stored in a save. */
+export function objectiveFor(state: SaveState): Objective {
+  const { key, zone } = OBJECTIVE_TABLE[state.quest.chapter]
+  return { text: COPY[key], zone }
+}
+
+function moveChapter(state: SaveState, chapter: Chapter): SaveState {
+  if (state.quest.chapter === chapter) return state
+  return { ...state, quest: { ...state.quest, chapter } }
+}
+
+function applyTutorialDone(state: SaveState): SaveState {
+  return state.quest.chapter === 'intro' ? moveChapter(state, 'school') : state
+}
+
+function applyLessonAnswered(
+  state: SaveState,
+  lessonId: LessonId,
+  correct: boolean,
+): SaveState {
+  const chapter = state.quest.chapter
+  if (!correct || !LESSONS.includes(lessonId)) return state
+  if (chapter !== 'intro' && chapter !== 'school') return state
+  if (state.progress.lessonsDone.includes(lessonId)) return state
+
+  // Answering before the tutorial finishes still enters the school chapter.
+  const normalized = chapter === 'intro' ? moveChapter(state, 'school') : state
+  const lessonsDone = [...normalized.progress.lessonsDone, lessonId]
+  let next = award(normalized, `lesson.${lessonId}`)
+  next = { ...next, progress: { ...next.progress, lessonsDone } }
+  if (lessonsDone.length !== LESSONS.length) return next
+
+  next = awardAll(next, ['item.seeds', 'badge.scholar'])
+  return moveChapter(unlockZone(next, 'garden'), 'garden')
+}
+
+/**
+ * The only quest router. Branches are added incrementally per stage; every
+ * event a branch does not own returns the same state reference, and chapter
+ * moves are always forward.
+ */
+export function advance(state: SaveState, event: GameEvent): SaveState {
+  switch (event.type) {
+    case 'TUTORIAL_DONE':
+      return applyTutorialDone(state)
+    case 'LESSON_ANSWERED':
+      return applyLessonAnswered(state, event.lessonId, event.correct)
+    default:
+      return state
+  }
+}

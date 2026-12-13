@@ -61,6 +61,12 @@ export interface PaintingMeta {
   createdAt: number
 }
 
+/** Derived from `quest.chapter`; never persisted in `SaveState`. */
+export interface Objective {
+  text: string
+  zone: ZoneId
+}
+
 export type CameraMode = 'drag' | 'free-look'
 
 export interface CameraSettings {

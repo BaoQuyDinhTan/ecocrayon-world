@@ -791,7 +791,7 @@ git commit -m "feat: idempotent reward ledger"
 - Consumes: `award` (T12).
 - Produces: `advance(state: SaveState, event: GameEvent): SaveState`; `objectiveFor(state: SaveState): { text: string; zone: ZoneId }` (derived, never stored); test-only `eventFuzz(n): GameEvent[]` in `tests/unit/game/fuzz.ts`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```ts
 it('tutorial moves intro → school', () =>
@@ -826,11 +826,11 @@ it('keeps invariants over a fuzz sequence of random events', () => {
 })
 ```
 
-- [ ] **Step 2: Run to fail; Step 3: implement**
+- [x] **Step 2: Run to fail; Step 3: implement**
 
 Each correct `LESSON_ANSWERED` awards `lesson.<id>` (+2 stars); the third also awards `item.seeds` and `badge.scholar` through `awardAll` before unlocking the garden. Chapter guards per stage table, implemented incrementally: T13 covers `intro` → `school` and the garden unlock; T16 adds the garden events and their rewards; T19 adds the factory branch (delegating to `applyFactoryStep`); T27 adds the painting branch (delegating to `applyPainting`); T30 adds the hang branch. An event for a chapter that is not yet implemented is ignored, so each task's tests stay green on its own. `App.tsx` now wires `TutorialSequence.onComplete` to `advance({ type: 'TUTORIAL_DONE' })`. The fuzz helper generates typed events and is reused by T16/T19/T27/T30.
 
-- [ ] **Step 4: Run to pass; Step 5: Commit**
+- [x] **Step 4: Run to pass; Step 5: Commit**
 
 ```bash
 git add src/game tests/unit/game/advance.test.ts tests/unit/game/fuzz.ts
