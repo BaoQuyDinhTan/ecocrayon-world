@@ -1,6 +1,13 @@
 import { expect, it } from 'vitest'
 import { distanceToPoint } from '../../../src/engine/collision/colliders'
-import { TREE_SPOTS, VILLAGE_COLLIDERS, WORLD_BOUNDS, ZONE_ANCHORS } from '../../../src/engine/worldLayout'
+import {
+  PLAZA_RADIUS,
+  TREE_SPOTS,
+  VILLAGE_COLLIDERS,
+  VILLAGE_PATHS,
+  WORLD_BOUNDS,
+  ZONE_ANCHORS,
+} from '../../../src/engine/worldLayout'
 import type { Collider } from '../../../src/game/types'
 
 // --- Verbatim from the plan (Task 8, Step 1) ---
@@ -62,4 +69,15 @@ it('keeps colliders from overlapping each other', () => {
 
 it('scatters vegetation around the village', () => {
   expect(TREE_SPOTS.length).toBeGreaterThanOrEqual(12)
+})
+
+
+it('renders one walkway per hero zone from the shared plaza radius', () => {
+  expect(PLAZA_RADIUS).toBe(6)
+  expect(VILLAGE_PATHS.map(({ zone }) => zone).sort())
+    .toEqual(['factory', 'gallery', 'garden', 'school', 'studio'])
+  for (const path of VILLAGE_PATHS) {
+    expect(path.width).toBe(1.6)
+    expect(path.target).toBe(ZONE_ANCHORS[path.zone])
+  }
 })

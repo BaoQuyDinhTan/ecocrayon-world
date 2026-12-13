@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useActiveScene, type Session } from '../game/session'
 import { useGame } from '../game/store'
 import { useReducedMotion } from '../lib/useReducedMotion'
-import { palette } from '../theme'
+import { artPalette } from '../theme'
 import {
   CAMERA_FOV,
   CAMERA_NEAR,
@@ -54,6 +54,8 @@ export function World({ frameloop, ...controls }: { frameloop: Session['frameloo
   return (
     <Canvas
       aria-hidden="true"
+      shadows
+      dpr={[1, 2]}
       frameloop={frameloop}
       camera={{ position: INITIAL_CAMERA_POSITION, fov: CAMERA_FOV, near: CAMERA_NEAR }}
       onCreated={({ camera }) => {
@@ -62,7 +64,8 @@ export function World({ frameloop, ...controls }: { frameloop: Session['frameloo
       }}
       flat
     >
-      <color attach="background" args={[palette.sky]} />
+      <color attach="background" args={[artPalette.skyTop]} />
+      <fog attach="fog" args={[artPalette.skyHorizon, 50, 130]} />
       <Lights />
       <group visible={activeScene === 'village'}>
         <Village />

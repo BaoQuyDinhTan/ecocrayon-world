@@ -1,14 +1,32 @@
+import { artPalette } from '../theme'
+
 /**
- * Scene lighting: flat, bright and shadow-free, matching the storybook look.
- * A warm key from the south-east plus a cool fill keeps colours readable on
- * every wall without a shadow map pass.
+ * Warm storybook daylight. A soft sky/ground hemisphere carries the ambient
+ * colour, a warm key from the south-east casts one tight 1024 shadow map over
+ * the playable village, and a cool fill keeps the shaded sides readable. No
+ * postprocessing, animated light or second shadow map is introduced.
  */
 export function Lights() {
   return (
     <>
-      <ambientLight intensity={0.75} />
-      <directionalLight position={[14, 20, 10]} intensity={1.15} color="#fff4d6" />
-      <directionalLight position={[-12, 9, -14]} intensity={0.3} color="#dceeff" />
+      <hemisphereLight args={[artPalette.skyHorizon, artPalette.grassDark, 0.72]} />
+      <ambientLight intensity={0.16} />
+      <directionalLight
+        castShadow
+        position={[18, 27, 14]}
+        intensity={1.55}
+        color="#FFF1C9"
+        shadow-mapSize={[1024, 1024]}
+        shadow-camera-left={-27}
+        shadow-camera-right={27}
+        shadow-camera-top={27}
+        shadow-camera-bottom={-27}
+        shadow-camera-near={1}
+        shadow-camera-far={70}
+        shadow-bias={-0.0008}
+        shadow-normalBias={0.025}
+      />
+      <directionalLight position={[-14, 11, -13]} intensity={0.34} color="#DCEEFF" />
     </>
   )
 }
