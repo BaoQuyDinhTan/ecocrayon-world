@@ -208,7 +208,7 @@ info), `docs/design/ART-DIRECTION.md` status, `docs/design/VISUAL-DEBT.md`,
 - [x] Existing unit/component/E2E suites green; no console errors.
 - [x] Draw calls/triangles/transfer recorded; warnings documented.
 - [x] Visual-debt register updated; Stage 9 hand-off explicit.
-- [x] Independent whole-stage review clean (Critical/Important resolved).
+- [ ] Independent whole-stage review clean (Critical/Important resolved).
 - [x] `stage-8` tagged only on the final verified documentation commit.
 
 ## 6. Verification commands

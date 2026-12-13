@@ -735,7 +735,7 @@
   hooks-build samples report village **77 draw calls / 34,962 triangles** and
   factory **67 / 4,242**, under the 80-call warning and 150k-triangle target.
   Selected before/after evidence is committed under
-  `docs/design/evidence/stage8/` (69 images, ~14 MB docs-only), including
+  `docs/design/evidence/stage8/` (71 images, ~15 MB docs-only), including
   stage-7 before captures at the same camera positions and both-size player,
   village, garden and factory views.
 - Stage 8 gate on the final code checkpoint: `NODE_OPTIONS=
