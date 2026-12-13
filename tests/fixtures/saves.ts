@@ -66,16 +66,35 @@ const COMPLETED_PAINTINGS = [
   { id: 'painting-2', title: 'Tranh hai', createdAt: 2 },
 ] as const
 
+/** Deterministic hang timestamp shared by the completed fixture and its tests. */
+export const COMPLETED_AT = 1_700_000_000_000
+
+/** Fixture-only title; test data, not player-facing copy. */
+export const COMPLETED_TITLE = 'Tác phẩm của em'
+
 /**
  * Real event replay to the gallery door: the full school, garden, and factory
  * journey, then two distinct painting saves. The first save grants the artist
  * badge and unlocks the gallery; the second stays in the gallery chapter and
- * exercises the two-painting cap. T30 finalises it with `PAINTING_HUNG`
- * (master, certificate, `complete`) so the fixture becomes fully event-built.
+ * exercises the two-painting cap. It holds 16 stars, four badges, and no
+ * certificate, so the gallery can still hang a painting.
  */
-export function completedSave(): SaveState {
+export function galleryReadySave(): SaveState {
   return COMPLETED_PAINTINGS.reduce<SaveState>(
     (state, meta) => advance(state, { type: 'PAINTING_SAVED', meta }),
     packedFactorySave(),
   )
+}
+
+/**
+ * The fully event-built completed save: `galleryReadySave()` plus one
+ * `PAINTING_HUNG` event. That hang awards master and the maker certificate,
+ * stamps `COMPLETED_AT`, titles the newest painting, and completes the chapter.
+ */
+export function completedSave(): SaveState {
+  return advance(galleryReadySave(), {
+    type: 'PAINTING_HUNG',
+    title: COMPLETED_TITLE,
+    at: COMPLETED_AT,
+  })
 }

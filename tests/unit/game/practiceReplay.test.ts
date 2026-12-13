@@ -18,7 +18,12 @@ import {
 } from '../../../src/game/session'
 import { useGame } from '../../../src/game/store'
 import type { GameEvent, SaveState, ZoneId } from '../../../src/game/types'
-import { completedSave, RETURN_POSE } from '../../fixtures/saves'
+import {
+  COMPLETED_AT,
+  completedSave,
+  galleryReadySave,
+  RETURN_POSE,
+} from '../../fixtures/saves'
 
 const ZONES = ['school', 'garden', 'factory', 'studio', 'gallery'] as const
 const LESSONS = ['name.carrot', 'color.match', 'shape.carrot'] as const
@@ -60,8 +65,8 @@ function practiceSave(): SaveState {
 
 // --- Fixture: real replay, not a hand-authored snapshot ---
 
-it('builds the durable completed fixture from the real replay through studio', () => {
-  const save = completedSave()
+it('builds the durable gallery-ready fixture from the real replay through studio', () => {
+  const save = galleryReadySave()
 
   expect(save.player).toEqual({ name: 'Bin', preset: 0 })
   expect(save.world.sceneId).toBe('village')
@@ -95,6 +100,25 @@ it('builds the durable completed fixture from the real replay through studio', (
     certificateAt: null,
   })
   expect(save.rewards.badges).not.toContain('master')
+  expect(() => assertDurableInvariants(save)).not.toThrow()
+})
+
+it('finalises the completed fixture with one hang event', () => {
+  const save = completedSave()
+
+  expect(save.quest.chapter).toBe('complete')
+  expect(save.rewards.stars).toBe(18)
+  expect(save.rewards.badges).toEqual([...BADGES, 'master'])
+  expect(save.rewards.awarded).toEqual([...AWARDED, 'badge.master', 'cert.maker'])
+  expect(save.flags).toEqual({
+    certificateSeen: false,
+    creditsSeen: false,
+    certificateAt: COMPLETED_AT,
+  })
+  expect(save.paintings).toEqual([
+    { id: 'painting-1', title: 'Tranh một', createdAt: 1 },
+    { id: 'painting-2', title: 'Tác phẩm của em', createdAt: 2 },
+  ])
   expect(() => assertDurableInvariants(save)).not.toThrow()
 })
 

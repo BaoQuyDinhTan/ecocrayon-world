@@ -1,5 +1,6 @@
 import { COPY, type CopyKey } from './data/copy.vi'
 import { applyFactoryStep } from './factory'
+import { applyHang } from './gallery'
 import { applyHarvest, applyPlant, applyWater } from './garden'
 import { CHAPTER_ORDER } from './invariants'
 import { applyPainting } from './paintings'
@@ -127,6 +128,8 @@ export function advance(state: SaveState, event: GameEvent): SaveState {
       return applyFactoryEvent(state, event.step)
     case 'PAINTING_SAVED':
       return applyPaintingSaved(state, event.meta)
+    case 'PAINTING_HUNG':
+      return applyHang(state, event.title, event.at)
     default:
       return state
   }
