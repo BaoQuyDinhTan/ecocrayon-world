@@ -1,11 +1,18 @@
 import { expect, it } from 'vitest'
-import { DECOR, generateDecor, treeVariant } from '../../../src/engine/village/decor'
+import {
+  DECOR,
+  DECOR_CLEARANCE,
+  generateDecor,
+  treeVariant,
+} from '../../../src/engine/village/decor'
 import {
   distanceToRect,
   distanceToSegment,
   GARDEN_FENCE,
+  GARDEN_GATE_BAR,
   GARDEN_GATE_PILLARS,
   HERO_FOOTPRINTS,
+  PLAZA_RADIUS,
   TREE_SPOTS,
   VILLAGE_PATHS,
   WORLD_HALF,
@@ -45,26 +52,48 @@ it('places enough of every decor kind', () => {
 
 it('keeps every decorative point clear of routes, buildings, anchors and bounds', () => {
   for (const kind of KINDS) {
+    const clearance = DECOR_CLEARANCE[kind]
     for (const point of DECOR[kind]) {
-      expect(Math.hypot(point.x, point.z), `${kind} at ${point.x},${point.z}`).toBeGreaterThan(5.8)
-      expect(Math.abs(point.x)).toBeLessThan(WORLD_HALF)
-      expect(Math.abs(point.z)).toBeLessThan(WORLD_HALF)
+      const where = `${kind} at ${point.x.toFixed(2)},${point.z.toFixed(2)}`
+      expect(Math.hypot(point.x, point.z), `${where} plaza`)
+        .toBeGreaterThan(PLAZA_RADIUS + clearance.radius)
+      expect(Math.abs(point.x), `${where} x bound`).toBeLessThan(WORLD_HALF)
+      expect(Math.abs(point.z), `${where} z bound`).toBeLessThan(WORLD_HALF)
 
-      for (const rect of [...Object.values(HERO_FOOTPRINTS), ...GARDEN_FENCE, ...GARDEN_GATE_PILLARS]) {
-        expect(distanceToRect(rect, point.x, point.z), `${kind} building clearance`).toBeGreaterThan(0.5)
+      for (const rect of [
+        ...Object.values(HERO_FOOTPRINTS),
+        ...GARDEN_FENCE,
+        GARDEN_GATE_BAR,
+        ...GARDEN_GATE_PILLARS,
+      ]) {
+        expect(distanceToRect(rect, point.x, point.z), `${where} building clearance`)
+          .toBeGreaterThan(clearance.building + clearance.radius)
       }
       for (const anchor of Object.values(ZONE_ANCHORS)) {
-        expect(Math.hypot(anchor.x - point.x, anchor.z - point.z), `${kind} anchor clearance`).toBeGreaterThan(1.4)
+        expect(Math.hypot(anchor.x - point.x, anchor.z - point.z), `${where} anchor clearance`)
+          .toBeGreaterThan(1.4 + clearance.radius)
       }
       for (const path of VILLAGE_PATHS) {
         expect(
           distanceToSegment(point.x, point.z, 0, 0, path.target.x, path.target.z),
-          `${kind} path clearance`,
-        ).toBeGreaterThan(path.width / 2 + 0.8)
+          `${where} path clearance`,
+        ).toBeGreaterThan(path.width / 2 + clearance.path + clearance.radius)
       }
       for (const tree of TREE_SPOTS) {
-        expect(Math.hypot(tree.x - point.x, tree.z - point.z), `${kind} tree clearance`).toBeGreaterThan(0.9)
+        expect(Math.hypot(tree.x - point.x, tree.z - point.z), `${where} tree clearance`)
+          .toBeGreaterThan(0.9 + clearance.radius)
       }
+    }
+  }
+})
+
+it('leaves the garden gate corridor free of decoration', () => {
+  for (const kind of KINDS) {
+    for (const point of DECOR[kind]) {
+      expect(
+        distanceToRect(GARDEN_GATE_BAR, point.x, point.z),
+        `${kind} must not sit in the gate gap`,
+      ).toBeGreaterThan(DECOR_CLEARANCE[kind].building)
     }
   }
 })

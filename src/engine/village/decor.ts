@@ -2,9 +2,11 @@ import {
   distanceToRect,
   distanceToSegment,
   GARDEN_FENCE,
+  GARDEN_GATE_BAR,
   GARDEN_GATE_PILLARS,
   HERO_FOOTPRINTS,
   mulberry32,
+  PLAZA_RADIUS,
   TREE_SPOTS,
   VILLAGE_PATHS,
   WORLD_HALF,
@@ -45,11 +47,11 @@ interface Clearance {
   spacing: number
 }
 
-const CLEARANCE: Record<DecorKind, Clearance> = {
-  bushes: { radius: 0.46, path: 2.0, plaza: 6.4, building: 1.4, spacing: 1.0 },
-  flowers: { radius: 0.18, path: 1.25, plaza: 6.1, building: 0.8, spacing: 0.45 },
-  stones: { radius: 0.24, path: 1.35, plaza: 6.1, building: 0.9, spacing: 0.55 },
-  grass: { radius: 0.12, path: 0.95, plaza: 5.9, building: 0.7, spacing: 0.32 },
+export const DECOR_CLEARANCE: Record<DecorKind, Clearance> = {
+  bushes: { radius: 0.46, path: 2.0, plaza: PLAZA_RADIUS + 0.4, building: 1.4, spacing: 1.0 },
+  flowers: { radius: 0.18, path: 1.25, plaza: PLAZA_RADIUS + 0.1, building: 0.8, spacing: 0.45 },
+  stones: { radius: 0.24, path: 1.35, plaza: PLAZA_RADIUS + 0.1, building: 0.9, spacing: 0.55 },
+  grass: { radius: 0.12, path: 0.95, plaza: PLAZA_RADIUS + 0.05, building: 0.7, spacing: 0.32 },
 }
 
 const CLUSTERS: Record<DecorKind, { count: number; min: number; max: number }> = {
@@ -77,12 +79,18 @@ function nearFixedBlocker(
   clearance: Clearance,
   placed: DecorSet,
 ): boolean {
-  if (insideCircle(x, z, clearance.plaza) || Math.abs(x) > WORLD_HALF - clearance.radius - 1) {
+  if (insideCircle(x, z, clearance.plaza + clearance.radius)
+    || Math.abs(x) > WORLD_HALF - clearance.radius - 1) {
     return true
   }
   if (Math.abs(z) > WORLD_HALF - clearance.radius - 1) return true
 
-  for (const rect of [...Object.values(HERO_FOOTPRINTS), ...GARDEN_FENCE, ...GARDEN_GATE_PILLARS]) {
+  for (const rect of [
+    ...Object.values(HERO_FOOTPRINTS),
+    ...GARDEN_FENCE,
+    GARDEN_GATE_BAR,
+    ...GARDEN_GATE_PILLARS,
+  ]) {
     if (distanceToRect(rect, x, z) < clearance.building + clearance.radius) return true
   }
   for (const anchor of Object.values(ZONE_ANCHORS)) {
@@ -114,7 +122,7 @@ export function generateDecor(): DecorSet {
   const result: DecorSet = { bushes: [], flowers: [], stones: [], grass: [] }
 
   for (const kind of Object.keys(CLUSTERS) as DecorKind[]) {
-    const clearance = CLEARANCE[kind]
+    const clearance = DECOR_CLEARANCE[kind]
     const cluster = CLUSTERS[kind]
     const rand = mulberry32(SEEDS[kind])
 

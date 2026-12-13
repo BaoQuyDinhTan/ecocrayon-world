@@ -26,11 +26,24 @@ it('uses only audited art tokens and valid hex colours', () => {
   }
 })
 
-it('replaces the off-palette factory red with an audited wax token', () => {
-  expect(artPalette.waxRed).not.toBe('#E5484D')
+it('promotes the accepted factory red and identity colours into audited tokens', () => {
+  expect(artPalette.waxRed).toBe('#E5484D')
   expect(materials.waxRed.color).toBe(artPalette.waxRed)
   expect(materials.leaf.color).toBe(palette.leaf)
   expect(materials.ink.color).toBe(palette.ink)
+  expect(materials.sun.color).toBe(palette.sun)
+  expect(materials.cream.color).toBe(palette.cream)
+  expect(materials.carrot.color).toBe(palette.carrot)
+})
+
+it('covers every required surface family for later stage tasks', () => {
+  for (const name of [
+    'grass', 'path', 'stone', 'plaster', 'roof', 'timber', 'soil', 'leaf',
+    'water', 'glass', 'metal', 'waxRed', 'waxGreen', 'waxBlue', 'ink',
+    'sun', 'cream', 'carrot', 'shadow',
+  ] as const) {
+    expect(materials[name], name).toBeDefined()
+  }
 })
 
 it('derives a distinct token family without duplicate hex values', () => {

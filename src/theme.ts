@@ -15,6 +15,10 @@ export const palette = {
  */
 export const artPalette = {
   grass: palette.leaf,
+  sun: palette.sun,
+  cream: palette.cream,
+  carrot: palette.carrot,
+  ink: palette.ink,
   grassLight: '#6FBF58',
   grassDark: '#3F8F47',
   meadow: '#7FBF62',
@@ -47,7 +51,7 @@ export const artPalette = {
   glassDark: '#5A9DB8',
   metal: '#6C7A72',
   metalLight: '#95A39A',
-  waxRed: '#D1493F',
+  waxRed: '#E5484D', // promoted from the accepted factory red; VD-25
   waxGreen: '#2E7D32',
   waxBlue: '#1E5F8C',
   shadow: palette.ink,

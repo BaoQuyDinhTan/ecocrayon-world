@@ -62,7 +62,7 @@
   {
     "id": "generated.props.vegetation",
     "file": "generated/props-vegetation.json",
-    "source": "project:docs/superpowers/plans/2026-12-13-ecocrayon-stage-8-3d-overhaul.md#vegetation",
+    "source": "project:docs/superpowers/plans/2026-12-13-ecocrayon-stage-8-3d-overhaul.md#stage8-t3",
     "author": "ECOCRAYON WORLD",
     "license": "PROJECT-OWNED-UNLICENSED",
     "attributionRequired": false,
@@ -72,7 +72,7 @@
   {
     "id": "generated.stage.village",
     "file": "generated/stage-village.json",
-    "source": "project:docs/superpowers/plans/2026-12-13-ecocrayon-stage-8-3d-overhaul.md#terrain",
+    "source": "project:docs/superpowers/plans/2026-12-13-ecocrayon-stage-8-3d-overhaul.md#stage8-t3",
     "author": "ECOCRAYON WORLD",
     "license": "PROJECT-OWNED-UNLICENSED",
     "attributionRequired": false,
@@ -82,7 +82,7 @@
   {
     "id": "generated.stage.garden",
     "file": "generated/stage-garden.json",
-    "source": "project:docs/superpowers/plans/2026-12-13-ecocrayon-stage-8-3d-overhaul.md#garden",
+    "source": "project:docs/superpowers/plans/2026-12-13-ecocrayon-stage-8-3d-overhaul.md#stage8-t5",
     "author": "ECOCRAYON WORLD",
     "license": "PROJECT-OWNED-UNLICENSED",
     "attributionRequired": false,
@@ -92,7 +92,7 @@
   {
     "id": "generated.stage.factory",
     "file": "generated/stage-factory.json",
-    "source": "project:docs/superpowers/plans/2026-12-13-ecocrayon-stage-8-3d-overhaul.md#factory",
+    "source": "project:docs/superpowers/plans/2026-12-13-ecocrayon-stage-8-3d-overhaul.md#stage8-t6",
     "author": "ECOCRAYON WORLD",
     "license": "PROJECT-OWNED-UNLICENSED",
     "attributionRequired": false,
@@ -102,7 +102,7 @@
   {
     "id": "generated.stage.lighting",
     "file": "generated/stage-lighting.json",
-    "source": "project:docs/superpowers/plans/2026-12-13-ecocrayon-stage-8-3d-overhaul.md#lighting",
+    "source": "project:docs/superpowers/plans/2026-12-13-ecocrayon-stage-8-3d-overhaul.md#stage8-t3",
     "author": "ECOCRAYON WORLD",
     "license": "PROJECT-OWNED-UNLICENSED",
     "attributionRequired": false,

@@ -11,6 +11,9 @@ import type { Bounds, Point2 } from './collision/colliders'
 /** Half extent of the square playfield; x/z ∈ [−30, 30]. */
 export const WORLD_HALF = 30
 
+/** Visual plaza radius shared by the renderer and decor clearance. */
+export const PLAZA_RADIUS = 6
+
 export const WORLD_BOUNDS: Bounds = {
   minX: -WORLD_HALF,
   maxX: WORLD_HALF,
@@ -66,7 +69,7 @@ export const HERO_FOOTPRINTS: Record<HeroZoneId, Rectangle> = {
 
 /** Visual walkway targets from the plaza rim; no collision or path rules. */
 export const VILLAGE_PATHS = (['school', 'garden', 'factory', 'studio', 'gallery'] as const).map(
-  (zone) => ({ zone, target: ZONE_ANCHORS[zone], width: 1.7 }),
+  (zone) => ({ zone, target: ZONE_ANCHORS[zone], width: 1.6 }),
 )
 
 /** Garden fence segments; the west side is split around the 2-unit gate gap. */

@@ -8,6 +8,9 @@ import { artPalette } from '../../theme'
  */
 export const materials = {
   grass: { color: artPalette.grass, roughness: 1, metalness: 0 },
+  sun: { color: artPalette.sun, roughness: 0.9, metalness: 0 },
+  cream: { color: artPalette.cream, roughness: 0.95, metalness: 0 },
+  carrot: { color: artPalette.carrot, roughness: 0.85, metalness: 0 },
   grassLight: { color: artPalette.grassLight, roughness: 1, metalness: 0 },
   grassDark: { color: artPalette.grassDark, roughness: 1, metalness: 0 },
   meadow: { color: artPalette.meadow, roughness: 1, metalness: 0 },
@@ -43,7 +46,8 @@ export const materials = {
   waxRed: { color: artPalette.waxRed, roughness: 0.7, metalness: 0 },
   waxGreen: { color: artPalette.waxGreen, roughness: 0.7, metalness: 0 },
   waxBlue: { color: artPalette.waxBlue, roughness: 0.7, metalness: 0 },
-  ink: { color: artPalette.shadow, roughness: 0.85, metalness: 0 },
+  ink: { color: artPalette.ink, roughness: 0.85, metalness: 0 },
+  shadow: { color: artPalette.shadow, roughness: 1, metalness: 0 },
   flowerPink: { color: artPalette.flowerPink, roughness: 0.9, metalness: 0 },
   flowerWhite: { color: artPalette.flowerWhite, roughness: 0.9, metalness: 0 },
   flowerYellow: { color: artPalette.flowerYellow, roughness: 0.9, metalness: 0 },
