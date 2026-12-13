@@ -1,0 +1,31 @@
+import { defineConfig } from '@playwright/test'
+
+export default defineConfig({
+  testDir: './tests/e2e',
+  timeout: 30_000,
+  use: { reducedMotion: 'reduce' },
+  projects: [
+    {
+      name: 'chromium-hooks',
+      testMatch: /journey-school|garden|factory|studio|full-journey|revisit|persistence|a11y-keyboard/,
+      use: { baseURL: 'http://127.0.0.1:4173' },
+      webServer: {
+        command: 'VITE_TEST_HOOKS=1 npm run build:e2e && npm run preview -- --outDir dist-e2e --port 4173 --host 127.0.0.1',
+        url: 'http://127.0.0.1:4173',
+        reuseExistingServer: !process.env.CI,
+        timeout: 120_000,
+      },
+    },
+    {
+      name: 'production',
+      testMatch: /prod-hooks/,
+      use: { baseURL: 'http://127.0.0.1:4174' },
+      webServer: {
+        command: 'VITE_TEST_HOOKS= npm run build:prod && npm run preview -- --outDir dist --port 4174 --host 127.0.0.1',
+        url: 'http://127.0.0.1:4174',
+        reuseExistingServer: !process.env.CI,
+        timeout: 120_000,
+      },
+    },
+  ],
+})

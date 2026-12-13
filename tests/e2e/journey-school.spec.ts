@@ -1,0 +1,75 @@
+import { expect, test, type Locator, type Page } from '@playwright/test'
+import { COPY } from '../../src/game/data/copy.vi'
+import { openPanel, pressInteract, waitForChapter, walkTo } from './helpers/walk'
+
+/** The school door trigger sits on the south face of the building. */
+const SCHOOL_DOOR = { x: 0, z: -14.5 }
+
+/** Activate a control through the keyboard only: focus, then Enter. */
+async function pressEnterOn(page: Page, target: Locator): Promise<void> {
+  await target.focus()
+  await page.keyboard.press('Enter')
+}
+
+test.describe('first loop', () => {
+  test('clean save reaches the garden unlock through the school', async ({ page }) => {
+    // This spec deliberately starts from an empty browser context: no seeded
+    // save, no teleport, no direct state mutation.
+    await page.goto('/')
+
+    await expect(page.getByRole('heading', { name: COPY['title.name'] })).toBeVisible()
+    await page.getByRole('button', { name: COPY['title.start'] }).click()
+
+    await page.getByLabel(COPY['avatar.name']).fill('Bin')
+    await page.getByRole('button', { name: COPY['avatar.enter'] }).click()
+
+    // Tutorial: four Enter activations on the focused guide button.
+    for (let step = 0; step < 3; step += 1) {
+      await page.getByRole('button', { name: COPY['tutorial.next'] }).press('Enter')
+    }
+    await page.getByRole('button', { name: COPY['tutorial.done'] }).press('Enter')
+
+    await waitForChapter(page, 'school')
+
+    await walkTo(page, SCHOOL_DOOR)
+    await pressInteract(page)
+    const dialog = await openPanel(page, 'school')
+    await expect(dialog).toHaveAccessibleName(COPY['school.title'])
+
+    // Lesson 1 — name, keyboard choice.
+    const nameLesson = dialog.locator('[data-lesson="name.carrot"]')
+    await pressEnterOn(page, nameLesson.getByRole('button', { name: COPY['lesson.name.carrot'] }))
+    await expect(nameLesson).toHaveAttribute('data-done', 'true')
+
+    // Lesson 2 — colour match, keyboard lift and drop.
+    const colourLesson = dialog.locator('[data-lesson="color.match"]')
+    const colourItem = colourLesson.getByRole('button', { name: COPY['item.carrot'] })
+    await pressEnterOn(page, colourItem)
+    await expect(colourItem).toHaveAttribute('aria-pressed', 'true')
+    await page.keyboard.press('Enter')
+    await expect(colourLesson).toHaveAttribute('data-done', 'true')
+
+    // Lesson 3 — silhouette, keyboard choice.
+    const shapeLesson = dialog.locator('[data-lesson="shape.carrot"]')
+    await pressEnterOn(page, shapeLesson.getByRole('button', { name: COPY['lesson.shape.carrot'] }))
+    await expect(shapeLesson).toHaveAttribute('data-done', 'true')
+
+    await waitForChapter(page, 'garden')
+
+    // Close the panel with the keyboard.
+    const close = dialog.getByRole('button', { name: COPY['panel.close'] })
+    await pressEnterOn(page, close)
+    await expect(dialog).toBeHidden()
+
+    const inventory = page.getByRole('list', { name: COPY['hud.inventory'] })
+    await expect(inventory).toContainText(`${COPY['item.seeds']} 1`)
+    await expect(page.getByText(COPY['objective.garden'])).toBeVisible()
+
+    // Read-only hook cross-checks the same hand-off.
+    const snapshot = await page.evaluate(() => window.__ECOCRAYON__?.snapshot() ?? null)
+    expect(snapshot?.inventory.seeds).toBe(1)
+    expect(snapshot?.quest.chapter).toBe('garden')
+    expect(snapshot?.world.unlockedZones).toContain('garden')
+    expect(snapshot?.rewards.stars).toBe(6)
+  })
+})

@@ -144,6 +144,7 @@ export function CameraRig({ reducedMotion, orbitRef, keysRef, cameraInputRef, on
   useEffect(() => () => {
     cameraState.hidePlayer = false
     cameraState.mode = 'third'
+    cameraState.yaw = 0
   }, [])
 
   useFrame((_, delta) => {
@@ -151,6 +152,8 @@ export function CameraRig({ reducedMotion, orbitRef, keysRef, cameraInputRef, on
     const pose = getPlayerPose()
 
     const { yaw, pitch } = orbitRef.current
+    // Read-only probe for the E2E steering helper; no gameplay consumer.
+    cameraState.yaw = yaw
     const cosPitch = Math.cos(pitch)
     // The arm extends opposite the horizontal look direction.
     direction.set(

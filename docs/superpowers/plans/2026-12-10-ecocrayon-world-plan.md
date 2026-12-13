@@ -962,7 +962,7 @@ git commit -m "feat: three keyboard-accessible school lessons"
 - Two Playwright projects: `chromium-hooks` (`testMatch: /journey-school|garden|factory|studio|full-journey|revisit|persistence|a11y-keyboard/`) against a hooks build on 4173; `production` (`testMatch: /prod-hooks/`) against a normal build on 4174. Each project has its own `webServer` entry and `baseURL`; the top-level config sets `use.reducedMotion: 'reduce'` and `timeout: 30_000`.
 - `seedSave` writes the exact `{ state: SaveState, version: 1 }` envelope through `addInitScript`; it is used only by segment specs, never the full journey.
 
-- [ ] **Step 1: Write the config, hooks, and steering helper**
+- [x] **Step 1: Write the config, hooks, and steering helper**
 
 ```ts
 // playwright.config.ts (shape)
@@ -1043,11 +1043,11 @@ export async function walkTo(
 
 The helper reads the camera yaw each tick and steers with the W/A/S/D quadrant; it yields on `requestAnimationFrame`, does not assume one key or a fixed duration, and all gameplay waits remain predicates. The default 20 s deadline throws a diagnostic with the target and last position instead of hanging; `opts.timeout` raises it for long routes only. `waitForChapter` polls `window.__ECOCRAYON__.chapter()`; `pressInteract` presses `KeyE` and waits for the panel/zone predicate; `openPanel` waits for the dialog role.
 
-- [ ] **Step 2: Write the failing spec**
+- [x] **Step 2: Write the failing spec**
 
 Clean save → title → avatar "Bin" → tutorial → `walkTo` the school door → `pressInteract` → answer all three lessons through the keyboard path → close panel → assert HUD seeds `1` and objective mentions the garden.
 
-- [ ] **Step 3: Run and fix until green**
+- [x] **Step 3: Run and fix until green**
 
 Run: `npm run build:e2e && npx playwright test --project=chromium-hooks tests/e2e/journey-school.spec.ts`
 Expected: pass. No `waitForTimeout` for gameplay; no stage jump or teleport in this spec.
