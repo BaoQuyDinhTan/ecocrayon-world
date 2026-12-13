@@ -52,6 +52,16 @@ export function packedFactorySave(): SaveState {
 }
 
 /**
+ * Real event replay to the studio door: the factory is packed, so the save
+ * holds the crayon box, the maker badge, 13 stars, and the studio chapter and
+ * unlock. It is the same replay source as `packedFactorySave()`; the studio
+ * spec names the stop point instead of hand-authoring a ledger.
+ */
+export function studioReadySave(): SaveState {
+  return packedFactorySave()
+}
+
+/**
  * Synthetic completed snapshot for Stage 3 practice tests.
  *
  * This is invariant-valid by construction. T29 replaces the body with the
