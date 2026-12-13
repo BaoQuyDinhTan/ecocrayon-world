@@ -49,6 +49,12 @@ export function createPractice(durable: SaveState, zone: ZoneId): SaveState {
       return clone
     case 'garden':
       clone.inventory = { ...clone.inventory, planted: false, waterings: 0, seeds: 1 }
+      // A replayed harvest sets the carrot to 1, which INV4 rejects while a
+      // completed factory prefix remains in the clone. The prefix is durable
+      // progress, not garden state, so the garden clone must drop it.
+      if (clone.progress.factoryStepsDone.length > 0) {
+        clone.progress = { ...clone.progress, factoryStepsDone: [] }
+      }
       return clone
     case 'factory':
       clone.progress.factoryStepsDone = []

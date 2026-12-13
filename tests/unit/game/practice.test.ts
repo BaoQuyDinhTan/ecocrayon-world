@@ -95,7 +95,10 @@ it('deep-clones the durable save before the garden reset', () => {
   expect(clone).not.toBe(durable)
   expect(clone.inventory).not.toBe(durable.inventory)
   expect(clone.inventory).toMatchObject({ planted: false, waterings: 0, seeds: 1 })
-  expect(clone.progress).toEqual(durable.progress)
+  expect(clone.progress.lessonsDone).toEqual(durable.progress.lessonsDone)
+  // Replaying the harvest sets the carrot, so INV4 requires the completed
+  // factory prefix to be absent from the garden clone.
+  expect(clone.progress.factoryStepsDone).toEqual([])
   expect(clone.rewards).toEqual(durable.rewards)
   expect(durable).toEqual(before)
 })

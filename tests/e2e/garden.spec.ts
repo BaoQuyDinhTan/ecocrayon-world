@@ -129,7 +129,9 @@ test.describe('garden', () => {
     await exit.click()
     await expect(exit).toBeHidden()
     await expect(page.getByRole('heading', { name: COPY['hud.plaza'] })).toBeVisible()
-    await expect(page.getByText(COPY['objective.complete'])).toBeVisible()
+    if (durableBefore === null) throw new Error('Expected a durable snapshot')
+    const objectiveKey = `objective.${durableBefore.quest.chapter}` as const
+    await expect(page.getByText(COPY[objectiveKey])).toBeVisible()
 
     expect(await snapshot(page)).toEqual(durableBefore)
     expect(await rawSave(page)).toBe(storedBefore)
