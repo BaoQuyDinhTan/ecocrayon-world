@@ -5,9 +5,10 @@ import { FACTORY_COLOURS } from '../../game/data/factoryProcess'
 import type { FactoryStepId } from '../../game/types'
 import { useGame } from '../../game/store'
 import { useReducedMotion } from '../../lib/useReducedMotion'
-import { palette } from '../../theme'
+import { artPalette } from '../../theme'
+import { materials } from '../art/materials'
 
-/** One-shot placeholder timings for the wired stations. */
+/** One-shot timings for the wired stations. */
 const DROP_SECONDS = 0.7
 const SPRAY_SECONDS = 0.6
 const CUT_SECONDS = 0.45
@@ -24,15 +25,15 @@ const GRIND_REST_Y = 1.36
 const MIX_POT_OFFSETS = [-0.4, 0, 0.4] as const
 const MIX_BUBBLES = [0, Math.PI * 2 / 3, Math.PI * 4 / 3] as const
 
+function Metal({ color = artPalette.metal }: { color?: string }) {
+  return <meshStandardMaterial color={color} roughness={0.65} metalness={0.2} />
+}
+
 /**
- * Placeholder machine effects for the wired stations: the carrot drops onto
- * the receive tray once, the wash spray plays once, the cut slices pop once,
- * grind powder filters down once, mix shows three pots with a swirling vat in
- * the ephemeral colour, pour fills the mould over 1.5 s, and pack closes the
- * box lid. All motion mutates refs inside `useFrame` with the frame delta; a
- * completion is detected from the save-derived `done` flag, so nothing here
- * writes state or gates advancement. Reduced motion skips the travel and shows
- * the resting/single-frame result.
+ * Authored machine effects for the eight stations. All motion mutates refs
+ * inside `useFrame` with the frame delta; a completion is detected from the
+ * save-derived `done` flag, so nothing here writes state or gates advancement.
+ * Reduced motion skips travel and shows the resting/single-frame result.
  */
 export function MachineFx({ step, done, colour = null }: {
   step: FactoryStepId
@@ -96,8 +97,6 @@ export function MachineFx({ step, done, colour = null }: {
         mould.scale.y = 0.02
         return
       }
-      // A reloaded done station starts at the full mould; a fresh completion
-      // fills it over POUR_SECONDS. This is presentation only, never a gate.
       elapsed.current = Math.min(elapsed.current + dt, POUR_SECONDS)
       const progress = reducedMotion ? 1 : elapsed.current / POUR_SECONDS
       mould.visible = true
@@ -151,8 +150,6 @@ export function MachineFx({ step, done, colour = null }: {
         cutElapsed.current = null
         return
       }
-      // A save-reloaded done station starts at the resting frame; a fresh
-      // completion starts at zero and pops in over CUT_SECONDS.
       const started = cutElapsed.current ?? CUT_SECONDS
       cutElapsed.current = Math.min(started + dt, CUT_SECONDS)
       const progress = reducedMotion ? 1 : cutElapsed.current / CUT_SECONDS
@@ -178,19 +175,33 @@ export function MachineFx({ step, done, colour = null }: {
   if (step === 'receive') {
     return (
       <group>
-        <mesh position={[0, 1.39, 0]}>
-          <boxGeometry args={[0.58, 0.06, 0.4]} />
-          <meshLambertMaterial color={palette.sun} />
+        <mesh position={[0, 1.22, -0.28]}>
+          <boxGeometry args={[0.7, 0.5, 0.5]} />
+          <meshStandardMaterial color={artPalette.metal} roughness={0.7} metalness={0.2} />
         </mesh>
-        <group ref={carrotRef} visible={false} position={[0, CARROT_REST_Y, 0]}>
+        <mesh position={[0, 1.44, -0.28]} rotation={[Math.PI, 0, 0]}>
+          <coneGeometry args={[0.3, 0.35, 9]} />
+          <meshStandardMaterial color={artPalette.metalLight} roughness={0.7} metalness={0.2} />
+        </mesh>
+        <mesh position={[0, 1.08, 0.08]}>
+          <boxGeometry args={[0.66, 0.08, 0.52]} />
+          <meshStandardMaterial color={artPalette.timberLight} roughness={0.9} metalness={0} />
+        </mesh>
+        <mesh position={[0, 1.02, 0.08]}>
+          <boxGeometry args={[0.54, 0.04, 0.4]} />
+          <meshStandardMaterial color={artPalette.sun} roughness={0.8} metalness={0} />
+        </mesh>
+        <group ref={carrotRef} visible={false} position={[0, CARROT_REST_Y, 0.08]}>
           <mesh rotation={[0, 0, Math.PI / 2]}>
-            <coneGeometry args={[0.1, 0.34, 8]} />
-            <meshLambertMaterial color={palette.carrot} />
+            <coneGeometry args={[0.11, 0.38, 9]} />
+            <meshStandardMaterial color={artPalette.carrot} roughness={0.8} metalness={0} />
           </mesh>
-          <mesh position={[0.2, 0.06, 0]}>
-            <sphereGeometry args={[0.06, 6, 4]} />
-            <meshLambertMaterial color={palette.leaf} />
-          </mesh>
+          {[-0.08, 0, 0.08].map((y) => (
+            <mesh key={y} position={[0.21, y, 0]} rotation={[0, 0, Math.PI / 2]}>
+              <sphereGeometry args={[0.05, 6, 5]} />
+              <meshStandardMaterial color={artPalette.leaf} roughness={0.9} metalness={0} />
+            </mesh>
+          ))}
         </group>
       </group>
     )
@@ -198,28 +209,60 @@ export function MachineFx({ step, done, colour = null }: {
 
   if (step === 'wash') {
     return (
-      <group ref={sprayRef} visible={false} position={[0, 1.72, 0]}>
-        <mesh>
-          <sphereGeometry args={[0.16, 8, 6]} />
-          <meshLambertMaterial color={palette.sky} transparent opacity={0.7} />
+      <group>
+        <mesh position={[0, 1.12, 0]}>
+          <boxGeometry args={[1.12, 0.22, 0.62]} />
+          <meshStandardMaterial color={artPalette.metalLight} roughness={0.6} metalness={0.2} />
         </mesh>
-        <mesh position={[0, 0.16, 0]} rotation={[Math.PI, 0, 0]}>
-          <coneGeometry args={[0.12, 0.3, 8]} />
-          <meshLambertMaterial color={palette.sky} />
+        <mesh position={[0, 1.23, 0]}>
+          <boxGeometry args={[0.94, 0.04, 0.48]} />
+          <meshStandardMaterial color={artPalette.water} roughness={0.35} metalness={0} />
         </mesh>
+        <mesh position={[-0.42, 1.45, -0.2]}>
+          <cylinderGeometry args={[0.035, 0.035, 0.52, 8]} />
+          <Metal />
+        </mesh>
+        <mesh position={[-0.2, 1.7, -0.2]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.04, 0.04, 0.48, 8]} />
+          <Metal />
+        </mesh>
+        <group ref={sprayRef} visible={false} position={[0, 1.58, 0.05]}>
+          <mesh>
+            <sphereGeometry args={[0.17, 8, 6]} />
+            <meshStandardMaterial color={artPalette.water} transparent opacity={0.55} roughness={0.2} metalness={0} />
+          </mesh>
+          {[
+            [-0.18, -0.16, 0.04], [0.16, -0.2, -0.03], [-0.06, -0.25, 0.12], [0.1, -0.12, 0.14],
+          ].map(([x, y, z], index) => (
+            <mesh key={index} position={[x ?? 0, y ?? 0, z ?? 0]}>
+              <sphereGeometry args={[0.035, 6, 5]} />
+              <meshStandardMaterial color={artPalette.waterDeep} transparent opacity={0.75} roughness={0.2} />
+            </mesh>
+          ))}
+        </group>
       </group>
     )
   }
 
   if (step === 'cut') {
     return (
-      <group ref={slicesRef} visible={false} position={[0, 1.4, 0]}>
-        {CUT_SLICES.map((x) => (
-          <mesh key={x} position={[x, 0, 0]}>
-            <cylinderGeometry args={[0.09, 0.09, 0.05, 10]} />
-            <meshLambertMaterial color={palette.carrot} />
-          </mesh>
-        ))}
+      <group>
+        <mesh position={[0, 1.12, 0]}>
+          <boxGeometry args={[1.12, 0.16, 0.62]} />
+          <meshStandardMaterial color={artPalette.timberLight} roughness={0.9} metalness={0} />
+        </mesh>
+        <mesh position={[0.34, 1.3, -0.08]} rotation={[0, 0, -0.18]}>
+          <boxGeometry args={[0.06, 0.5, 0.18]} />
+          <Metal />
+        </mesh>
+        <group ref={slicesRef} visible={false} position={[0, 1.4, 0]}>
+          {CUT_SLICES.map((x) => (
+            <mesh key={x} position={[x, 0, 0]} rotation={[0.2, 0, 0]}>
+              <cylinderGeometry args={[0.1, 0.1, 0.055, 10]} />
+              <meshStandardMaterial color={artPalette.carrot} roughness={0.8} metalness={0} />
+            </mesh>
+          ))}
+        </group>
       </group>
     )
   }
@@ -227,23 +270,27 @@ export function MachineFx({ step, done, colour = null }: {
   if (step === 'grind') {
     return (
       <group>
-        <mesh position={[0, 1.66, 0]} rotation={[Math.PI, 0, 0]}>
-          <coneGeometry args={[0.26, 0.3, 10]} />
-          <meshLambertMaterial color={palette.ink} />
+        <mesh position={[0, 1.45, -0.2]}>
+          <boxGeometry args={[0.62, 0.44, 0.48]} />
+          <meshStandardMaterial color={artPalette.metal} roughness={0.7} metalness={0.2} />
         </mesh>
-        <mesh position={[0, 1.5, 0]}>
-          <cylinderGeometry args={[0.22, 0.22, 0.06, 12]} />
-          <meshLambertMaterial color={palette.sun} />
+        <mesh position={[0, 1.72, -0.2]} rotation={[Math.PI, 0, 0]}>
+          <coneGeometry args={[0.28, 0.3, 10]} />
+          <meshStandardMaterial color={artPalette.timberDark} roughness={0.9} metalness={0} />
         </mesh>
-        <mesh position={[0, 1.34, 0]}>
-          <boxGeometry args={[0.56, 0.05, 0.36]} />
-          <meshLambertMaterial color={palette.cream} />
+        <mesh position={[0, 1.2, 0.06]}>
+          <boxGeometry args={[0.62, 0.08, 0.48]} />
+          <meshStandardMaterial color={artPalette.cream} roughness={0.95} metalness={0} />
+        </mesh>
+        <mesh position={[0.36, 1.48, 0.12]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.04, 0.04, 0.34, 8]} />
+          <meshStandardMaterial color={artPalette.sun} roughness={0.7} metalness={0} />
         </mesh>
         <group ref={powderRef} visible={false}>
           {POWDER_OFFSETS.map((x) => (
-            <mesh key={x} position={[x, GRIND_REST_Y, 0]}>
-              <sphereGeometry args={[0.04, 6, 6]} />
-              <meshLambertMaterial color={palette.carrot} />
+            <mesh key={x} position={[x, GRIND_REST_Y, 0.06]}>
+              <sphereGeometry args={[0.045, 6, 6]} />
+              <meshStandardMaterial color={artPalette.carrot} roughness={0.9} metalness={0} />
             </mesh>
           ))}
         </group>
@@ -255,44 +302,57 @@ export function MachineFx({ step, done, colour = null }: {
     const selectedIndex = FACTORY_COLOURS.findIndex((pot) => pot.value === colour)
     return (
       <group>
-        <mesh position={[0, 1.42, -0.15]}>
-          <cylinderGeometry args={[0.3, 0.26, 0.18, 16]} />
-          <meshLambertMaterial color={palette.ink} />
+        <mesh position={[0, 1.38, -0.18]}>
+          <cylinderGeometry args={[0.32, 0.27, 0.34, 16]} />
+          <meshStandardMaterial color={artPalette.metal} roughness={0.65} metalness={0.2} />
         </mesh>
-        <group ref={mixRef} visible={false} position={[0, 1.53, -0.15]}>
+        <mesh position={[0, 1.57, -0.18]}>
+          <cylinderGeometry args={[0.3, 0.3, 0.06, 16]} />
+          <meshStandardMaterial color={artPalette.ink} roughness={0.8} metalness={0} />
+        </mesh>
+        <group ref={mixRef} visible={false} position={[0, 1.62, -0.18]}>
           <mesh>
-            <cylinderGeometry args={[0.26, 0.26, 0.05, 16]} />
-            <meshLambertMaterial
-              color={colour ?? palette.ink}
+            <cylinderGeometry args={[0.26, 0.26, 0.06, 16]} />
+            <meshStandardMaterial
+              color={colour ?? artPalette.ink}
               emissive={colour ?? '#000000'}
-              emissiveIntensity={0.3}
+              emissiveIntensity={0.28}
+              roughness={0.5}
+              metalness={0}
             />
           </mesh>
           {MIX_BUBBLES.map((angle) => (
-            <mesh
-              key={angle}
-              position={[Math.cos(angle) * 0.16, 0.05, Math.sin(angle) * 0.16]}
-            >
+            <mesh key={angle} position={[Math.cos(angle) * 0.15, 0.06, Math.sin(angle) * 0.15]}>
               <sphereGeometry args={[0.035, 6, 6]} />
-              <meshLambertMaterial color={palette.cream} />
+              <meshStandardMaterial color={artPalette.cream} roughness={0.8} metalness={0} />
             </mesh>
           ))}
         </group>
         {FACTORY_COLOURS.map((pot, index) => {
           const selected = index === selectedIndex
           return (
-            <group key={pot.id} position={[MIX_POT_OFFSETS[index] ?? 0, 1.43, 0.24]}>
-              <mesh scale={selected ? 1.15 : 1}>
-                <cylinderGeometry args={[0.09, 0.11, 0.18, 10]} />
-                <meshLambertMaterial
+            <group key={pot.id} position={[MIX_POT_OFFSETS[index] ?? 0, 1.18, 0.32]}>
+              <mesh scale={selected ? 1.16 : 1}>
+                <cylinderGeometry args={[0.1, 0.12, 0.22, 10]} />
+                <meshStandardMaterial
                   color={pot.value}
                   emissive={selected ? pot.value : '#000000'}
-                  emissiveIntensity={selected ? 0.45 : 0}
+                  emissiveIntensity={selected ? 0.4 : 0}
+                  roughness={0.75}
+                  metalness={0}
                 />
+              </mesh>
+              <mesh position={[0, 0.15, 0]}>
+                <cylinderGeometry args={[0.08, 0.1, 0.06, 10]} />
+                <meshStandardMaterial color={artPalette.ink} roughness={0.8} metalness={0} />
               </mesh>
             </group>
           )
         })}
+        <mesh position={[0.45, 1.42, 0.12]} rotation={[0, 0, -0.4]}>
+          <cylinderGeometry args={[0.025, 0.025, 0.5, 6]} />
+          <meshStandardMaterial color={artPalette.timberDark} roughness={0.9} metalness={0} />
+        </mesh>
       </group>
     )
   }
@@ -300,24 +360,30 @@ export function MachineFx({ step, done, colour = null }: {
   if (step === 'pour') {
     return (
       <group>
-        <mesh position={[0, 1.36, 0]}>
-          <boxGeometry args={[0.66, 0.16, 0.48]} />
-          <meshLambertMaterial color={palette.ink} />
+        <mesh position={[0, 1.12, 0]}>
+          <boxGeometry args={[0.98, 0.18, 0.68]} />
+          <meshStandardMaterial color={artPalette.metal} roughness={0.7} metalness={0.2} />
         </mesh>
-        <mesh position={[0, 1.45, 0]}>
-          <boxGeometry args={[0.56, 0.04, 0.38]} />
-          <meshLambertMaterial color={palette.sun} />
+        <mesh position={[0, 1.23, 0]}>
+          <boxGeometry args={[0.84, 0.06, 0.54]} />
+          <meshStandardMaterial color={artPalette.sun} roughness={0.8} metalness={0} />
         </mesh>
-        <group ref={pourRef} visible={false} position={[0, 1.43, 0]}>
+        <group ref={pourRef} visible={false} position={[0, 1.24, 0]}>
           <mesh position={[0, 0.12, 0]}>
-            <boxGeometry args={[0.5, 0.24, 0.32]} />
-            <meshLambertMaterial
-              color={palette.carrot}
-              emissive={palette.carrot}
-              emissiveIntensity={0.25}
+            <boxGeometry args={[0.78, 0.24, 0.48]} />
+            <meshStandardMaterial
+              color={artPalette.carrot}
+              emissive={artPalette.carrot}
+              emissiveIntensity={0.18}
+              roughness={0.6}
+              metalness={0}
             />
           </mesh>
         </group>
+        <mesh position={[0.38, 1.52, -0.18]} rotation={[0, 0, -0.45]}>
+          <cylinderGeometry args={[0.2, 0.16, 0.38, 12]} />
+          <meshStandardMaterial color={artPalette.metalLight} roughness={0.65} metalness={0.2} />
+        </mesh>
       </group>
     )
   }
@@ -325,26 +391,28 @@ export function MachineFx({ step, done, colour = null }: {
   if (step === 'pack') {
     return (
       <group>
-        <mesh position={[0, 1.36, 0]}>
-          <boxGeometry args={[0.64, 0.28, 0.44]} />
-          <meshLambertMaterial color={palette.cream} />
+        <mesh position={[0, 1.12, 0]}>
+          <boxGeometry args={[0.96, 0.36, 0.64]} />
+          <meshStandardMaterial color={artPalette.cream} roughness={0.95} metalness={0} />
         </mesh>
-        <mesh position={[0, 1.51, 0]}>
-          <boxGeometry args={[0.5, 0.05, 0.32]} />
-          <meshLambertMaterial color={palette.ink} />
+        <mesh position={[0, 1.03, 0.33]}>
+          <boxGeometry args={[0.8, 0.24, 0.04]} />
+          <meshStandardMaterial color={artPalette.timberLight} roughness={0.9} metalness={0} />
         </mesh>
-        {[-0.16, 0, 0.16].map((x, index) => (
-          <mesh key={x} position={[x, 1.55, 0]}>
-            <cylinderGeometry args={[0.045, 0.045, 0.18, 8]} />
-            <meshLambertMaterial
-              color={[palette.carrot, palette.leaf, palette.sky][index] ?? palette.sun}
+        {[-0.26, 0, 0.26].map((x, index) => (
+          <mesh key={x} position={[x, 1.34, 0]} rotation={[0, 0, Math.PI / 2]}>
+            <cylinderGeometry args={[0.055, 0.055, 0.24, 8]} />
+            <meshStandardMaterial
+              color={[artPalette.waxRed, artPalette.waxGreen, artPalette.waxBlue][index]}
+              roughness={0.75}
+              metalness={0}
             />
           </mesh>
         ))}
-        <group ref={packRef} position={[0, 1.56, -0.24]}>
-          <mesh position={[0, 0, 0.24]}>
-            <boxGeometry args={[0.68, 0.06, 0.48]} />
-            <meshLambertMaterial color={palette.sun} />
+        <group ref={packRef} position={[0, 1.32, -0.3]}>
+          <mesh position={[0, 0, 0.3]}>
+            <boxGeometry args={[1.0, 0.08, 0.68]} />
+            <meshStandardMaterial color={artPalette.sun} roughness={0.85} metalness={0} />
           </mesh>
         </group>
       </group>

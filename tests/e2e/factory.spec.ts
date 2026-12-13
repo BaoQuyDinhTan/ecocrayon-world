@@ -22,9 +22,11 @@ const FACTORY_DOOR = { x: 14, z: 12 }
 const FACTORY_APPROACH = { x: 14, z: 9.5 }
 
 /**
- * Stand staging and approach points. The station stands are solid colliders
- * whose south face stops the 0.4 m capsule at z ≈ −2.5, so walk to a clear
- * column south of the stand first, then nudge north to face it.
+ * Stand staging point. The camera is fixed looking north inside the factory,
+ * so holding S from the clear column drives the avatar into the stand's south
+ * face and leaves the 90° interaction cone pointing at the station. Waiting for
+ * the prompt itself avoids the old final-quadrant drift when the walk stopped
+ * early within its tolerance.
  */
 const STATION_STAGE_Z = -1.2
 const STATION_FRONT_Z = -2.45
@@ -95,7 +97,19 @@ function station(id: FactoryStepId): FactoryStationPoint {
 /** Walk to a clear column south of the stand, then face it from the south. */
 async function walkToStation(page: Page, point: FactoryStationPoint, prompt: string): Promise<void> {
   await walkTo(page, { x: point.x, z: STATION_STAGE_Z })
-  await walkToPrompt(page, { x: point.x, z: STATION_FRONT_Z }, prompt)
+  // The factory camera starts looking north (orbit yaw π); W walks north.
+  // Hold until the real prompt appears, then release and let the input settle.
+  await page.keyboard.down('KeyW')
+  try {
+    await page.waitForFunction(
+      (expected) => document.querySelector('.hud-interact')?.textContent?.includes(expected) ?? false,
+      prompt,
+      { timeout: 8_000 },
+    )
+  } finally {
+    await page.keyboard.up('KeyW')
+  }
+  await nextFrame(page)
 }
 
 function factoryProgress(page: Page) {
