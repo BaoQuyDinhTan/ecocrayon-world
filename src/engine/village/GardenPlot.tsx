@@ -5,48 +5,77 @@ import { growthStage } from '../../game/garden'
 import { useActiveSave } from '../../game/session'
 import { useGame } from '../../game/store'
 import { useReducedMotion } from '../../lib/useReducedMotion'
-import { palette } from '../../theme'
+import { artPalette } from '../../theme'
 import { GARDEN_BED } from './gardenPoints'
 
-/** The decorative bed's top face; growth sits just above it. */
-const BED_TOP_Y = 0.5
+/** The timber bed's soil surface; growth sits just above it. */
+const BED_TOP_Y = 0.58
 const POP_SECONDS = 0.6
-const HARVEST_SECONDS = 0.6
+const HARVEST_SECONDS = 0.75
 
-/** The planted seed's soil mound; an unplanted bed renders nothing here. */
-function Mound() {
+function Leaf({ x, y, z, tilt, scale = 1, color = artPalette.leaf }: {
+  x: number
+  y: number
+  z: number
+  tilt: number
+  scale?: number
+  color?: string
+}) {
   return (
-    <group>
-      <mesh position={[0, 0.03, 0]} scale={[0.72, 0.14, 0.46]}>
-        <sphereGeometry args={[0.5, 12, 8]} />
-        <meshLambertMaterial color={palette.ink} />
-      </mesh>
-      <mesh position={[0, 0.09, 0]}>
-        <sphereGeometry args={[0.06, 8, 6]} />
-        <meshLambertMaterial color={palette.sun} />
-      </mesh>
-    </group>
+    <mesh
+      position={[x, y, z]}
+      rotation={[0, 0, tilt]}
+      scale={[0.2 * scale, 0.055 * scale, 0.12 * scale]}
+    >
+      <sphereGeometry args={[1, 10, 7]} />
+      <meshStandardMaterial color={color} roughness={0.9} metalness={0} />
+    </mesh>
   )
 }
 
-function Leaf({ x, y, z, tilt }: { x: number; y: number; z: number; tilt: number }) {
+function Stem({ height, color = artPalette.leafDark }: { height: number; color?: string }) {
   return (
-    <mesh position={[x, y, z]} rotation={[0, 0, tilt]} scale={[0.16, 0.06, 0.1]}>
-      <sphereGeometry args={[0.5, 8, 6]} />
-      <meshLambertMaterial color={palette.leaf} />
+    <mesh position={[0, height / 2, 0]}>
+      <cylinderGeometry args={[0.026, 0.038, height, 7]} />
+      <meshStandardMaterial color={color} roughness={0.9} metalness={0} />
     </mesh>
+  )
+}
+
+/** A planted seed resting in three soil ridges. */
+function Mound() {
+  return (
+    <group>
+      {[-0.26, 0, 0.26].map((x, index) => (
+        <mesh key={x} position={[x, 0.035, 0]} scale={[0.3, 0.11, 0.22]}>
+          <sphereGeometry args={[1, 10, 7]} />
+          <meshStandardMaterial
+            color={index === 1 ? artPalette.soilLight : artPalette.soil}
+            roughness={1}
+            metalness={0}
+          />
+        </mesh>
+      ))}
+      <mesh position={[0, 0.095, 0]}>
+        <sphereGeometry args={[0.065, 8, 6]} />
+        <meshStandardMaterial color={artPalette.sun} roughness={0.8} metalness={0} />
+      </mesh>
+      <mesh position={[0, 0.14, 0]} rotation={[0, 0, 0.3]}>
+        <boxGeometry args={[0.06, 0.16, 0.03]} />
+        <meshStandardMaterial color={artPalette.leaf} roughness={0.9} metalness={0} />
+      </mesh>
+    </group>
   )
 }
 
 function Sprout() {
   return (
     <group>
-      <mesh position={[0, 0.18, 0]}>
-        <cylinderGeometry args={[0.025, 0.035, 0.36, 6]} />
-        <meshLambertMaterial color={palette.leaf} />
-      </mesh>
-      <Leaf x={-0.1} y={0.34} z={0} tilt={0.6} />
-      <Leaf x={0.1} y={0.34} z={0} tilt={-0.6} />
+      <Stem height={0.38} />
+      <Leaf x={-0.13} y={0.3} z={0.02} tilt={0.75} scale={0.8} />
+      <Leaf x={0.13} y={0.34} z={-0.02} tilt={-0.75} scale={0.85} color={artPalette.leafLight} />
+      <Leaf x={0} y={0.42} z={0.1} tilt={0.2} scale={0.65} color={artPalette.leafLight} />
+      <Leaf x={0} y={0.42} z={-0.1} tilt={-0.2} scale={0.6} />
     </group>
   )
 }
@@ -54,19 +83,36 @@ function Sprout() {
 function Leafy({ ready }: { ready: boolean }) {
   return (
     <group>
-      <mesh position={[0, 0.17, 0]}>
-        <cylinderGeometry args={[0.035, 0.05, 0.34, 6]} />
-        <meshLambertMaterial color={palette.leaf} />
-      </mesh>
-      <Leaf x={-0.16} y={0.36} z={0.04} tilt={0.7} />
-      <Leaf x={0.16} y={0.36} z={-0.04} tilt={-0.7} />
-      <Leaf x={0} y={0.42} z={0.12} tilt={0.15} />
-      <Leaf x={0} y={0.42} z={-0.12} tilt={-0.15} />
+      <Stem height={0.46} />
+      {[-0.2, -0.1, 0, 0.1, 0.2].map((x, index) => (
+        <Leaf
+          key={x}
+          x={x}
+          y={0.32 + (index % 2) * 0.1}
+          z={(index % 3 - 1) * 0.1}
+          tilt={x * 3.2}
+          scale={0.85 + (index % 2) * 0.1}
+          color={index % 2 === 0 ? artPalette.leaf : artPalette.leafLight}
+        />
+      ))}
+      {[-0.12, 0.12].map((x) => (
+        <Leaf key={x} x={x} y={0.5} z={0} tilt={x * 2.2} scale={0.65} color={artPalette.leaf} />
+      ))}
       {ready && (
-        <mesh position={[0, 0.08, 0]} rotation={[Math.PI, 0, 0]}>
-          <coneGeometry args={[0.11, 0.18, 8]} />
-          <meshLambertMaterial color={palette.carrot} />
-        </mesh>
+        <>
+          <mesh position={[0, 0.09, 0]} rotation={[Math.PI, 0, 0]}>
+            <coneGeometry args={[0.13, 0.24, 9]} />
+            <meshStandardMaterial color={artPalette.carrot} roughness={0.85} metalness={0} />
+          </mesh>
+          <mesh position={[0, 0.19, 0]}>
+            <sphereGeometry args={[0.1, 8, 6]} />
+            <meshStandardMaterial color={artPalette.leaf} roughness={0.9} metalness={0} />
+          </mesh>
+          <mesh position={[0.15, 0.44, 0.08]} rotation={[0, 0, -0.4]}>
+            <coneGeometry args={[0.06, 0.16, 6]} />
+            <meshStandardMaterial color={artPalette.flowerYellow} roughness={0.85} metalness={0} />
+          </mesh>
+        </>
       )}
     </group>
   )
@@ -76,19 +122,29 @@ function Carrot() {
   return (
     <group>
       <mesh rotation={[0, 0, Math.PI / 2]}>
-        <coneGeometry args={[0.12, 0.42, 8]} />
-        <meshLambertMaterial color={palette.carrot} />
+        <coneGeometry args={[0.14, 0.48, 10]} />
+        <meshStandardMaterial color={artPalette.carrot} roughness={0.8} metalness={0} />
       </mesh>
-      <Leaf x={0} y={0.24} z={0} tilt={0.3} />
+      {[-0.16, -0.08, 0, 0.08, 0.16].map((offset, index) => (
+        <Leaf
+          key={offset}
+          x={0.22}
+          y={offset}
+          z={0}
+          tilt={Math.PI / 2 + (index - 2) * 0.24}
+          scale={0.55}
+          color={index % 2 === 0 ? artPalette.leaf : artPalette.leafLight}
+        />
+      ))}
     </group>
   )
 }
 
 /**
  * Presentational growth on the garden bed. The four stages follow the pure
- * `growthStage`; a short scale pop on change and a harvest arc use refs and
- * frame delta, never React state. It reads the active save (practice clone or
- * durable) and never writes.
+ * `growthStage`; a short scale pop on change, a gentle sway and a harvest arc
+ * use refs and frame delta, never React state. It reads the active save
+ * (practice clone or durable) and never writes.
  */
 export function GardenPlot() {
   const save = useActiveSave()
@@ -96,14 +152,17 @@ export function GardenPlot() {
   const stage = growthStage(save)
   const reducedMotion = useReducedMotion(useGame((store) => store.state.settings.reducedMotion))
   const growthRef = useRef<Group>(null)
+  const swayRef = useRef<Group>(null)
   const carrotRef = useRef<Group>(null)
   const previousStage = useRef(stage)
   const previousPlanted = useRef(planted)
   const popElapsed = useRef(POP_SECONDS)
   const harvestElapsed = useRef(HARVEST_SECONDS)
+  const clock = useRef(0)
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.1)
+    clock.current += dt
     if (previousStage.current !== stage || previousPlanted.current !== planted) {
       // Only a ready bed emptied by the harvest plays the short arc.
       if (previousPlanted.current && !planted && previousStage.current === 3 && !reducedMotion) {
@@ -123,6 +182,10 @@ export function GardenPlot() {
     const pop = popElapsed.current / POP_SECONDS
     const eased = 1 - (1 - pop) ** 3
     if (growthRef.current) growthRef.current.scale.setScalar(0.6 + 0.4 * eased)
+    if (swayRef.current) {
+      swayRef.current.rotation.z = reducedMotion ? 0 : Math.sin(clock.current * 1.6) * 0.025
+      swayRef.current.rotation.x = reducedMotion ? 0 : Math.cos(clock.current * 1.2) * 0.012
+    }
 
     if (harvestElapsed.current < HARVEST_SECONDS) {
       harvestElapsed.current = Math.min(HARVEST_SECONDS, harvestElapsed.current + dt)
@@ -130,8 +193,8 @@ export function GardenPlot() {
       const carrot = carrotRef.current
       if (carrot) {
         carrot.visible = true
-        carrot.position.set(0.7 * t, 0.35 + Math.sin(Math.PI * t) * 1.1, 0.25 * t)
-        carrot.rotation.z = -t * Math.PI * 0.6
+        carrot.position.set(0.55 * t, 0.4 + Math.sin(Math.PI * t) * 1.35, 0.75 * t)
+        carrot.rotation.set(t * 2.5, t * 4, -t * Math.PI * 0.7)
       }
     } else if (carrotRef.current) {
       carrotRef.current.visible = false
@@ -141,12 +204,14 @@ export function GardenPlot() {
   return (
     <group position={[GARDEN_BED.x, BED_TOP_Y, GARDEN_BED.z]}>
       <group ref={growthRef}>
-        {planted && stage === 0 && <Mound />}
-        {stage === 1 && <Sprout />}
-        {stage === 2 && <Leafy ready={false} />}
-        {stage === 3 && <Leafy ready />}
+        <group ref={swayRef}>
+          {planted && stage === 0 && <Mound />}
+          {stage === 1 && <Sprout />}
+          {stage === 2 && <Leafy ready={false} />}
+          {stage === 3 && <Leafy ready />}
+        </group>
       </group>
-      <group ref={carrotRef} visible={false} position={[0, 0.35, 0]}>
+      <group ref={carrotRef} visible={false} position={[0, 0.4, 0]}>
         <Carrot />
       </group>
     </group>
