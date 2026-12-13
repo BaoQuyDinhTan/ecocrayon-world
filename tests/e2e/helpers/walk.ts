@@ -64,6 +64,34 @@ export async function walkTo(
   } finally {
     for (const k of keys) await page.keyboard.up(k)
   }
+  await settlePlayer(page)
+}
+
+/**
+ * Let the released avatar coast to a stop. Samples the read-only hook once per
+ * animation frame and needs three unchanged x/z positions in a row, bounded so
+ * a stuck avatar cannot hang the walk. Without this, a 1920×1080 run can press
+ * E while the character is still moving between waypoints.
+ */
+async function settlePlayer(
+  page: Page,
+  timeout = 1_500,
+  stableSamples = 3,
+): Promise<void> {
+  const deadline = Date.now() + timeout
+  let last: { x: number; z: number } | null = null
+  let stable = 0
+  while (stable < stableSamples) {
+    const position = await page.evaluate(() => new Promise<{ x: number; z: number }>((resolve) => {
+      requestAnimationFrame(() => {
+        const pose = window.__ECOCRAYON__?.playerPosition()
+        resolve(pose ? { x: pose.x, z: pose.z } : { x: Number.NaN, z: Number.NaN })
+      })
+    }))
+    stable = last !== null && position.x === last.x && position.z === last.z ? stable + 1 : 0
+    last = position
+    if (Date.now() > deadline) return
+  }
 }
 
 /** Poll the read-only chapter hook until the quest reaches `chapter`. */

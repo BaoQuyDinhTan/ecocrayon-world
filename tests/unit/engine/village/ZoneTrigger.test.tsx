@@ -272,9 +272,14 @@ it.each([
   { axis: 'yaw', pose: { ...BED, yaw: Number.NaN } },
 ])('treats a non-finite $axis pose as no garden action', ({ pose }) => {
   useGame.getState().setSave(() => gardenSave())
+  const before = useGame.getState().state
   setPlayerPose(pose)
   frame()
   expect(useSession.getState().nearbyGarden).toBeNull()
+
+  requestInteract()
+  frame()
+  expect(useGame.getState().state).toBe(before)
 })
 
 it('treats an empty garden point as a no-op instead of writing an event', () => {

@@ -106,11 +106,10 @@ test.describe('garden', () => {
     await continueFromTitle(page)
 
     await walkTo(page, GATE)
-    const practicePrompt = page.locator('[data-zone="garden"]')
-    await expect(practicePrompt).toBeVisible()
     await expect(page.getByText(COPY['prompt.garden'])).toBeVisible()
     const durableBefore = await snapshot(page)
     const storedBefore = await rawSave(page)
+    expect(storedBefore).not.toBeNull()
     const poseBefore = await playerPosition(page)
     expect(poseBefore).not.toBeNull()
 
@@ -118,6 +117,10 @@ test.describe('garden', () => {
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
     await expect(dialog).toHaveAccessibleName(COPY['practice.title'])
+    // The minimap is an SVG <g data-zone>; the prompt wrapper is a <div>.
+    const practicePrompt = page.locator('div[data-zone="garden"]')
+    await expect(practicePrompt).toHaveCount(1)
+    await expect(practicePrompt).toContainText(COPY['practice.description'])
     await dialog.getByRole('button', { name: COPY['practice.enter'] }).click()
 
     const exit = page.getByRole('button', { name: COPY['practice.exit'] })
