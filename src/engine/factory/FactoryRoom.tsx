@@ -5,7 +5,7 @@ import {
   FACTORY_STATIONS,
   factoryStepStatus,
 } from '../../game/factory'
-import { useActiveSave } from '../../game/session'
+import { useActiveSave, useActiveScene } from '../../game/session'
 import { palette } from '../../theme'
 import { FACTORY_WALL_BLOCKERS, FACTORY_WALL_HEIGHT } from './roomColliders'
 import { Station } from './Station'
@@ -20,6 +20,9 @@ const ROOM_DEPTH = FACTORY_BOUNDS.maxZ - FACTORY_BOUNDS.minZ
  */
 export function FactoryRoom() {
   const state = useActiveSave()
+  // Drei Html labels live outside three's visibility tree, so the hidden room
+  // must not mount them after the player returns to the village.
+  const labelsVisible = useActiveScene() === 'factory'
   return (
     <group>
       <mesh rotation={[-Math.PI / 2, 0, 0]}>
@@ -59,6 +62,7 @@ export function FactoryRoom() {
             x={station.x}
             z={station.z}
             status={factoryStepStatus(state, station.id)}
+            showLabel={labelsVisible}
           />
         )
       })}

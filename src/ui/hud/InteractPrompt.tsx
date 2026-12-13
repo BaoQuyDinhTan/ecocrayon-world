@@ -55,17 +55,11 @@ export function InteractPrompt() {
           <span>
             <strong>{COPY[factoryStep.stationKey]}</strong>
             {' · '}
-            {COPY[factoryStep.actionKey]}
+            {COPY['factory.progress.current']}
           </span>
         </p>
       )}
-      {!garden && factoryStep !== null && factoryStatus === 'done' && (
-        <p className="hud-chip hud-interact-pill">
-          <NotebookIcon name="check" />
-          <span>{COPY[factoryStep.stationKey]} · {COPY['factory.progress.done']}</span>
-        </p>
-      )}
-      {!garden && factoryStep !== null && factoryStatus === 'upcoming' && (
+      {!garden && factoryStep !== null && factoryStatus !== 'current' && (
         <p className="hud-chip hud-interact-pill">
           <NotebookIcon name="lock" />
           <span>{COPY['factory.station.locked']}</span>

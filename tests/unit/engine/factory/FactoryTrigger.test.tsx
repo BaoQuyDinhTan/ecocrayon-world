@@ -114,12 +114,13 @@ it('keeps the station prompt and queued edge when the practice clone changes ide
   frame()
   expect(useSession.getState().nearbyFactory).toBe(station.id)
 
+  requestInteract()
+
   const practice = useSession.getState().practice
   if (!practice) throw new Error('Expected the practice clone')
   act(() => useSession.setState({ practice: structuredClone(practice) }))
 
   expect(useSession.getState().nearbyFactory).toBe(station.id)
-  requestInteract()
   expect(consumeInteract()).toBe(true)
 })
 

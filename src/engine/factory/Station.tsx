@@ -11,28 +11,33 @@ const STATUS_COLOR: Record<FactoryStepStatus, string> = {
   upcoming: palette.sky,
 }
 
-function statusLabel(step: FactoryStep, status: FactoryStepStatus): string {
-  if (status === 'done') return COPY['factory.progress.done']
-  if (status === 'current') return COPY[step.actionKey]
-  return COPY['factory.station.locked']
+function statusLabel(status: FactoryStepStatus): string {
+  return status === 'current'
+    ? COPY['factory.progress.current']
+    : COPY['factory.station.locked']
 }
 
 /**
  * One placeholder station stand. Exactly one station is current in valid
- * state; the current stand glows, completed stands read done, and upcoming
- * stands carry the locked label. Labels are visual only — the accessible
- * progress lives in the DOM HUD, and no focusable control is added in-canvas.
+ * state; the current stand glows, completed stands read done by colour and the
+ * progress dots, and every non-current stand carries the approved locked copy.
+ * Labels are visual only — the accessible progress lives in the DOM HUD, and
+ * no focusable control is added in-canvas. `showLabel` is false while the
+ * hidden factory room is not the active scene because Drei Html would
+ * otherwise keep projecting its DOM label over the village.
  */
 export function Station({
   step,
   x,
   z,
   status,
+  showLabel,
 }: {
   step: FactoryStep
   x: number
   z: number
   status: FactoryStepStatus
+  showLabel: boolean
 }) {
   const accent = STATUS_COLOR[status]
   return (
@@ -49,17 +54,19 @@ export function Station({
           emissiveIntensity={status === 'current' ? 0.55 : 0}
         />
       </mesh>
-      <Html center distanceFactor={8} position={[0, 1.85, 0]}>
-        <div
-          className={`factory-station-label factory-station-label--${status}`}
-          data-station-id={step.id}
-          data-station-status={status}
-          aria-hidden="true"
-        >
-          <strong>{COPY[step.stationKey]}</strong>
-          <span>{statusLabel(step, status)}</span>
-        </div>
-      </Html>
+      {showLabel && (
+        <Html center distanceFactor={8} position={[0, 1.85, 0]}>
+          <div
+            className={`factory-station-label factory-station-label--${status}`}
+            data-station-id={step.id}
+            data-station-status={status}
+            aria-hidden="true"
+          >
+            <strong>{COPY[step.stationKey]}</strong>
+            <span>{statusLabel(status)}</span>
+          </div>
+        </Html>
+      )}
     </group>
   )
 }

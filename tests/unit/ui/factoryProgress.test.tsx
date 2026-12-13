@@ -3,6 +3,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { COPY } from '../../../src/game/data/copy.vi'
+import { FACTORY_STEPS } from '../../../src/game/data/factoryProcess'
 import { initialSave } from '../../../src/game/initial'
 import { useSession } from '../../../src/game/session'
 import { useGame } from '../../../src/game/store'
@@ -43,8 +44,15 @@ function factorySave(steps: SaveState['progress']['factoryStepsDone']): SaveStat
 }
 
 it('renders eight dots with one current step and copy text alternatives', async () => {
+  const labels = FACTORY_STEPS.map(({ stationKey }) => COPY[stationKey])
   await act(async () => root.render(
-    <ProgressDots total={8} completed={3} currentIndex={3} label={COPY['factory.progress.label']} />,
+    <ProgressDots
+      total={8}
+      completed={3}
+      currentIndex={3}
+      label={COPY['factory.progress.label']}
+      labels={labels}
+    />,
   ))
 
   const items = Array.from(container.querySelectorAll<HTMLLIElement>('li.progress-dot'))
@@ -54,9 +62,9 @@ it('renders eight dots with one current step and copy text alternatives', async 
   ])
   expect(items.filter((item) => item.dataset.state === 'current')).toHaveLength(1)
   expect(items[3]?.getAttribute('aria-current')).toBe('step')
-  expect(items[0]?.textContent).toContain(COPY['factory.progress.done'])
+  expect(items[0]?.textContent).toContain(labels[0] ?? '')
   expect(items[3]?.textContent).toContain(COPY['factory.progress.current'])
-  expect(items[4]?.textContent).toContain(COPY['factory.progress.upcoming'])
+  expect(items[4]?.textContent).toContain(COPY['factory.station.locked'])
   expect(container.querySelector('ol')?.getAttribute('aria-label')).toBe(COPY['factory.progress.label'])
 })
 

@@ -328,7 +328,7 @@
 }
 
 .factory-station-label span {
-  color: var(--notebook-sign);
+  color: var(--notebook-ink);
   font-size: 0.72rem;
   font-weight: 700;
 }

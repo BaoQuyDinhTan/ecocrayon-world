@@ -312,3 +312,52 @@
 - TDD red: the first focused run failed on the missing factory/collider modules, the clone still reporting `village`, missing `activeSceneId`/store `exitZone`, and the factory sensor/player imports. A base-commit worktree run failed the updated shell/ZoneTrigger factory cases (`expected 'village' to be 'factory'`) and the missing HUD copy/session bridge. Green: 515 unit tests in 37 files, typecheck, lint, coverage 99.06% statements / 97.82% branches / 100% functions and lines, and production build.
 - Real Chromium at 1280×720 and 1920×1080: seeded a valid village save at the factory door, pressed E to enter (`Xưởng bút màu`, minimap hidden), walked the station line, turned back and exited to `Quảng trường`; zero console errors. Screenshots: `/tmp/opencode/task18-{entry,walk,exit}-{1280x720,1920x1080}.png`. The close third-person arm at the doorway is recorded as VD-19; no polish work.
 - Next: commit the checkpoint, then controller review before Task 19.
+
+## 2026-12-13 — Stage 5 Task 19: Factory station framework
+
+- Added `src/game/data/factoryProcess.ts` derived from the normative
+  `FACTORY_STEP_ORDER`, with station/action/education copy keys; pure
+  `nextStep`/`applyFactoryStep`/`factoryStepStatus` in `src/game/factory.ts`;
+  the chapter-guarded `FACTORY_STEP` branch in `advance`; `Station`/`FactoryRoom`
+  labels and status colours; the accessible `ProgressDots`/`FactoryProgress`
+  HUD; truthful station prompts; and the `FactoryTrigger` practice-clone edge
+  fix. Removed the dead `PanelId 'factory'`.
+- TDD red: missing process/HUD modules, generic station prompt, clone change
+  clearing `nearbyFactory`, and practice end leaving it set. Green: focused
+  63/63; full `npm run verify` 528 tests in 39 files, typecheck, lint, coverage
+  99.09% statements / 97.9% branches / 100% functions and lines, production
+  build.
+- Visual: temporary Playwright factory run at 1280×720 and 1920×1080 showed
+  eight dots with one current, one glowing stand, and the locked prompt.
+  The leftmost label clips at the initial 1280 spawn framing; recorded as VD-20.
+- Next: controller review, then Task 20.
+
+## 2026-12-13 — Stage 5 Task 19 review fixes
+
+- Station `Html` labels now mount only while the active scene is `factory`, so
+  the hidden factory room leaves no projected DOM over the village. Added a
+  `FactoryRoom` regression that mounts the labels in the factory scene, returns
+  the saved scene to the village while the room stays mounted, and asserts zero
+  `.factory-station-label` nodes.
+- Every non-current station (done or upcoming) now uses the exact spec copy
+  `Chưa tới bước này`; the current station prompt shows only `Đang làm` with no
+  action hint or E keycap. Removed the unapproved `Đã xong` and unused
+  `Chưa tới` copy keys. Progress dots now use station-name text alternatives,
+  plus the current/locked labels for state. A done-station test pins the locked
+  label and the current-sector test pins `Đang làm`.
+- Reordered the `FactoryTrigger` regression to queue the E edge before the
+  practice-clone identity replacement; it now proves the prompt and queued edge
+  both survive. A temporary revert of the clone comparison reproduced the
+  expected failure (`expected null to be 'receive'`), then was restored.
+- Station status text now uses `--notebook-ink` instead of the low-contrast
+  `--notebook-sign`.
+- Verification: focused factory/HUD/shell/advance suites 83/83; full
+  `NODE_OPTIONS=--no-experimental-webstorage npm run verify` passed 530 tests in
+  40 files, typecheck, lint, coverage 99.09% statements / 97.9% branches /
+  100% functions and lines, and the production build.
+- Browser recheck: a temporary Playwright run (deleted before commit) visited
+  the factory and exited through the door at 1280×720 and 1920×1080. Labels were
+  present in the factory and absent over the village at both sizes; screenshots
+  are `/tmp/opencode/task19-fix-{factory,village}-{1280,1920}.png`.
+- Visual debt VD-20 records the clipped leftmost station label. Next: controller
+  review, then Task 20 (receive/wash).

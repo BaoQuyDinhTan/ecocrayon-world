@@ -1,12 +1,6 @@
-import { COPY, type CopyKey } from '../../game/data/copy.vi'
+import { COPY } from '../../game/data/copy.vi'
 
 export type ProgressDotState = 'done' | 'current' | 'upcoming'
-
-const STATE_COPY: Record<ProgressDotState, CopyKey> = {
-  done: 'factory.progress.done',
-  current: 'factory.progress.current',
-  upcoming: 'factory.progress.upcoming',
-}
 
 /** State of one dot under a completed prefix and the single current index. */
 export function progressDotState(
@@ -23,6 +17,21 @@ export interface ProgressDotsProps {
   completed: number
   currentIndex: number
   label: string
+  /** Station names for the accessible dot text, in step order. */
+  labels?: readonly string[]
+}
+
+function dotText(
+  index: number,
+  state: ProgressDotState,
+  labels: readonly string[] | undefined,
+): string {
+  const step = `${COPY['factory.progress.step']} ${index + 1}`
+  const label = labels?.[index]
+  const name = label === undefined ? step : `${step}: ${label}`
+  if (state === 'current') return `${name} · ${COPY['factory.progress.current']}`
+  if (state === 'upcoming') return `${name} · ${COPY['factory.station.locked']}`
+  return name
 }
 
 /**
@@ -30,7 +39,7 @@ export interface ProgressDotsProps {
  * dots are decorative; each item carries a copy-based text alternative and the
  * single current dot is exposed with `aria-current="step"`.
  */
-export function ProgressDots({ total, completed, currentIndex, label }: ProgressDotsProps) {
+export function ProgressDots({ total, completed, currentIndex, label, labels }: ProgressDotsProps) {
   const count = Math.max(0, Math.floor(total))
   return (
     <ol className="progress-dots" aria-label={label}>
@@ -43,9 +52,7 @@ export function ProgressDots({ total, completed, currentIndex, label }: Progress
             data-state={state}
             aria-current={state === 'current' ? 'step' : undefined}
           >
-            <span className="progress-dot-text">
-              {`${COPY['factory.progress.step']} ${index + 1}: ${COPY[STATE_COPY[state]]}`}
-            </span>
+            <span className="progress-dot-text">{dotText(index, state, labels)}</span>
           </li>
         )
       })}
