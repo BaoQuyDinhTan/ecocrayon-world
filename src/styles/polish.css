@@ -312,7 +312,7 @@ button[data-variant]:active:not(:disabled) {
 }
 
 .star-burst {
-  color: var(--notebook-action);
+  color: var(--notebook-ink);
   filter: drop-shadow(0 1px 0 var(--notebook-edge));
 }
 
@@ -331,7 +331,7 @@ button[data-variant]:active:not(:disabled) {
   background: var(--notebook-action);
   box-shadow: 0 3px 0 var(--notebook-edge);
   pointer-events: none;
-  animation: reward-flight 1200ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  animation: reward-flight 1800ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
 }
 
 .reward-flight .notebook-icon {
@@ -501,7 +501,7 @@ button[data-variant]:active:not(:disabled) {
 
 /* At 1280 the two rightmost station signs project under the HUD; the eight
    progress dots and the proximity prompt still carry the full process. */
-@media (max-width: 1500px) {
+@media (max-width: 2000px) {
   .factory-station-label[data-station-id='pour'],
   .factory-station-label[data-station-id='pack'] {
     display: none;

@@ -803,8 +803,8 @@
   npm run verify` exited 0 with 750 tests in 63 files, typecheck, lint,
   coverage 99.12% statements / 97.49% branches / 100% functions / 99.82%
   lines, and the production build. Full `chromium-hooks` E2E passed 18/18 in
-  6.9 min. `npm run audit:assets` reported 0 errors; `git diff --check` clean.
-  Production build: CSS 7.94 kB gzip, JS 377.48 kB gzip (rechecked after the
+  7.0 min. `npm run audit:assets` reported 0 errors; `git diff --check` clean.
+  Production build: CSS 7.94 kB gzip, JS 377.47 kB gzip (rechecked after the
   Stage 9 fix wave).
 - Debt: VD-06/07/09/12/14/15/16/20/23/26–32 resolved; VD-08 (font fallback),
   VD-11 (manual screen-reader feel), VD-13 (Stage 10 reference perf), VD-18/19/
@@ -826,7 +826,7 @@
   feedback motion, garden, factory 1280/1920, reward hand-off both sizes,
   realistic bag dates and the 640×360 title. Evidence is now 33 images.
 - Final fix-wave gate: 750 tests / 63 files, coverage 99.12/97.49/100/99.82,
-  build CSS 7.94 kB gzip / JS 377.48 kB gzip, hooks E2E 18/18 in 6.9 min,
+  build CSS 7.94 kB gzip / JS 377.47 kB gzip, hooks E2E 18/18 in 7.0 min,
   audit 0, diff check clean.
 - Next: scoped re-review of the fix wave, final debt/plan correction, then
   `stage-9` tag.

@@ -144,8 +144,8 @@ by Stage 9/10.
 | VD-14 | Addressed — practice choice is a real two-action grid with a primary `Vào`. | `after-practice-*` |
 | VD-15 | Addressed — desktop school is three compact columns; close is sticky and visible at 720p. | `after-school-*` |
 | VD-16 | Addressed — correct/retry SFX, star burst, soft wobble and icon+text feedback; reduced motion removes travel/wobble. | `after-school-feedback-*` |
-| VD-20 | Addressed — labels sit below the HUD; at 1920 the inward clamp keeps them ordered without overlap, and at 1280 the two off-frame signs hide while eight progress dots remain. | `after-factory-*` |
-| VD-23 | Addressed — a short DOM reward token flies to the HUD on box/badge hand-offs; reduced motion skips it. | `after-reward-*`, component test |
+| VD-20 | Addressed — labels sit below the HUD; the two outer signs hide up to 2000 px so no labels collide, while all eight progress dots and the proximity prompt remain. | `after-factory-*` |
+| VD-23 | Addressed — a short DOM reward token flies to the HUD on box/badge hand-offs; reduced motion skips it. | `after-reward-*`, component timer test |
 | VD-26 | Addressed — studio chrome, responsive canvas, compact palette/tools and sticky close. | `after-studio-*` |
 | VD-27 | Addressed — studio derived shades now use audited `waxGreen`/`waxBlue`/`waxRed` tokens. | palette + materials test |
 | VD-28 | Addressed — two-step Clear confirmation with cancel/confirm. | unit/E2E |

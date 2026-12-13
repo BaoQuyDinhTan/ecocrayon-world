@@ -38,12 +38,12 @@ it('renders the reward token when the box arrives and removes it on the timer', 
   })
   expect(container.querySelector('.reward-flight')).not.toBeNull()
 
-  await act(async () => { vi.advanceTimersByTime(1_300) })
+  await act(async () => { vi.advanceTimersByTime(1_900) })
   expect(container.querySelector('.reward-flight')).toBeNull()
 })
 
 it('does not show the token when reduced motion is enabled', async () => {
-  const base = award(initialSave(), 'item.crayonbox')
+  const base = initialSave()
   useGame.setState({ state: { ...base, settings: { ...base.settings, reducedMotion: true } } })
   await act(async () => root.render(<RewardFlight />))
   await act(async () => {
@@ -51,5 +51,6 @@ it('does not show the token when reduced motion is enabled', async () => {
       state: award(store.state, 'item.crayonbox'),
     }))
   })
+  expect(useGame.getState().state.inventory.crayonBoxes).toBe(1)
   expect(container.querySelector('.reward-flight')).toBeNull()
 })

@@ -98,9 +98,7 @@ export function StudioPanel({ onClose, getReturnFocus }: {
 
   function cancelClearing() {
     setConfirmClear(false)
-    requestAnimationFrame(() => {
-      document.querySelector<HTMLButtonElement>('[data-studio-clear]')?.focus()
-    })
+    document.querySelector<HTMLButtonElement>('[data-studio-clear]')?.focus()
   }
 
   function confirmClearing() {

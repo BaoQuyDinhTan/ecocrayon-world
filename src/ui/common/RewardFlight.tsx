@@ -43,7 +43,7 @@ export function RewardFlight() {
 
     const key = Date.now()
     setFlight({ kind, key })
-    const timer = window.setTimeout(() => setFlight(null), 1250)
+    const timer = window.setTimeout(() => setFlight(null), 1850)
     return () => window.clearTimeout(timer)
   }, [save.inventory.crayonBoxes, save.rewards.badges.length])
 
