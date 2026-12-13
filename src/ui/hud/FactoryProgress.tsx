@@ -15,6 +15,7 @@ export function FactoryProgress() {
   const currentIndex = current === null
     ? -1
     : FACTORY_STEPS.findIndex(({ id }) => id === current)
+  const currentStep = currentIndex === -1 ? null : FACTORY_STEPS[currentIndex] ?? null
 
   return (
     <section
@@ -33,6 +34,11 @@ export function FactoryProgress() {
         label={COPY['factory.progress.label']}
         labels={FACTORY_STEPS.map(({ stationKey }) => COPY[stationKey])}
       />
+      {currentStep !== null && (
+        <p className="hud-factory-education" aria-live="polite">
+          {COPY[currentStep.educationKey]}
+        </p>
+      )}
     </section>
   )
 }

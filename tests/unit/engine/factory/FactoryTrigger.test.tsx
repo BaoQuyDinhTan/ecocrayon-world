@@ -17,6 +17,7 @@ import { FACTORY_STEP_ORDER } from '../../../../src/game/invariants'
 import { useSession } from '../../../../src/game/session'
 import { useGame } from '../../../../src/game/store'
 import type { FactoryStepId, SaveState } from '../../../../src/game/types'
+import { playSfx } from '../../../../src/lib/audio'
 import { completedSave } from '../../../fixtures/saves'
 
 let frame: (state?: unknown, delta?: number) => void
@@ -29,6 +30,8 @@ vi.mock('@react-three/fiber', () => ({
 }))
 // The bar is engine-side decoration; the sensor contract is what these tests drive.
 vi.mock('../../../../src/engine/factory/DryBar', () => ({ DryBar: () => null }))
+// Station feedback is an audible side effect; assert the call contract only.
+vi.mock('../../../../src/lib/audio', () => ({ playSfx: vi.fn() }))
 
 function factorySave(factoryPosition = { x: 0, y: 0, z: 4.4 }): SaveState {
   const base = initialSave()
@@ -97,6 +100,7 @@ beforeEach(async () => {
   useSession.setState(useSession.getInitialState())
   consumeInteract()
   consumePlayerTeleport()
+  vi.mocked(playSfx).mockClear()
   root = createRoot(document.createElement('div'))
   await act(async () => root.render(<FactoryTrigger />))
 })
@@ -243,6 +247,50 @@ it('does not advance from a future station press', () => {
   frame()
 
   expect(useGame.getState().state).toBe(ready)
+})
+
+it('plays station feedback only for accepted presses', () => {
+  const feedback = vi.mocked(playSfx)
+  useGame.setState({ state: factoryReady() })
+
+  // A locked future station press is refused.
+  pressAt('pack')
+  expect(feedback).not.toHaveBeenCalled()
+
+  pressAt('receive')
+  expect(feedback).toHaveBeenCalledTimes(1)
+  expect(feedback).toHaveBeenCalledWith('click', useGame.getState().state.settings)
+
+  // The spent station is a no-op, as is mix before a pot is chosen.
+  pressAt('receive')
+  expect(feedback).toHaveBeenCalledTimes(1)
+
+  useGame.setState({ state: mixCurrent() })
+  pressAt('mix')
+  expect(feedback).toHaveBeenCalledTimes(1)
+
+  standAt('mix')
+  frame()
+  pressColour('Digit1')
+  requestInteract()
+  frame()
+  expect(feedback).toHaveBeenCalledTimes(2)
+  expect(useGame.getState().state.progress.factoryStepsDone).toContain('mix')
+})
+
+it('plays dry feedback when the bar starts, not on repeated presses', () => {
+  useGame.setState({ state: factoryWithSteps(['receive', 'wash', 'cut']) })
+  const feedback = vi.mocked(playSfx)
+
+  pressAt('dry')
+  expect(feedback).toHaveBeenCalledTimes(1)
+
+  requestInteract()
+  frame()
+  requestInteract()
+  frame()
+  expect(feedback).toHaveBeenCalledTimes(1)
+  expect(useSession.getState().factoryDryRunning).toBe(true)
 })
 
 it('advances pour then pack, granting the box once and moving to the studio', () => {

@@ -92,16 +92,6 @@ export function InteractPrompt() {
           </span>
         </p>
       )}
-      {!garden && factoryStep !== null && factoryStatus === 'current' && !factoryActionable && (
-        <p className="hud-chip hud-interact-pill">
-          <NotebookIcon name="gear" />
-          <span>
-            <strong>{COPY[factoryStep.stationKey]}</strong>
-            {' · '}
-            {COPY['factory.progress.current']}
-          </span>
-        </p>
-      )}
       {!garden && factoryStep !== null && factoryStatus !== 'current' && (
         <p className="hud-chip hud-interact-pill">
           <NotebookIcon name="lock" />

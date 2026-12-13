@@ -497,3 +497,40 @@
   and the 1920×1080 `task23-1920x1080-pack-after.png`.
   The authored box-to-HUD arc remains Stage 9 visual debt (VD-23).
 - Next: controller review, then Task 24 (factory polish, process copy, framing).
+
+## 2026-12-13 — Stage 5 Task 24 (F7): factory process copy and functional polish
+
+- Added `tests/unit/game/factoryCopy.test.ts`. It pins the eight station ids to
+  the normative order, requires every `stationKey`/`actionKey`/`educationKey`
+  to resolve in `COPY`, caps each educational line at 16 words, rejects extra
+  inline text fields on a step, and proves the interactive gate is the same
+  frozen `FACTORY_STEP_ORDER` array rather than a second list.
+- `FactoryProgress` now renders the current station's education line in a
+  dedicated `.hud-factory-education` paragraph with `aria-live="polite"`; the
+  line follows the prefix and disappears once all eight steps are complete.
+  The existing eight dots, count, and locked-copy prompts are unchanged.
+- Accepted station presses now play the existing `playSfx('click', settings)`
+  from `FactoryTrigger`: generic stations after the current/interactive/colour
+  gates, and the dry station once when its bar starts. Locked future stations,
+  spent stations, mix without a colour, repeated dry presses, panels, and
+  practice boundaries stay silent. No new audio asset or library.
+- Task 23 cleanups: `FACTORY_INTERACTIVE_STEPS` is now
+  `Object.freeze(FACTORY_STEP_ORDER)` (single source, still runtime-frozen),
+  and the unreachable current-but-not-actionable HUD branch was removed. The
+  shared actionable gate plus `canStartStation` still covers mix-without-colour.
+  Non-current stations keep exactly `Chưa tới bước này`.
+- Scope ruling: particle systems and per-station camera framing are deferred to
+  Stage 8/9 and registered as VD-24. VD-21/22/23 remain intact.
+- TDD red: `factoryCopy` failed on gate identity, `factoryProgress` on the
+  missing education line, and `FactoryTrigger` on the missing accepted-press
+  SFX (4 failures across 3 files). Focused green: 4 files / 56 tests. Full suite:
+  627 tests in 47 files.
+- Verification: `npm run typecheck`, `npm run lint`, and `npm run build` passed;
+  `npm run verify` rerun before commit. Real Chromium `chromium-hooks` run of a
+  temporary two-viewport factory journey passed 2/2 (17.0 s at 1280×720, 25.4 s
+  at 1920×1080): all eight stations advanced, dots reached 8/8, the studio
+  chapter/zone unlocked, the box read 1, the objective changed to the studio,
+  and the run asserted zero console errors. Screenshots:
+  `/tmp/opencode/task24-shots/task24-{1280,1920}-{cut-education,after-pack}.png`.
+  The temporary spec was deleted before the checkpoint.
+- Next: controller review, then Task 25 (factory E2E and performance sample).

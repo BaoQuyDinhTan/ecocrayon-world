@@ -1285,10 +1285,10 @@ git commit -m "feat: factory pour, cool and pack hand-off"
 - Modify: `src/engine/factory/*`, `src/game/data/copy.vi.ts`, `src/game/data/factoryProcess.ts`
 - Test: `tests/unit/game/factoryCopy.test.ts`
 
-- [ ] **Step 1: Write the failing test** — every station has a `COPY` key, no inline Vietnamese, each educational line is ≤ 16 words; the eight-step list is unchanged.
-- [ ] **Step 2: Implement** — SFX, particles, per-station camera framing, and copy audit pass. No process step is removed or reordered.
-- [ ] **Step 3: Visual acceptance** — full eight-station playthrough under 3 minutes, dots advance, no console error, studio unlocked.
-- [ ] **Step 4: Commit**
+- [x] **Step 1: Write the failing test** — every station has a `COPY` key, no inline Vietnamese, each educational line is ≤ 16 words; the eight-step list is unchanged.
+- [x] **Step 2: Implement** — accepted-press SFX and copy audit pass; particles and per-station camera framing are deferred to Stage 8/9 per the Stage 5 scope ruling and registered as VD-24. The education line is surfaced in the HUD. No process step is removed or reordered.
+- [x] **Step 3: Visual acceptance** — full eight-station playthrough under 3 minutes, dots advance, no console error, studio unlocked.
+- [x] **Step 4: Commit**
 
 ```bash
 git add src/engine/factory src/game/data tests/unit/game/factoryCopy.test.ts

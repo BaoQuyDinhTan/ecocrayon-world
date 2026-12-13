@@ -11,6 +11,7 @@ import {
 import { activeSave } from '../../game/practice'
 import { applyActiveEvent, useSession } from '../../game/session'
 import { useGame } from '../../game/store'
+import { playSfx } from '../../lib/audio'
 import { exitPracticeToWorld } from '../../lib/practiceExit'
 import { shouldHandleGameKey } from '../player/input'
 import { consumeInteract, getPlayerPose, setPlayerPose, teleportPlayer } from '../player/pose'
@@ -143,6 +144,7 @@ export function FactoryTrigger() {
         if (pressed !== dryTimerRef.current) {
           dryTimerRef.current = pressed
           session.setFactoryDryRunning(true)
+          playSfx('click', useGame.getState().state.settings)
           return
         }
       }
@@ -180,6 +182,7 @@ export function FactoryTrigger() {
     // with no chosen pot consumes the edge but never advances the prefix.
     if (step !== nearby || !isFactoryStepInteractive(nearby)) return
     if (!canStartStation(nearby, { colour: session.factoryColour })) return
+    playSfx('click', useGame.getState().state.settings)
     applyActiveEvent({ type: 'FACTORY_STEP', step: nearby })
   })
 

@@ -85,3 +85,19 @@ it('shows the eight-dot progress overlay only while the factory is active', asyn
   act(() => useGame.setState({ state: initialSave() }))
   expect(container.querySelector('.hud-factory-progress')).toBeNull()
 })
+
+it('teaches the current station through a polite line that follows progress', async () => {
+  await act(async () => root.render(<FactoryProgress />))
+  act(() => useGame.setState({ state: factorySave(['receive', 'wash']) }))
+
+  const line = container.querySelector('.hud-factory-education')
+  expect(line?.textContent).toBe(COPY['factory.education.cut'])
+  expect(line?.getAttribute('aria-live')).toBe('polite')
+
+  act(() => useGame.setState({ state: factorySave(['receive', 'wash', 'cut']) }))
+  expect(container.querySelector('.hud-factory-education')?.textContent)
+    .toBe(COPY['factory.education.dry'])
+
+  act(() => useGame.setState({ state: factorySave([...FACTORY_STEPS.map(({ id }) => id)]) }))
+  expect(container.querySelector('.hud-factory-education')).toBeNull()
+})
