@@ -93,15 +93,31 @@ export function nextStep(state: SaveState): FactoryStepId | null {
 }
 
 /**
+ * Rollout gate for stations whose E action is wired. It starts with the first
+ * two stations and later tasks extend it in prefix order; the sensor and the
+ * HUD share it so a current-but-unwired station never offers a dead E action.
+ */
+export const FACTORY_INTERACTIVE_STEPS: readonly FactoryStepId[] = ['receive', 'wash']
+
+export function isFactoryStepInteractive(step: FactoryStepId): boolean {
+  return FACTORY_INTERACTIVE_STEPS.includes(step)
+}
+
+/**
  * Advance the factory prefix by one completed step. Only the next step in the
  * normative order is accepted; a skipped or duplicate step returns the same
- * state reference. Carrot consumption belongs to the receive station (T20)
- * and the pack hand-off belongs to T23, so neither is applied here.
+ * state reference. `receive` requires and consumes the carrot in this one
+ * transition (INV4); the pack hand-off belongs to T23 and is not applied here.
  */
 export function applyFactoryStep(state: SaveState, step: FactoryStepId): SaveState {
   if (step !== nextStep(state)) return state
+  if (step === 'receive' && state.inventory.carrots !== 1) return state
+
   return {
     ...state,
+    inventory: step === 'receive'
+      ? { ...state.inventory, carrots: 0 }
+      : state.inventory,
     progress: {
       ...state.progress,
       factoryStepsDone: [...state.progress.factoryStepsDone, step],

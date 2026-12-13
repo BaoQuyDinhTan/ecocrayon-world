@@ -1,7 +1,7 @@
 import { COPY, type CopyKey } from '../../game/data/copy.vi'
 import { FACTORY_STEPS } from '../../game/data/factoryProcess'
 import { ZONES } from '../../game/data/zones'
-import { factoryStepStatus } from '../../game/factory'
+import { factoryStepStatus, isFactoryStepInteractive } from '../../game/factory'
 import type { GardenAction } from '../../game/garden'
 import { useActiveSave, useSession } from '../../game/session'
 import { isUnlocked } from '../../game/world'
@@ -32,6 +32,7 @@ export function InteractPrompt() {
     ? FACTORY_STEPS.find(({ id }) => id === factory) ?? null
     : null
   const factoryStatus = factoryStep === null ? null : factoryStepStatus(activeSave, factoryStep.id)
+  const factoryActionable = factoryStep !== null && isFactoryStepInteractive(factoryStep.id)
 
   return (
     <div className="hud-interact" role="status" aria-live="polite" aria-atomic="true">
@@ -49,7 +50,18 @@ export function InteractPrompt() {
           <span>{COPY['prompt.factory.exit']}</span>
         </p>
       )}
-      {!garden && factoryStep !== null && factoryStatus === 'current' && (
+      {!garden && factoryStep !== null && factoryStatus === 'current' && factoryActionable && (
+        <p className="hud-chip hud-interact-pill">
+          <kbd className="hud-keycap">{COPY['controls.key.interact']}</kbd>{' '}
+          <NotebookIcon name="gear" />
+          <span>
+            <strong>{COPY[factoryStep.stationKey]}</strong>
+            {' · '}
+            {COPY[factoryStep.actionKey]}
+          </span>
+        </p>
+      )}
+      {!garden && factoryStep !== null && factoryStatus === 'current' && !factoryActionable && (
         <p className="hud-chip hud-interact-pill">
           <NotebookIcon name="gear" />
           <span>

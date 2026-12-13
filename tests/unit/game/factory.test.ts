@@ -91,8 +91,9 @@ it('ignores factory steps outside the factory chapter', () => {
 })
 
 it('routes a legal factory step through advance without moving the chapter', () => {
-  const factory = { ...factoryReady(), inventory: { ...factoryReady().inventory, carrots: 0 as const } }
+  const factory = factoryReady()
   const next = advance(factory, { type: 'FACTORY_STEP', step: 'receive' })
   expect(next.progress.factoryStepsDone).toEqual(['receive'])
+  expect(next.inventory.carrots).toBe(0)
   expect(next.quest.chapter).toBe('factory')
 })

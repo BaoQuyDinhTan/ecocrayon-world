@@ -3,6 +3,7 @@ import { COPY } from '../../game/data/copy.vi'
 import type { FactoryStep } from '../../game/data/factoryProcess'
 import type { FactoryStepStatus } from '../../game/factory'
 import { palette } from '../../theme'
+import { MachineFx } from './MachineFx'
 import { FACTORY_STATION_HALF_DEPTH, FACTORY_STATION_HALF_WIDTH } from './roomColliders'
 
 const STATUS_COLOR: Record<FactoryStepStatus, string> = {
@@ -54,6 +55,7 @@ export function Station({
           emissiveIntensity={status === 'current' ? 0.55 : 0}
         />
       </mesh>
+      <MachineFx step={step.id} done={status === 'done'} />
       {showLabel && (
         <Html center distanceFactor={8} position={[0, 1.85, 0]}>
           <div

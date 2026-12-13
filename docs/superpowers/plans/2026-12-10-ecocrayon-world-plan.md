@@ -1215,10 +1215,10 @@ git commit -m "feat: factory station framework with prefix-enforced process"
 - Modify: `src/engine/factory/{FactoryRoom,Station}.tsx`, `src/game/factory.ts`, `src/game/data/factoryProcess.ts`
 - Test: `tests/unit/game/factoryEarly.test.ts`
 
-- [ ] **Step 1: Write the failing tests** — receive consumes the carrot exactly once; wash is locked until receive completes; pressing receive twice is a no-op.
-- [ ] **Step 2–3: Implement** — receive (carrot drops on tray) and wash (spray). `applyFactoryStep` in `src/game/factory.ts` owns the one-time carrot consumption for `receive`; the reducer only receives discrete completions, and no UI code mutates inventory.
-- [ ] **Step 4: Visual acceptance** — carrot lands on the tray, spray plays once, step 2 stays locked until step 1 completes.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write the failing tests** — receive consumes the carrot exactly once; wash is locked until receive completes; pressing receive twice is a no-op.
+- [x] **Step 2–3: Implement** — receive (carrot drops on tray) and wash (spray). `applyFactoryStep` in `src/game/factory.ts` owns the one-time carrot consumption for `receive`; the reducer only receives discrete completions, and no UI code mutates inventory.
+- [x] **Step 4: Visual acceptance** — carrot lands on the tray, spray plays once, step 2 stays locked until step 1 completes.
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/engine/factory src/game tests/unit/game/factoryEarly.test.ts

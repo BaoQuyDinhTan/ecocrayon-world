@@ -634,9 +634,9 @@ it('shows the factory door action and truthful station prompts from copy keys', 
 
   act(() => useSession.getState().setNearbyFactory('receive'))
   expect(find('.hud-interact').textContent).toContain(COPY['factory.station.receive'])
-  expect(find('.hud-interact').textContent).toContain(COPY['factory.progress.current'])
-  expect(find('.hud-interact').textContent).not.toContain(COPY['factory.action.receive'])
-  expect(container.querySelector('.hud-interact kbd')).toBeNull()
+  expect(find('.hud-interact').textContent).toContain(COPY['factory.action.receive'])
+  expect(find('.hud-interact').textContent).not.toContain(COPY['factory.progress.current'])
+  expect(container.querySelector('.hud-interact kbd')?.textContent).toBe('E')
 
   act(() => useSession.getState().setNearbyFactory('wash'))
   expect(find('.hud-interact').textContent).toBe(COPY['factory.station.locked'])
@@ -652,9 +652,29 @@ it('shows the factory door action and truthful station prompts from copy keys', 
         rewards: { ...state.rewards, awarded: ['item.carrot'] },
       },
     })
-    useSession.getState().setNearbyFactory('receive')
+    useSession.getState().setNearbyFactory('wash')
   })
+  expect(find('.hud-interact').textContent).toContain(COPY['factory.station.wash'])
+  expect(find('.hud-interact').textContent).toContain(COPY['factory.action.wash'])
+  expect(container.querySelector('.hud-interact kbd')?.textContent).toBe('E')
+
+  act(() => useSession.getState().setNearbyFactory('receive'))
   expect(find('.hud-interact').textContent).toBe(COPY['factory.station.locked'])
+  expect(container.querySelector('.hud-interact kbd')).toBeNull()
+
+  act(() => {
+    const state = useGame.getState().state
+    useGame.setState({
+      state: {
+        ...state,
+        progress: { ...state.progress, factoryStepsDone: ['receive', 'wash'] },
+      },
+    })
+    useSession.getState().setNearbyFactory('cut')
+  })
+  expect(find('.hud-interact').textContent).toContain(COPY['factory.station.cut'])
+  expect(find('.hud-interact').textContent).toContain(COPY['factory.progress.current'])
+  expect(find('.hud-interact').textContent).not.toContain(COPY['factory.action.cut'])
   expect(container.querySelector('.hud-interact kbd')).toBeNull()
 })
 

@@ -1,8 +1,12 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect } from 'react'
-import { nearestFactoryInteraction } from '../../game/factory'
+import {
+  isFactoryStepInteractive,
+  nearestFactoryInteraction,
+  nextStep,
+} from '../../game/factory'
 import { activeSave } from '../../game/practice'
-import { useSession } from '../../game/session'
+import { applyActiveEvent, useSession } from '../../game/session'
 import { useGame } from '../../game/store'
 import { exitPracticeToWorld } from '../../lib/practiceExit'
 import { consumeInteract, getPlayerPose, setPlayerPose, teleportPlayer } from '../player/pose'
@@ -62,18 +66,26 @@ export function FactoryTrigger() {
     const pose = getPlayerPose()
     const nearby = nearestFactoryInteraction(pose, pose.yaw)
     session.setNearbyFactory(nearby)
-    if (nearby !== 'door' || !interact) return
+    if (nearby === null || !interact) return
 
-    if (session.mode === 'practice') {
-      exitPracticeToWorld()
+    if (nearby === 'door') {
+      if (session.mode === 'practice') {
+        exitPracticeToWorld()
+        return
+      }
+
+      useGame.getState().exitZone('factory', { x: pose.x, z: pose.z })
+      const village = useGame.getState().state.world.positions.village
+      setPlayerPose({ ...getPlayerPose(), x: village.x, z: village.z })
+      teleportPlayer(village.x, village.z, Math.PI)
+      session.setNearbyFactory(null)
       return
     }
 
-    useGame.getState().exitZone('factory', { x: pose.x, z: pose.z })
-    const village = useGame.getState().state.world.positions.village
-    setPlayerPose({ ...getPlayerPose(), x: village.x, z: village.z })
-    teleportPlayer(village.x, village.z, Math.PI)
-    session.setNearbyFactory(null)
+    // Only a current, wired station accepts the press; the save edit is routed
+    // through the event boundary, so this sensor never mutates inventory.
+    if (nextStep(save) !== nearby || !isFactoryStepInteractive(nearby)) return
+    applyActiveEvent({ type: 'FACTORY_STEP', step: nearby })
   })
 
   return null

@@ -9,8 +9,10 @@ import {
   requestInteract,
   setPlayerPose,
 } from '../../../../src/engine/player/pose'
-import { FACTORY_SPAWN, FACTORY_STATIONS } from '../../../../src/game/factory'
+import { advance } from '../../../../src/game/advance'
+import { applyFactoryStep, FACTORY_SPAWN, FACTORY_STATIONS } from '../../../../src/game/factory'
 import { initialSave } from '../../../../src/game/initial'
+import { FACTORY_STEP_ORDER } from '../../../../src/game/invariants'
 import { useSession } from '../../../../src/game/session'
 import { useGame } from '../../../../src/game/store'
 import type { SaveState } from '../../../../src/game/types'
@@ -37,6 +39,19 @@ function factorySave(factoryPosition = { x: 0, y: 0, z: 4.4 }): SaveState {
       unlockedZones: ['plaza', 'school', 'factory'],
     },
   }
+}
+
+/** Real replay up to the factory door: the only valid state holding a carrot. */
+function factoryReady(): SaveState {
+  let state: SaveState = { ...initialSave(), player: { name: 'Bin', preset: 0 } }
+  state = advance(state, { type: 'TUTORIAL_DONE' })
+  for (const lessonId of ['name.carrot', 'color.match', 'shape.carrot'] as const) {
+    state = advance(state, { type: 'LESSON_ANSWERED', lessonId, correct: true })
+  }
+  state = advance(state, { type: 'PLANTED' })
+  for (let watering = 0; watering < 3; watering += 1) state = advance(state, { type: 'WATERED' })
+  const harvested = advance(state, { type: 'HARVESTED' })
+  return { ...harvested, world: { ...harvested.world, sceneId: 'factory' } }
 }
 
 beforeEach(async () => {
@@ -144,6 +159,107 @@ it('clears the station prompt when practice ends back at the village', () => {
   }))
 
   expect(useSession.getState().nearbyFactory).toBeNull()
+})
+
+it('dispatches receive then wash from the current stations through the save', () => {
+  useGame.setState({ state: factoryReady() })
+  const receive = FACTORY_STATIONS[0]
+  const wash = FACTORY_STATIONS[1]
+  if (!receive || !wash) throw new Error('Expected the receive and wash stations')
+
+  setPlayerPose({ x: receive.x, z: receive.z + 1.5, yaw: Math.PI })
+  frame()
+  expect(useSession.getState().nearbyFactory).toBe('receive')
+  requestInteract()
+  frame()
+
+  let state = useGame.getState().state
+  expect(state.progress.factoryStepsDone).toEqual(['receive'])
+  expect(state.inventory.carrots).toBe(0)
+
+  // A repeated press at the spent station cannot duplicate the step.
+  requestInteract()
+  frame()
+  expect(useGame.getState().state).toBe(state)
+
+  setPlayerPose({ x: wash.x, z: wash.z + 1.5, yaw: Math.PI })
+  frame()
+  expect(useSession.getState().nearbyFactory).toBe('wash')
+  requestInteract()
+  frame()
+
+  state = useGame.getState().state
+  expect(state.progress.factoryStepsDone).toEqual(['receive', 'wash'])
+  expect(state.inventory.carrots).toBe(0)
+})
+
+it('does not advance from a future station press', () => {
+  const ready = factoryReady()
+  useGame.setState({ state: ready })
+  const pack = FACTORY_STATIONS[7]
+  if (!pack) throw new Error('Expected the pack station')
+
+  setPlayerPose({ x: pack.x, z: pack.z + 1.5, yaw: Math.PI })
+  frame()
+  expect(useSession.getState().nearbyFactory).toBe('pack')
+  requestInteract()
+  frame()
+
+  expect(useGame.getState().state).toBe(ready)
+})
+
+it('keeps cut through pack non-interactive while they are current', () => {
+  for (let index = 2; index < FACTORY_STEP_ORDER.length; index += 1) {
+    const step = FACTORY_STEP_ORDER[index]
+    const station = FACTORY_STATIONS[index]
+    if (!step || !station) throw new Error(`Expected station ${index}`)
+    const state = FACTORY_STEP_ORDER.slice(0, index).reduce(applyFactoryStep, factoryReady())
+    useGame.setState({ state })
+
+    setPlayerPose({ x: station.x, z: station.z + 1.5, yaw: Math.PI })
+    frame()
+    expect(useSession.getState().nearbyFactory, step).toBe(step)
+    requestInteract()
+    frame()
+
+    expect(useGame.getState().state, step).toBe(state)
+  }
+})
+
+it('does not dispatch a station press while a panel freezes the loop', () => {
+  const ready = factoryReady()
+  useGame.setState({ state: ready })
+  useSession.setState({ panel: 'bag', frameloop: 'never' })
+  const receive = FACTORY_STATIONS[0]
+  if (!receive) throw new Error('Expected the receive station')
+
+  setPlayerPose({ x: receive.x, z: receive.z + 1.5, yaw: Math.PI })
+  requestInteract()
+  frame()
+
+  expect(useGame.getState().state).toBe(ready)
+  expect(useSession.getState().nearbyFactory).toBeNull()
+})
+
+it('applies receive to the practice clone without writing the durable save', () => {
+  const durable = completedSave()
+  useGame.setState({ state: durable })
+  useSession.getState().enterPractice(durable, 'factory', {
+    sceneId: 'village',
+    position: { x: 3, y: 0, z: 4 },
+  })
+  const receive = FACTORY_STATIONS[0]
+  if (!receive) throw new Error('Expected the receive station')
+
+  setPlayerPose({ x: receive.x, z: receive.z + 1.5, yaw: Math.PI })
+  frame()
+  expect(useSession.getState().nearbyFactory).toBe('receive')
+  requestInteract()
+  frame()
+
+  expect(useSession.getState().practice?.progress.factoryStepsDone).toEqual(['receive'])
+  expect(useSession.getState().practice?.inventory.carrots).toBe(0)
+  expect(useGame.getState().state).toBe(durable)
 })
 
 it('exits factory practice to the captured village pose without writing the durable save', () => {

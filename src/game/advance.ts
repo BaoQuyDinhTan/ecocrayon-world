@@ -68,12 +68,7 @@ function applyGardenEvent(
 
 function applyFactoryEvent(state: SaveState, step: FactoryStepId): SaveState {
   if (state.quest.chapter !== 'factory') return state
-  const next = applyFactoryStep(state, step)
-  // T20 makes receive consume the carrot. Until then, a completed step while
-  // the carrot is still held would violate INV4, so the interim branch refuses
-  // it; once `applyFactoryStep` consumes the carrot this guard is satisfied.
-  if (next !== state && next.inventory.carrots !== 0) return state
-  return next
+  return applyFactoryStep(state, step)
 }
 
 /**

@@ -361,3 +361,35 @@
   are `/tmp/opencode/task19-fix-{factory,village}-{1280,1920}.png`.
 - Visual debt VD-20 records the clipped leftmost station label. Next: controller
   review, then Task 20 (receive/wash).
+
+## 2026-12-13 — Stage 5 Task 20 (F3): receive and wash
+
+- `applyFactoryStep` now owns the one-time receive consumption: only the next
+  prefix step is accepted, `receive` requires `carrots === 1` and clears it in
+  the same transition, duplicates/skips/no-carrot presses return the same
+  reference, and `wash` changes no inventory. The interim INV4 guard in
+  `advance`'s factory branch is deleted.
+- Added the shared rollout gate `FACTORY_INTERACTIVE_STEPS` /
+  `isFactoryStepInteractive` (receive, wash). `FactoryTrigger` dispatches
+  `FACTORY_STEP` only for the current, wired station and only with the active
+  factory scene, closed panel, running loop and a consumed interact edge. The
+  HUD offers E + station name + `factory.action.*` copy only for a current wired
+  station; a current unwired station keeps `Đang làm` and non-current stays
+  exactly `Chưa tới bước này`.
+- Added `MachineFx` placeholders: the receive carrot drops onto the tray once
+  and stays there; the wash spray plays once. Both use refs, `useFrame` delta
+  and reduced-motion no-travel.
+- TDD red/green recorded: missing consumption produced `1` instead of `0`,
+  the guard refused the step (`[]`), the gate exports were absent, the trigger
+  did not advance, and the HUD had no keycap/action. Focused suites and the full
+  suite now pass.
+- Verification: full `NODE_OPTIONS=--no-experimental-webstorage npm test` 551
+  tests in 42 files; typecheck; lint; coverage 99.09% statements / 97.91%
+  branches / 100% functions and lines; production build.
+- Visual: temporary Playwright segment (deleted before commit) seeded the real
+  factory-ready replay at 1280×720 and 1920×1080. Wash showed the locked copy
+  before receive; after E the carrot rested on the receive tray, the inventory
+  carrot went to 0, wash became current and completed (spray orb visible), and
+  the progress advanced 0/8 → 1/8 → 2/8. Screenshots are
+  `/tmp/opencode/task20-{locked,receive-prompt,received,washed}-{1280,1920}.png`.
+- Next: controller review, then Task 21 (cut and dry).

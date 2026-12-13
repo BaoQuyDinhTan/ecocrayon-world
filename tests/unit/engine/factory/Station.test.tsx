@@ -8,7 +8,21 @@ import { useSession } from '../../../../src/game/session'
 import { useGame } from '../../../../src/game/store'
 import { completedSave } from '../../../fixtures/saves'
 
-const SCENE_NODES = new Set(['group', 'mesh', 'boxGeometry', 'meshLambertMaterial'])
+const SCENE_NODES = new Set([
+  'group',
+  'mesh',
+  'boxGeometry',
+  'planeGeometry',
+  'coneGeometry',
+  'sphereGeometry',
+  'meshLambertMaterial',
+])
+
+// The room renders outside a Canvas in jsdom; the effects only need the hook
+// registration, never a driven frame.
+vi.mock('@react-three/fiber', () => ({
+  useFrame() {},
+}))
 
 // Drei Html projects DOM labels outside the three visibility tree. The mock
 // renders its children so the labels can be inspected; only scene primitives
