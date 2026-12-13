@@ -740,7 +740,6 @@ it('derives the studio objective and shows the packed box and maker badge', asyn
 })
 
 const unfinishedDoors: { zone: ZoneId; pose: PlayerPose }[] = [
-  { zone: 'studio', pose: { x: -14, z: 11.5, yaw: 0 } },
   { zone: 'gallery', pose: { x: -12.5, z: -1.1, yaw: -Math.PI / 2 } },
 ]
 

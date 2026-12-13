@@ -15,14 +15,15 @@ import { Pause } from '../ui/screens/Pause'
 import { PracticeChoice } from '../ui/screens/PracticeChoice'
 import { Settings } from '../ui/screens/Settings'
 import { SchoolPanel } from '../ui/zones/SchoolPanel'
+import { StudioPanel } from '../ui/zones/StudioPanel'
 import { exitPracticeToWorld } from './practiceExit'
 
 function getWorldFocus() {
   return document.getElementById('world-heading')
 }
 
-/** Practice exit restores the pre-entry pose before the panel unmounts. */
-function closeSchoolPanel() {
+/** One practice-aware close path shared by every zone panel. */
+function closeZonePanel() {
   const session = useSession.getState()
   if (session.mode === 'practice') {
     exitPracticeToWorld()
@@ -35,7 +36,8 @@ const panels: Partial<Record<PanelId, () => ReactNode>> = {
   pause: () => <Pause />,
   settings: () => <Settings />,
   bag: () => <BagPanel />,
-  school: () => <SchoolPanel onClose={closeSchoolPanel} getReturnFocus={getWorldFocus} />,
+  school: () => <SchoolPanel onClose={closeZonePanel} getReturnFocus={getWorldFocus} />,
+  studio: () => <StudioPanel onClose={closeZonePanel} getReturnFocus={getWorldFocus} />,
 }
 
 /** Non-walk panel zones open a dialog; scene zones never do. */

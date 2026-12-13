@@ -1,0 +1,155 @@
+import { useRef, useState } from 'react'
+import { COPY } from '../../game/data/copy.vi'
+import {
+  applyPainting,
+  encodePainting,
+  MAX_PAINTING_BYTES,
+  prunePaintings,
+  writePainting,
+} from '../../game/paintings'
+import { practiceHeader } from '../../game/practice'
+import { applyActiveEvent, useActiveSave, useSession } from '../../game/session'
+import type { PaintingMeta } from '../../game/types'
+import { Button } from '../common/Button'
+import { PanelShell } from '../common/PanelShell'
+import { StudioCanvas, renderSketchCanvas } from './studio/StudioCanvas'
+import { Toolbar } from './studio/Toolbar'
+import {
+  DEFAULT_BRUSH,
+  DEFAULT_STUDIO_COLOUR,
+  PAPER_COLOUR,
+  type BrushSize,
+} from './studio/palette'
+import {
+  clear as clearSketch,
+  createSketch,
+  isEmpty,
+  undo as undoStroke,
+  type Sketch,
+} from './studio/strokes'
+
+function nextPaintingId(): string {
+  if (typeof globalThis.crypto?.randomUUID === 'function') return globalThis.crypto.randomUUID()
+  return `paint-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
+}
+
+/**
+ * Studio panel. The sketch is an in-memory model; only a successful export
+ * writes the image under the companion key and the metadata through the
+ * durable event router. Practice never writes either store.
+ */
+export function StudioPanel({ onClose, getReturnFocus }: {
+  onClose: () => void
+  getReturnFocus?: () => HTMLElement | null
+}) {
+  const save = useActiveSave()
+  const mode = useSession((session) => session.mode)
+  const [sketch] = useState<Sketch>(createSketch)
+  const [revision, setRevision] = useState(0)
+  const [color, setColor] = useState<string>(DEFAULT_STUDIO_COLOUR)
+  const [brush, setBrush] = useState<BrushSize>(DEFAULT_BRUSH)
+  const [eraser, setEraser] = useState(false)
+  const [status, setStatus] = useState('')
+  const lastSaved = useRef(0)
+  const practice = mode === 'practice'
+  const empty = isEmpty(sketch)
+  const canSave = !practice && !empty && revision !== lastSaved.current
+  const canUndo = sketch.history.length > 0
+  const strokeColor = eraser ? PAPER_COLOUR : color
+  const header = practiceHeader({ mode }) || COPY['studio.title']
+  const statusText = status || (empty ? COPY['studio.empty'] : '')
+
+  function noteSketchChange() {
+    setStatus('')
+    setRevision(sketch.revision)
+  }
+
+  function selectColor(nextColor: string) {
+    setColor(nextColor)
+    setEraser(false)
+  }
+
+  function selectBrush(nextBrush: BrushSize) {
+    setBrush(nextBrush)
+    setEraser(false)
+  }
+
+  function clearPainting() {
+    clearSketch(sketch)
+    noteSketchChange()
+  }
+
+  function undoPainting() {
+    undoStroke(sketch)
+    noteSketchChange()
+  }
+
+  function savePainting() {
+    if (practice || !canSave) return
+    const currentRevision = sketch.revision
+    if (currentRevision === lastSaved.current) return
+
+    try {
+      const encoded = encodePainting(renderSketchCanvas(sketch))
+      if (encoded.bytes > MAX_PAINTING_BYTES) {
+        setStatus(COPY['studio.tooLarge'])
+        return
+      }
+
+      const meta: PaintingMeta = {
+        id: nextPaintingId(),
+        title: COPY['studio.paintingTitle'],
+        createdAt: Date.now(),
+      }
+      // Preview only: the kept-id list comes from the pure reducer, while the
+      // durable commit below remains the single routed event.
+      const preview = applyPainting(save, meta)
+      writePainting(meta.id, encoded.dataUrl, encoded.bytes)
+      prunePaintings(preview.paintings.map((painting) => painting.id))
+      applyActiveEvent({ type: 'PAINTING_SAVED', meta })
+      lastSaved.current = currentRevision
+      setStatus(COPY['studio.saved'])
+    } catch {
+      setStatus(COPY['studio.storageError'])
+    }
+  }
+
+  return (
+    <PanelShell
+      title={header}
+      className="studio-card"
+      icon="crayon"
+      getReturnFocus={getReturnFocus}
+      onEscape={onClose}
+    >
+      <div className="studio-body">
+        <StudioCanvas
+          sketch={sketch}
+          revision={revision}
+          color={strokeColor}
+          brush={brush}
+          onSketchChange={noteSketchChange}
+        />
+        <p className="studio-hint">{COPY['studio.keyboardHelp']}</p>
+        <Toolbar
+          selectedColor={color}
+          onColor={selectColor}
+          brush={brush}
+          onBrush={selectBrush}
+          eraser={eraser}
+          onEraser={() => setEraser((active) => !active)}
+          onClear={clearPainting}
+          onUndo={undoPainting}
+          canUndo={canUndo}
+          onSave={savePainting}
+          canSave={canSave}
+          practice={practice}
+        />
+        <p className="studio-status" role="status" aria-live="polite">{statusText}</p>
+        <Button className="studio-close" variant="plain" onClick={onClose}>
+          {practice ? COPY['practice.exit'] : COPY['panel.close']}
+        </Button>
+      </div>
+    </PanelShell>
+  )
+}

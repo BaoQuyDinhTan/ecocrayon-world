@@ -1,8 +1,19 @@
 import { COPY, type CopyKey } from './data/copy.vi'
 import { applyFactoryStep } from './factory'
 import { applyHarvest, applyPlant, applyWater } from './garden'
+import { CHAPTER_ORDER } from './invariants'
+import { applyPainting } from './paintings'
 import { award, awardAll } from './rewards'
-import type { Chapter, FactoryStepId, GameEvent, LessonId, Objective, SaveState, ZoneId } from './types'
+import type {
+  Chapter,
+  FactoryStepId,
+  GameEvent,
+  LessonId,
+  Objective,
+  PaintingMeta,
+  SaveState,
+  ZoneId,
+} from './types'
 import { unlockZone } from './world'
 
 const LESSONS: readonly LessonId[] = ['name.carrot', 'color.match', 'shape.carrot']
@@ -26,6 +37,12 @@ export function objectiveFor(state: SaveState): Objective {
 function moveChapter(state: SaveState, chapter: Chapter): SaveState {
   if (state.quest.chapter === chapter) return state
   return { ...state, quest: { ...state.quest, chapter } }
+}
+
+function moveChapterForward(state: SaveState, chapter: Chapter): SaveState {
+  const current = CHAPTER_ORDER.indexOf(state.quest.chapter)
+  if (current >= CHAPTER_ORDER.indexOf(chapter)) return state
+  return moveChapter(state, chapter)
 }
 
 function applyTutorialDone(state: SaveState): SaveState {
@@ -76,6 +93,20 @@ function applyFactoryEvent(state: SaveState, step: FactoryStepId): SaveState {
 }
 
 /**
+ * Studio hand-off. Metadata is applied by the pure painting reducer; this
+ * branch owns the one-time artist award, the gallery unlock, and the forward
+ * chapter move. A duplicate painting id changes nothing, and a save already at
+ * the gallery or complete chapter keeps its chapter.
+ */
+function applyPaintingSaved(state: SaveState, meta: PaintingMeta): SaveState {
+  if (CHAPTER_ORDER.indexOf(state.quest.chapter) < CHAPTER_ORDER.indexOf('studio')) return state
+  const painted = applyPainting(state, meta)
+  if (painted === state) return state
+
+  return moveChapterForward(unlockZone(award(painted, 'badge.artist'), 'gallery'), 'gallery')
+}
+
+/**
  * The only quest router. Branches are added incrementally per stage; every
  * event a branch does not own returns the same state reference, and chapter
  * moves are always forward.
@@ -94,6 +125,8 @@ export function advance(state: SaveState, event: GameEvent): SaveState {
       return applyGardenEvent(state, 'HARVESTED')
     case 'FACTORY_STEP':
       return applyFactoryEvent(state, event.step)
+    case 'PAINTING_SAVED':
+      return applyPaintingSaved(state, event.meta)
     default:
       return state
   }

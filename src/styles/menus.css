@@ -450,6 +450,72 @@
   justify-self: end;
 }
 
+.studio-card {
+  width: min(100%, 64rem);
+}
+
+.studio-body {
+  display: grid;
+  gap: var(--space-medium);
+}
+
+.studio-canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  border: 2px solid var(--notebook-edge);
+  border-radius: var(--notebook-radius-slot);
+  background: var(--cream);
+}
+
+.studio-toolbar {
+  display: grid;
+  gap: var(--space-small);
+}
+
+.studio-palette,
+.studio-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-small);
+}
+
+.studio-swatch {
+  padding: 6px;
+}
+
+.studio-swatch-chip {
+  display: block;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--notebook-edge);
+  border-radius: 50%;
+}
+
+.studio-toolbar [aria-pressed='true'] {
+  border-color: var(--notebook-active);
+  box-shadow: inset 0 -3px var(--notebook-active);
+}
+
+.studio-hint,
+.studio-status {
+  margin: 0;
+}
+
+.studio-hint {
+  color: var(--notebook-quiet);
+  font-size: .875rem;
+}
+
+.studio-status {
+  min-height: 1.5rem;
+  font-weight: 750;
+}
+
+.studio-close {
+  justify-self: end;
+}
+
 @media (max-width: 720px) {
   .colour-targets {
     grid-template-columns: repeat(2, minmax(0, 1fr));
