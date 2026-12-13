@@ -2,6 +2,8 @@
 
 **Approved for the Stage 2 UI pass.** Reference this with [art direction](ART-DIRECTION.md); approved v0.4 §8 and the Stage 2 UX amendments still govern behavior. All units below are CSS pixels unless noted.
 
+**2026-12-13 status:** the Stage 2 UI is a frozen placeholder for functional Stages 3–7. Final interface composition and visual polish belong to Stage 9. Record new visual findings in [VISUAL-DEBT.md](VISUAL-DEBT.md); do not reopen the completed Stage 2 checkpoint for cosmetic work.
+
 ## Foundations
 
 | Primitive | Value | Semantic aliases / application |
@@ -24,7 +26,7 @@ The cover’s sky, sun, meadow and roof colors are local mixes of the same palet
 
 Checked solid pairs: ink/paper **11.36:1**, quiet ink/paper **6.27:1**, quiet ink/inset **5.23:1**, ink/sun **7.83:1**, paper/active fern **6.90:1**, ink/selected **9.73:1**, focus/paper **6.96:1**, focus/selected **5.96:1**, edge/inset **4.27:1**, destructive ink/paper **7.47:1**.
 
-**Typography.** One proposed family, [Nunito](https://github.com/google/fonts/tree/main/ofl/nunito) (OFL, upstream Vietnamese subset verified), weights 600/750/900 for reading/actions/titles; no decorative script. Check Vietnamese marks and spacing using “Độ nhạy chuột”, “Quảng trường”, “Mầm xanh” and “Điểm xanh”, including line wraps at 200% zoom. Type scale: 14/20 hint, 16/24 body and labels, 18/26 key action and objective, 24/32 section, 32/40 dialog, 56–80 display. No tight leading on accents. Prototype uses installed rounded/system fallbacks; before production obtain approval for one locally hosted Roman VF subset with Vietnamese, license and registry. No remote font call.
+**Typography.** One proposed family, [Nunito](https://github.com/google/fonts/tree/main/ofl/nunito) (OFL, upstream Vietnamese subset verified), weights 600/750/900 for reading/actions/titles; no decorative script. Check Vietnamese marks and spacing using “Độ nhạy chuột”, “Quảng trường”, “Mầm xanh” and “Điểm xanh”, including line wraps at 200% zoom. Type scale: 14/20 hint, 16/24 body and labels, 18/26 key action and objective, 24/32 section, 32/40 dialog, 56–80 display. No tight leading on accents. Prototype uses installed rounded/system fallbacks; before production obtain approval for one locally hosted Roman VF subset with Vietnamese, license and registry. No remote font call. The hosted-font decision is tracked as VD-08 in [VISUAL-DEBT.md](VISUAL-DEBT.md).
 
 **Space and form.** 4/8/12/16/24/32/48 scale, 24 viewport inset at 720p and 32 at 1080p, with additional 56 minimum interactive targets as approved. Keep 8–12 gaps between targets. Radius 6 key physical edge, 10 keycap/slot, 14 button/card, 18 HUD card, **24** large panel. Use 2 px visible borders at controls, 1 px decorative seams, 0 3px 0 solid darker edge at primary actions, and one diffuse paper shadow per cluster; no repeated floating shadow on every label. Color and physical depth supplement labels. No all-pill UI.
 

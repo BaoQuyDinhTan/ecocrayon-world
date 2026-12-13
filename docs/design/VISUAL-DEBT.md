@@ -1,0 +1,77 @@
+# Visual debt register
+
+**Status:** Frozen during functional Stages 3–7. The current Village Notebook UI
+and the existing 3D village are accepted placeholders, not the final visual
+target. Do not spend gameplay tasks on cosmetic iteration; record the finding
+here and continue the functional journey.
+
+**Sequencing:** Stage 8 is the 3D asset and art-direction overhaul. Stage 9 is
+the UI/UX and visual polish stage. Stage 10 is the original demo/hardening stage
+and reruns the final functional, accessibility, performance, and asset gates.
+
+The approved stage map and amendment live in the
+[master plan](../superpowers/plans/2026-12-10-ecocrayon-world-plan.md). The art
+target is in [ART-DIRECTION.md](ART-DIRECTION.md); interface foundations are in
+[DESIGN-SYSTEM.md](DESIGN-SYSTEM.md); the completed Stage 2 checkpoint is in
+[VISUAL-REFINEMENT.md](VISUAL-REFINEMENT.md).
+
+## Debt policy
+
+- A new visual finding gets an ID, date, surface, evidence, player impact, and an
+  owning stage. It does not reopen a completed stage.
+- Fix in place only when the issue blocks comprehension, accessibility, the
+  approved journey, or a functional acceptance criterion. Otherwise defer.
+- Stage 8 and Stage 9 must close every item or record an explicit acceptance
+  with a reason. Stage 10 confirms the final presentation on the completed
+  journey.
+- No visual item may change `src/game/**` contracts, rewards, copy, save schema,
+  INV1–INV11, collider geometry, zone anchors, input mapping, or the camera
+  ladder. Replace presentation, not behavior.
+
+## Accepted placeholder baselines
+
+These are deliberate temporary choices. Their presence is not a regression and
+does not block Stages 3–7.
+
+| ID | Surface | Current state | Why accepted | Owner |
+|---|---|---|---|---|
+| VD-01 | Player character | The box-shaped avatar is readable but stiff. The 3D presets read mostly by colour; the 2D portraits use leaf/cloud/sun shapes, and the in-world costume does not yet match the portrait. | The visual UI checkpoint intentionally left the 3D character and presets unchanged. | Stage 8, A2 |
+| VD-02 | Village massing and landmarks | Repeated tree silhouettes, cream wall treatment on different buildings, large flat grass, a hard horizon, straight paths, and limited ground contact make some forms read as placed on a test plane. | Functional layout, collision, camera blockers, and landmark identities are stable and tested. | Stage 8, A3–A4 |
+| VD-03 | Lighting and surfaces | Lighting is shadow-free ambient/directional with Lambert surfaces and simple materials. Contact grounding is limited; no shadow map or atmospheric depth treatment ships yet. | The project deliberately froze cheap, stable rendering while gameplay is unfinished. | Stage 8, A4 |
+| VD-04 | Vegetation and props | Instanced trees reuse one silhouette; foliage, stones, flowers, and path-edge detail are primitive and not yet composed as a coherent environmental set. | Stops short of adding assets or draw-call cost before the journey is complete. | Stage 8, A4 |
+| VD-05 | Zone-specific visuals | Garden, factory, studio, and gallery will ship their functional interactions on primitive geometry first. Authored station models, process effects, growth/harvest animation, and final gallery presentation are not built yet. | The functional stages must prove the mechanics before the art pass replaces the presentation. | Stage 8, A5; Stages 4–7 build the functional baseline |
+| VD-06 | UI foundation | The Village Notebook checkpoint passed its Stage 2 review but remains a structural placeholder. Final composition, icon polish, and presentation consistency are not closed. | The user-approved freeze prioritizes the remaining gameplay stages. | Stage 9, U1–U2 |
+
+## Known deferred visual defects
+
+| ID | Surface | Observation | Evidence | Disposition |
+|---|---|---|---|---|
+| VD-07 | Title and avatar cover | The live title caps display type at 80 px and uses flat inline SVG without the mockup's paper grain or tagline. Mockup helper sentences were not added as copy. | `docs/superpowers/plans/2026-12-12-ecocrayon-stage-2-visual-ui.md`; accepted differences at the `stage-2-visual-ui` checkpoint. | Stage 9, U2. Any new tagline/helper copy needs approval and a `copy.vi.ts` key. |
+| VD-08 | Typography | The design system proposes Nunito; the build uses installed rounded/system fallbacks. A locally hosted Roman VF subset with Vietnamese coverage needs separate approval, licence, registry entry, and self-hosting. | `docs/design/DESIGN-SYSTEM.md` typography section. | Stage 9, U1. The fallback stack remains viable if the font is not approved. |
+| VD-09 | Close camera and avatar | The avatar can remain visible for one frame when the camera reaches its closest rung because `Player` runs before `CameraRig`. | Task 9 review note in `docs/PROGRESS.md`; deferred by design. | Stage 9, U3. Fix only within the existing camera contract; do not hide the avatar in normal play. |
+| VD-10 | World boundary | The visual fence at ±30.2 can be overlapped by about 0.29 m because the player centre clamps at ±30. There is no wall penetration; the effect is cosmetic. | Task 8 review note in `docs/PROGRESS.md`. | Stage 8, A3. Align the visual fence without changing `WORLD_BOUNDS` or collision. |
+
+## Verification and acceptance debt
+
+| ID | Gap | Why it remains open | Owner |
+|---|---|---|---|
+| VD-11 | Real screen-reader speech and subjective control feel | Automated tests and visual reviews cannot establish actual assistive-technology speech or how the controls feel to a child. | Stage 9, U3–U4 |
+| VD-12 | Final both-size visual acceptance on the complete journey | The Stage 2 review covered the then-available screens and states. Garden, factory, studio, gallery, certificate, credits, and late-game feedback do not exist yet, and no committed visual-regression suite exists. | Stage 9, U4; Stage 10 final gates |
+| VD-13 | Final performance and asset certification | Headless software-GL samples are not valid frame-time evidence. Draw calls, triangles, transfer, GLB sizes, and heap are certified on the reference machine only after final assets. | Stage 10; report in `docs/perf-report.md` |
+
+## Explicitly not debt
+
+- The avatar keyboard-focus ring is present at both desktop sizes. The later
+  pixel-only claim that it was missing was refuted and is not a defect.
+- Mockup helper text is illustrative. Existing approved copy remains
+  authoritative; missing mockup-only sentences are not a defect.
+- The hooks-only dev panel's scroll position is developer tooling, not
+  player-facing presentation.
+- The intended Stage 4–7 mechanics are not visual debt. Their functional
+  absence is tracked by the plan's unchecked tasks, not by this register.
+
+## Change log
+
+| Date | Change |
+|---|---|
+| 2026-12-13 | Register created with the functional-first sequencing amendment. Current UI and 3D accepted as placeholders. |

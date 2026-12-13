@@ -88,6 +88,11 @@ Canvas 2D, Vitest, Playwright. Node 20+.
 - Do not reopen the approved baseline with `brainstorming`. Use brainstorming
   only for genuinely new scope, and obtain approval before changing the spec or
   plan.
+- During functional Stages 3–7, visual presentation is frozen at the
+  `stage-2-visual-ui` placeholder. Record cosmetic findings in
+  `docs/design/VISUAL-DEBT.md`; fix in place only functional or accessibility
+  defects that block the approved journey. Stage 8 owns the 3D overhaul and
+  Stage 9 owns UI/UX polish.
 - Implement only the currently assigned task or stage. Do not start a later
   stage before the current stage tag exists.
 
@@ -144,7 +149,7 @@ acceptance when a running app is available:
   `src/engine/camera/clampCamera.ts`.
 - Task gate: run the task’s listed tests and typecheck/lint before checking it
   off. Stage gate: `npm run verify` (typecheck + lint + coverage + build), the
-  stage’s E2E specs, and `npm run audit:assets`; Stage 8 runs the full suite.
+  stage’s E2E specs, and `npm run audit:assets`; Stage 10 runs the full suite.
 - A bug fix starts with a failing regression test. Never delete, skip, weaken, or
   loosen a test merely to make a run pass. If expected behavior changed, get
   approval and update the spec/plan and tests together.
@@ -158,15 +163,16 @@ acceptance when a running app is available:
   author and a `project:`-prefixed repository-relative source. The designation
   grants no external permission and establishes no open-source project licence.
   `src/assets/CREDITS.md` is generated; do not hand-edit it.
-- Run `npm run audit:assets` whenever assets change and as a Stage 8 exit
-  criterion. Missing registry entries, unknown licences, and hash mismatches are
-  failures.
+- Run `npm run audit:assets` whenever assets change, at the Stage 8 asset
+  overhaul gate, and as a Stage 10 exit criterion. Missing registry entries,
+  unknown licences, and hash mismatches are failures.
 - Prefer code-generated primitives from the palette. Any external asset, font,
   model, or audio file needs approval and a recorded source and licence.
 - CI budgets: ≤ 6 MB gzipped total transfer and ≤ 1.5 MB per GLB. Draw calls
   above 80 are a warning, not a flaky gate. Frame-time and FPS numbers are
-  release targets measured in Stage 8 on the reference machine, reported in
-  `docs/perf-report.md`; they are not CI failures.
+  release targets measured in Stage 10 on the reference machine after the
+  Stage 8–9 visual work, reported in `docs/perf-report.md`; they are not CI
+  failures.
 - Keep the test profile at `prefers-reduced-motion: reduce` and preserve the
   reduced-motion path in UI work.
 
@@ -175,8 +181,11 @@ acceptance when a running app is available:
 - Use Conventional Commits. One task = at least one focused commit.
 - Complete a task only when its tests and acceptance steps pass. Then update the
   plan checkboxes and commit at the task checkpoint.
-- Tag stages `stage-1` … `stage-8` only after the stage gate in §7 is green and
-  the stage exit criteria are met. Never tag a partially verified stage.
+- Tag stages `stage-1` … `stage-10` only after the stage gate in §7 is green and
+  the stage exit criteria are met. `stage-2-visual-ui` is a presentation-only
+  checkpoint outside that sequence. Stages 8–9 are the dedicated 3D and UI/UX
+  visual stages; Stage 10 preserves the original demo/hardening acceptance.
+  Never tag a partially verified stage.
 - Do not force-push, rewrite shared history, or commit secrets, generated junk,
   or unrelated changes.
 - Do not commit before the assigned checkpoint. The current baseline is

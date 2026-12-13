@@ -560,9 +560,10 @@ certificate date is `flags.certificateAt`, set once on hang, and
 | Zone panel open | ≤ 300 ms | click → first paint timestamps |
 | Long tasks during transition | none > 200 ms | performance panel |
 
-These are optimisation targets validated in stage 8 on the reference machine. A
-miss does not fail CI: it produces a report and a decision — optimise, or change
-the default quality setting, or adjust the target with a recorded reason.
+These are optimisation targets validated in Stage 10 on the reference machine
+(after the Stage 8–9 visual work). A miss does not fail CI: it produces a report
+and a decision — optimise, or change the default quality setting, or adjust the
+target with a recorded reason.
 Headless CI runners are not a valid basis for frame-time claims and are not used
 as one.
 
@@ -615,7 +616,8 @@ Quality toggles if a demo laptop struggles: shadows off, DPR 1.5.
   `project:`-prefixed repository-relative source, and the SHA-256 of the
   checked-in descriptor. Third-party assets cannot use this designation;
   they require a known licence, source, attribution metadata, and SHA-256.
-- Licence audit is a stage-8 exit criterion.
+- The final licence audit is a Stage 10 exit criterion. Every asset-changing
+  stage, including Stage 8, also runs `npm run audit:assets`.
 
 ---
 
@@ -705,8 +707,8 @@ Specs:
    `window.__ECOCRAYON__ === undefined` and the dev panel cannot open.
 
 CI split: the Stage 1 `verify` job runs typecheck → lint → vitest
-(coverage) → build → registry audit; the Stage 8 `e2e` job then runs
-Playwright against both builds.
+(coverage) → build → registry audit; the Stage 10 `e2e` job (the original
+Stage 8 hardening job) then runs Playwright against both builds.
 
 ---
 
@@ -721,7 +723,17 @@ Playwright against both builds.
 | 5 | Factory in 3D | See F1–F8 below; factory practice reset arm added |
 | 6 | Studio | Painting saved in separate key; keyboard path works |
 | 7 | Gallery, certificate, practice audit | Certificate once; badges correct; practice replay audited for every zone |
-| 8 | Demo + hardening | Full E2E in both projects; performance report; credits; asset audit |
+| 8 | 3D asset + art-direction overhaul | Placeholder 3D replaced; registered assets; colliders, camera, and `game/` contracts unchanged; both-size visual review |
+| 9 | UI/UX + visual polish | Visual debt closed or explicitly accepted; final HUD, menus, accessibility, feedback, and transitions; both-size visual review |
+| 10 | Demo + hardening | Full E2E in both projects; performance report; credits; final asset audit (original Stage 8 acceptance) |
+
+**2026-12-13 sequencing amendment.** Stages 1–7 keep their approved functional
+scope, and the original Stage 8 demo/hardening acceptance is preserved intact as
+Stage 10. Stages 8–9 are dedicated visual stages that run after the core journey
+and before final hardening. No functional requirement, reward, copy rule, save
+rule, or acceptance criterion is removed. See the
+[master plan](../plans/2026-12-10-ecocrayon-world-plan.md) stage map and the
+[visual debt register](../../design/VISUAL-DEBT.md).
 
 Stage 3 is the first stakeholder-playable slice.
 
@@ -798,7 +810,7 @@ and 3 certificates deferred. Brief totals: 6 badges, 4 certificates.**
 
 | Item | Status |
 |---|---|
-| Frame-time targets unverified until stage 8 | Known; reference machine defined; report-based, not CI |
+| Frame-time targets unverified until Stage 10 | Known; reference machine defined; report-based, not CI |
 | Asset packs may not contain the garden/factory props | Fallback: primitive-built, registry-recorded |
 | Factory interior is the largest new cost | Split into F1–F8, each demoable |
 | Keyboard stamp drawing is crude | Accepted; stamping is not quality-graded |

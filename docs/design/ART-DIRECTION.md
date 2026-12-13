@@ -1,6 +1,8 @@
 # Art direction: The Village Notebook
 
-**Cozy Eco Adventure · approved UI foundation.** Stage 2 UX v2 (`c6712e6`) is the functional baseline. The 3D art brief and external asset candidates remain proposals outside the approved UI pass.
+**Cozy Eco Adventure · approved UI foundation.** Stage 2 UX v2 (`c6712e6`) is the functional baseline; `stage-2-visual-ui` (`ec88deb`) is the accepted presentation checkpoint. The 3D art brief and external asset candidates remain proposals outside the approved UI pass.
+
+**2026-12-13 status:** the current 3D village, player, and props are accepted placeholders. This brief is the Stage 8 art-direction basis, not a pre-Stage-3 task. During functional Stages 3–7, record new visual findings in [VISUAL-DEBT.md](VISUAL-DEBT.md) instead of iterating on presentation.
 
 ## Visual audit
 
@@ -47,6 +49,6 @@ Use the original [v0.4 specification](../superpowers/specs/2026-12-10-ecocrayon-
 - **Preferred external trial, only if approved:** [Kenney Nature Kit](https://kenney.nl/assets/nature-kit), publisher-listed CC0. Try one shrub or stone family and a restrained recolor; reject any model whose silhouette competes with routes or adds material slots without a visible benefit.
 - **Alternative:** [Quaternius Ultimate Nature Pack](https://quaternius.com/packs/ultimatenature.html), publisher-listed CC0, FBX/OBJ/Blend. Useful for alternate canopy and flower silhouettes; entails a conversion/scale/material pass. Select single props, not a complete environment. Verify exact redistribution terms on the downloaded release; neither pack was imported.
 - For approved imports: keep origin/version/license and author, optimize and export only selected variants, record size/triangle/material totals, register each shipped artifact with SHA-256 and attribution metadata, regenerate credits with the existing script and run `npm run audit:assets`. Originals use the project designation only for project-authored descriptors. The docs-only SVG is not a shipped game asset.
-- Budget: **≤6 MB gzipped total, ≤1.5 MB/GLB**. Preserve instancing, batch repeated materials and compare draw calls with baseline; >80 is a warning. Stage 8 measures the existing frame-time, visible-triangle and memory targets on the reference machine; screenshot runs are not performance certification.
+- Budget: **≤6 MB gzipped total, ≤1.5 MB/GLB**. Preserve instancing, batch repeated materials and compare draw calls with baseline; >80 is a warning. Stage 8 records asset cost while replacing presentation; Stage 10 certifies the frame-time, visible-triangle and memory targets on the reference machine. Screenshot runs are not performance certification.
 
-See [design system](DESIGN-SYSTEM.md) and [proposal and implementation priorities](VISUAL-REFINEMENT.md).
+See [design system](DESIGN-SYSTEM.md), [proposal and implementation priorities](VISUAL-REFINEMENT.md), and the [visual debt register](VISUAL-DEBT.md).

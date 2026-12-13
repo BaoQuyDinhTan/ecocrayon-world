@@ -23,8 +23,8 @@
 - Palette: leaf `#4CAF50`, sun `#FFC93C`, sky `#4FB3E8`, carrot `#F58220`, cream `#FFF8E7`, ink `#2E3A2F`.
 - All player-facing copy in `src/game/data/copy.vi.ts`; guide lines ≤ 12 words; Vietnamese only. Content files reference copy keys.
 - Coverage ≥ 90% on `src/game/**`, `src/engine/collision/**`, `src/engine/camera/clampCamera.ts`.
-- CI budgets: total transfer ≤ 6 MB gzipped, ≤ 1.5 MB per GLB, full asset registry. Frame-time numbers are release targets measured in stage 8, never CI failures.
-- Conventional commits. One commit per task minimum; tag each stage `stage-1` … `stage-8`.
+- CI budgets: total transfer ≤ 6 MB gzipped, ≤ 1.5 MB per GLB, full asset registry. Frame-time numbers are release targets measured in Stage 10, never CI failures.
+- Conventional commits. One commit per task minimum; tag each stage `stage-1` … `stage-10`. `stage-2-visual-ui` is a presentation-only checkpoint outside that sequence.
 
 ## Review Focus
 
@@ -64,7 +64,38 @@ mirroring spec §2.1. They are recorded here so no worker treats them as missing
 | 5 Factory F1–F8 | T18–T25 | `stage-5` |
 | 6 Studio | T26–T28 | `stage-6` |
 | 7 Gallery, practice audit, completion | T29–T30 | `stage-7` |
-| 8 Demo and hardening | T31 | `stage-8` |
+| 8 3D asset and art-direction overhaul | A1–A6 (detailed plan at stage start) | `stage-8` |
+| 9 UI/UX and visual polish | U1–U4 (detailed plan at stage start) | `stage-9` |
+| 10 Demo and hardening | T31 (original Stage 8, unchanged) | `stage-10` |
+
+### 2026-12-13 sequencing amendment
+
+Functional gameplay is the priority. Stages 1–7 keep their original scope,
+interfaces, tests, rewards, copy, and acceptance criteria. The former Stage 8
+(“Demo and hardening”) is preserved intact as Stage 10. Stages 8–9 are dedicated
+visual stages that run after the core journey and before final hardening. No
+functional requirement, reward, copy rule, save rule, or acceptance criterion is
+removed by this amendment.
+
+- Stage 2 functional scope is complete at `stage-2`; `stage-2-visual-ui` is a
+  presentation-only checkpoint. Stop cosmetic iteration on the gameplay path.
+- During Stages 3–7, unresolved visual issues are recorded in
+  [`docs/design/VISUAL-DEBT.md`](../../design/VISUAL-DEBT.md). Only functional or
+  accessibility defects that block the approved journey may be fixed in place.
+- Stage 8 replaces placeholder 3D assets, animations, materials, lighting, and
+  environmental composition. Stage 9 finishes UI/UX, accessibility, feedback,
+  transitions, and presentation. Stage 10 reruns the original demo/hardening
+  acceptance on the final visuals.
+- Historical references to “Stage 8” in the correction report and earlier
+  records mean the original demo/hardening stage, now Stage 10.
+- Presentation is replaceable. Gameplay state, events, rewards, saves, collision
+  data, zone anchors, and camera anchors must not depend on render meshes,
+  material names, animation clips, or UI-only fields. Visual work may change
+  `engine/` and `ui/` implementation and registered assets, but not the `game/`
+  contracts or the approved acceptance.
+
+Detailed Stage 8–9 task plans must be written at stage start with the same TDD
+structure as T1–T31. The stage exit criteria below are normative now.
 
 ---
 
@@ -125,12 +156,15 @@ Tests live under `tests/` so `src/` ships only runtime code.
 ## Dependencies Between Stages
 
 ```
-1 Foundation ──► 2 World/Movement/Camera ──► 3 School+Quest ──► 4 Garden ──► 5 Factory ──► 6 Studio ──► 7 Gallery/Practice ──► 8 Hardening
+1 Foundation ──► 2 World/Movement/Camera ──► 3 School+Quest ──► 4 Garden ──► 5 Factory ──► 6 Studio ──► 7 Gallery/Practice
+                                                                                                      │
+                                                                                                      ▼
+                                                          8 3D Asset & Art Direction ──► 9 UI/UX & Visual Polish ──► 10 Demo & Hardening
                     │                              │                │              │             │
                     └── assets registry (T3) ──────┴────────────────┴──────────────┴─────────────┘
 ```
 
-Every stage ends with `npm run verify` green and a `stage-N` tag. Tasks inside a stage are ordered; later stages may not start before the tag.
+Every stage ends with `npm run verify` green and a `stage-N` tag. Tasks inside a stage are ordered; later stages may not start before the tag. Stages 8–9 preserve the `game/` contracts; Stage 10 preserves the original hardening acceptance.
 
 ---
 
@@ -1116,7 +1150,7 @@ git add tests/e2e/garden.spec.ts tests/fixtures/saves.ts && git commit -m "test:
 **Interfaces:**
 - Produces: `FACTORY_BOUNDS = { minX: -7, maxX: 7, minZ: -5, maxZ: 5 }`, `FACTORY_COLLIDERS`, `FACTORY_SPAWN = { x: 0, z: 4.4, yaw: Math.PI }`.
 - The room is 14 wide (x ∈ [−7, 7]) × 10 deep (z ∈ [−5, 5]); the door alcove is at z = 5, so the spawn at 4.4 is inside the room by 0.6 and outside every station collider. Yaw is set to π on door entry and is not persisted; only the position survives a reload.
-- The room mounts on first factory entry and stays mounted but hidden after exit for instant re-entry (spec §6). Only the Stage 8 performance fallback may unmount it on exit.
+- The room mounts on first factory entry and stays mounted but hidden after exit for instant re-entry (spec §6). Only the Stage 10 performance fallback may unmount it on exit.
 
 - [ ] **Step 1: Test** — the spawn point is inside bounds and clear of every collider by ≥ 0.6; the door trigger is reachable; entering from the village writes `FACTORY_SPAWN` to `world.positions.factory`; a mid-factory reload restores the saved `positions.factory`.
 - [ ] **Step 2–3: Implement** — 14 × 10 room, eight station stands in a line, door back to the village, same camera rig. A door entry calls `enterZone(state, 'factory', fromPos, FACTORY_SPAWN)`; boot with `sceneId === 'factory'` restores `world.positions.factory` unchanged.
@@ -1560,7 +1594,54 @@ git add src tests/unit/game/hang.test.ts
 git commit -m "feat: gallery hang, achievements, dated certificate"
 ```
 
-# Stage 8 — Demo and Hardening
+# Stage 8 — 3D Asset and Art Direction Overhaul
+
+**Goal:** replace the temporary 3D presentation with the approved art direction
+while preserving gameplay, saves, collision, camera behavior, and copy.
+
+**Entry:** `stage-7` tag. **Exit:** `stage-8` tag after both-size visual review
+and the full functional regression.
+
+**Work packages** (detailed TDD plan required at stage start):
+
+| ID | Deliverable | Required proof |
+|---|---|---|
+| A1 | Art-direction lock and replacement inventory: map every placeholder to an asset ID, authored/generated source, licence, and final stage target. Define which meshes, materials, animations, and lighting are replaceable without touching gameplay. | Registry and licence audit; no gameplay imports; documented replacement map. |
+| A2 | Player character and animation: three presets with authored silhouette, rig, idle/walk/run/harvest/paint reactions; preserve the code-generated fallback until the replacement passes. | Gameplay state and camera tests unchanged; animation runs from refs with frame delta; no save fields. |
+| A3 | Village and hero buildings: plaza composition, school, garden gate, factory, studio, gallery, and props; authored massing, materials, grounding, and environmental composition. | Colliders and zone anchors unchanged; camera obstruction and movement regression at both sizes; visual review. |
+| A4 | Vegetation, terrain, lighting, and materials: instanced foliage, ground treatment, palette-consistent materials, key/fill lighting, fog/distance treatment, and optional approved shadow trial. | Draw-call/triangle/transfer budgets; asset-cost report; palette and art-direction review. Final frame-time certification belongs to Stage 10. |
+| A5 | Factory, garden, and interactive visuals: machine/station models, process animations and effects, garden growth/harvest animation, and hand-off feedback. | Existing reducers and E2E segment tests unchanged; no station colour in the save; visual review. |
+| A6 | Asset pipeline and Stage 8 acceptance: register every model/texture/audio/font with source, licence, attribution, and SHA-256; replace or keep fallbacks; run the asset audit gate. | `npm run audit:assets`, bundle/asset budgets, both-size visual review, and full functional suite green. The final licence audit remains a Stage 10 exit criterion. |
+
+**Hard rules:** do not change `src/game/**` contracts, rewards, copy, save
+schema, INV1–INV11, collider geometry, zone anchors, input mapping, or camera
+ladder. Gameplay must not read mesh names, material names, animation clips, or
+other renderer-only data. Visual components consume the same state/events and
+registered asset IDs; keep primitive fallbacks until replacements pass.
+
+# Stage 9 — UI/UX and Visual Polish
+
+**Goal:** finish interface consistency, accessibility, feedback, transitions,
+and final presentation without adding or changing gameplay mechanics.
+
+**Entry:** `stage-8` tag. **Exit:** `stage-9` tag after both-size visual review
+and the functional/accessibility regression.
+
+**Work packages** (detailed TDD plan required at stage start):
+
+| ID | Deliverable | Required proof |
+|---|---|---|
+| U1 | Visual-debt and design-system audit: resolve every open item in `docs/design/VISUAL-DEBT.md`; finalize tokens, typography, spacing, colour pairs, and any approved locally hosted font. | Debt register closed or explicitly deferred beyond MVP; contrast/focus checks; no external font call without approval. |
+| U2 | HUD, menus, panels, and presentation: final layout, hierarchy, icon/glyph consistency, panel/cover composition, and copy fit at 1280×720 and 1920×1080. | Same-size visual review; no clipping/overlap; existing copy and native controls preserved. |
+| U3 | Feedback, motion, and accessibility: visible focus, keyboard paths, focus traps/restoration, `aria-live`, reduced motion, 200% zoom where approved, and consistent feedback across states. | Accessibility spec, keyboard-only traversal, reduced-motion path, and both-size visual review. |
+| U4 | Final visual and regression acceptance: re-run the approved journey, production-hooks check, and screenshot comparison; record remaining debt only if explicitly accepted. | Full functional and visual gates green; no gameplay or save changes. |
+
+**Hard rules:** no new mechanics, rewards, copy, save fields, or dependency
+changes; UI reads through the existing selectors and writes through
+`applyActive`/`applyActiveEvent`; keep the reduced-motion path; do not regress
+the approved functional journey to gain a cosmetic result.
+
+# Stage 10 — Demo and Hardening
 
 ## Task 31: Credits, full E2E, performance gates, hardening
 
@@ -1583,7 +1664,7 @@ Expected: all green; the two Playwright projects both pass; coverage ≥ 90% on 
 - [ ] **Step 9: Commit and tag**
 
 ```bash
-git add -A && git commit -m "test: full journey, practice replay, a11y, prod hooks, perf gates" && git tag stage-8
+git add -A && git commit -m "test: full journey, practice replay, a11y, prod hooks, perf gates" && git tag stage-10
 ```
 
 ---
@@ -1601,8 +1682,11 @@ git add -A && git commit -m "test: full journey, practice replay, a11y, prod hoo
 | 5 | Eight stations too slow | Animations shortened to 0.4 s; the process order is never reduced |
 | 6 | Canvas memory | Undo cap 20 completed strokes, 2-painting cap, WebP q0.8; IndexedDB is a future option, not built |
 | 7 | Practice replay drift | Per-zone reset matrix and byte-identical durable assertion; exit restores the pre-entry pose |
-| 8 | E2E flakiness | Closed-loop helpers only; retries 1 in CI; a failure attaches the trace and screenshot |
-| 8 | Frame targets missed | Release-target report decides: quality defaults or recorded acceptance with reason |
+| 8 | Asset style clash or licensing failure | Keep the registered placeholder; replace only assets with known licence/source; palette lock and fixed-route review |
+| 8 | Art replacement changes collision/camera behavior | Colliders and anchors stay data-owned; run the functional regression before accepting the visual replacement |
+| 9 | Visual polish regresses function or accessibility | Full E2E/keyboard/reduced-motion gate; revert the cosmetic change, not the acceptance |
+| 10 | E2E flakiness | Closed-loop helpers only; retries 1 in CI; a failure attaches the trace and screenshot |
+| 10 | Frame targets missed | Release-target report decides: quality defaults or recorded acceptance with reason |
 
 ## Self-Review
 
@@ -1616,12 +1700,12 @@ git add -A && git commit -m "test: full journey, practice replay, a11y, prod hoo
 | §5 location vs quest, unlocks, revisit, practice reset | 10, 12, 13, 13A, 29 |
 | §6 village, factory room, movement, camera ladder | 6–9, 18 |
 | §7 state, INV1–INV11, rewards, persistence, paintings | 2, 12, 13A, 16, 27, 29 |
-| §8 HUD, input matrix, accessibility | 4, 7, 11, 14, 26–28, 30, 31 |
+| §8 HUD, input matrix, accessibility | 4, 7, 11, 14, 26–28, 30, 31; U2–U3 |
 | §9 zones, 8 stations, budgets | 14, 16, 19–25, 27, 30 |
-| §10 performance targets and CI budgets | 5, 25, 31 |
-| §11 asset registry | 3, 31 |
+| §10 performance targets and CI budgets | 5, 25, 31; A4/A6 |
+| §11 asset registry | 3, 31; A1/A6 |
 | §12 tests, closed-loop E2E, prod hooks | 15, 17, 25, 28, 31 |
-| §13 stages, F1–F8 | 18–25 |
+| §13 stages, F1–F8, visual stages | 18–25; A1–A6; U1–U4; 31 |
 | §14 rewards table | 12, 16, 23, 27, 30 |
 | §15 REQUIREMENTS conformance | all MVP items; deferred items listed in §2.1 |
 | §7.3/§9 practice drawings and hang not saved | 27, 29, 30 |
@@ -1632,7 +1716,7 @@ git add -A && git commit -m "test: full journey, practice replay, a11y, prod hoo
 
 **Chosen implementation details not fixed by the spec:** `MAX_DT = 0.05`; the dry bar is a pure 2 s state machine; station colour is transient UI state and is not persisted; the practice clone is a `structuredClone` in a non-persisted session store with a per-zone reset; painting image data lives under `ecocrayon-paintings-v1` while metadata lives in `SaveState`; the 400 KB cap applies per encoded image; `d < 0.15` returns camera distance `0`. Each has a test above.
 
-**Proportion.** 31 numbered tasks plus T13A (32 work units), one to three assertions each, no transcribed bodies beyond the ones the signatures and tests do not determine (`clampCamera` rungs, `resolveMove` order, `walkTo`).
+**Proportion.** 31 numbered functional tasks plus T13A (32 work units), one to three assertions each, no transcribed bodies beyond the ones the signatures and tests do not determine (`clampCamera` rungs, `resolveMove` order, `walkTo`). The Stage 8–9 work packages stay at deliverable/proof level; their detailed TDD plans are written at stage start as required by the sequencing amendment.
 
 ---
 
@@ -1654,7 +1738,9 @@ npm run verify             # typecheck + lint + test:coverage + build
 
 ## Git Checkpoints
 
-`stage-1` foundation · `stage-2` world/camera · `stage-3` school+quest+practice ·
-`stage-4` garden · `stage-5` factory F1–F8 · `stage-6` studio · `stage-7`
-gallery/practice audit/completion · `stage-8` demo/hardening.
+`stage-1` foundation · `stage-2` world/camera · `stage-2-visual-ui` presentation
+checkpoint · `stage-3` school+quest+practice · `stage-4` garden · `stage-5`
+factory F1–F8 · `stage-6` studio · `stage-7` gallery/practice audit/completion ·
+`stage-8` 3D asset/art-direction overhaul · `stage-9` UI/UX/visual polish ·
+`stage-10` demo/hardening (original Stage 8 acceptance).
 Each task is its own commit; each stage tag is a rollback point.
