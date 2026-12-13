@@ -245,3 +245,11 @@
 - Plan Steps 1–3 checked. Step 4's commit is this checkpoint; the `stage-3` tag is deliberately left to the controller after the stage gate and review.
 - Cosmetic finding recorded as VD-15 in `docs/design/VISUAL-DEBT.md`: at 1280×720 the stacked cards exceed the dialog height, so the silhouette card and feedback/exit row require scrolling; the dialog scrolls and focus reaches every control. Owner Stage 9.
 - No `SaveState`, persistence, `initialSave`, `store.ts`, `types.ts`, rewards or invariant changes. Next: Stage 3 exit gate and tag.
+
+## 2026-12-13 — Stage 3 exit
+
+- Final whole-stage review found one Important conformance gap: the spec §7.3 dev assertion after practice exit was missing. Fix `f13b109` adds the ephemeral `practiceBaseline`, asserts `assertPracticeUntouched` in `exitPractice` under `import.meta.env.DEV`, and adds a tamper regression. The same checkpoint shortened `lesson.color.help` to 12 words, recorded the missing school feedback effects as VD-16, corrected the factory-stage comment and the Task 15 next step, and added the Stage 3 execution notes (screens.tsx tutorial wiring, Playwright `--host`/timeout additions, walk-in practice exit owed to T16/T17) to the correction report.
+- Scoped re-review of the fix wave: all findings addressed, no new Critical or Important breakage.
+- Stage 3 gate on `f13b109`: `npm run verify` passed 453 tests in 32 files, 99.11% statements / 97.71% branches / 100% functions and lines, typecheck, lint and production build. `npx playwright test --project=chromium-hooks tests/e2e/journey-school.spec.ts` passed 1/1. `npm run audit:assets` reported 0 errors; `git diff --check` was clean.
+- Browser acceptance: a temporary two-viewport Playwright run (deleted before the final review) completed the clean journey at 1280×720 and 1920×1080 with zero console errors. At 1280 the school panel scrolls to the third card (VD-15); at 1920 all three cards and the close action are visible. Practice shows the `Luyện tập` header and `0/3` reset, and Escape returns to the world with `#world-heading` focused. Screenshots: `/tmp/opencode/stage3-shots/`.
+- Stage 3 acceptance is met: full enter → learn → reward → return through the school, the garden unlock, and a working school practice shell. Tag `stage-3` on the verified checkpoint. The worktree remains isolated; nothing is merged or deleted.

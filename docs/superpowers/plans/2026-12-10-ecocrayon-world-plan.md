@@ -1052,7 +1052,7 @@ Clean save → title → avatar "Bin" → tutorial → `walkTo` the school door 
 Run: `npm run build:e2e && npx playwright test --project=chromium-hooks tests/e2e/journey-school.spec.ts`
 Expected: pass. No `waitForTimeout` for gameplay; no stage jump or teleport in this spec.
 
-- [ ] **Step 4: Commit and tag**
+- [x] **Step 4: Commit and tag**
 
 ```bash
 git add playwright.config.ts src/app/App.tsx src/app/testHooks.ts src/test-hooks.d.ts tests/e2e package.json
