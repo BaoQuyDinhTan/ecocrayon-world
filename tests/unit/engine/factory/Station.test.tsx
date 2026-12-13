@@ -30,6 +30,9 @@ vi.mock('@react-three/fiber', () => ({
 // are dropped because they need the WebGL renderer.
 vi.mock('@react-three/drei', () => ({
   Html: ({ children }: { children: ReactNode }) => <>{children}</>,
+  Merged: ({ children }: { children: (...instances: React.FC[]) => ReactNode }) => (
+    <>{children(() => null, () => null, () => null, () => null)}</>
+  ),
 }))
 vi.mock(import('react/jsx-dev-runtime'), async (importOriginal) => {
   const runtime = await importOriginal()

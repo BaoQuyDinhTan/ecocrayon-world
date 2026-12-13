@@ -42,7 +42,7 @@ export interface HarvestPose {
 export function harvestPose(progress: number): HarvestPose {
   const t = Math.min(Math.max(progress, 0), 1)
   return {
-    position: [-0.55 * t, 0.4 + Math.sin(Math.PI * t) * 1.35, 0.2 * t],
+    position: [-0.9 * t, 0.4 + Math.sin(Math.PI * t) * 1.35 + 0.8 * t, 0.3 * t],
     rotation: [t * 2.5, t * 4, -t * Math.PI * 0.7],
     scale: 1 - t * 0.3,
   }

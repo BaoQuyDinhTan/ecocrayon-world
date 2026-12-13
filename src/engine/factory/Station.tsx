@@ -1,9 +1,9 @@
-import { Html } from '@react-three/drei'
+import { Html, Merged } from '@react-three/drei'
 import { COPY } from '../../game/data/copy.vi'
 import type { FactoryStep } from '../../game/data/factoryProcess'
 import type { FactoryStepStatus } from '../../game/factory'
 import { artPalette } from '../../theme'
-import { materials } from '../art/materials'
+import { MERGED_MESHES } from '../village/buildings/shared'
 import { MachineFx } from './MachineFx'
 import { FACTORY_STATION_HALF_DEPTH, FACTORY_STATION_HALF_WIDTH } from './roomColliders'
 
@@ -45,39 +45,19 @@ export function Station({
   const accent = STATUS_COLOR[status]
   return (
     <group position={[x, 0, z]}>
-      {/* cabinet, front panel and worktop */}
-      <mesh position={[0, 0.44, 0]} receiveShadow>
-        <boxGeometry args={[FACTORY_STATION_HALF_WIDTH * 2, 0.88, FACTORY_STATION_HALF_DEPTH * 2]} />
-        <meshStandardMaterial color={artPalette.timberDark} roughness={0.9} metalness={0} />
-      </mesh>
-      <mesh position={[0, 0.46, FACTORY_STATION_HALF_DEPTH + 0.01]}>
-        <boxGeometry args={[1.05, 0.58, 0.06]} />
-        <meshStandardMaterial color={artPalette.plaster} roughness={0.95} metalness={0} />
-      </mesh>
-      <mesh position={[0, 0.82, FACTORY_STATION_HALF_DEPTH + 0.04]}>
-        <boxGeometry args={[1.1, 0.12, 0.06]} />
-        <meshStandardMaterial
-          color={accent}
-          emissive={status === 'current' ? artPalette.sun : '#000000'}
-          emissiveIntensity={status === 'current' ? 0.45 : 0}
-          roughness={0.8}
-          metalness={0}
-        />
-      </mesh>
-      <mesh position={[0, 0.94, 0]} receiveShadow>
-        <boxGeometry args={[FACTORY_STATION_HALF_WIDTH * 2 + 0.08, 0.12, FACTORY_STATION_HALF_DEPTH * 2 + 0.08]} />
-        <meshStandardMaterial {...materials.stoneLight} />
-      </mesh>
-
-      {/* backboard and shelf frame the machine */}
-      <mesh position={[0, 1.48, -0.4]}>
-        <boxGeometry args={[1.16, 0.95, 0.08]} />
-        <meshStandardMaterial color={artPalette.timber} roughness={0.9} metalness={0} />
-      </mesh>
-      <mesh position={[0, 1.18, -0.24]}>
-        <boxGeometry args={[1.1, 0.06, 0.38]} />
-        <meshStandardMaterial color={artPalette.timberLight} roughness={0.9} metalness={0} />
-      </mesh>
+      {/* cabinet, front panel, accent, worktop and backboard in one batch */}
+      <Merged meshes={MERGED_MESHES} receiveShadow>
+        {(Box) => (
+          <>
+            <Box position={[0, 0.44, 0]} scale={[FACTORY_STATION_HALF_WIDTH * 2, 0.88, FACTORY_STATION_HALF_DEPTH * 2]} color={artPalette.timberDark} />
+            <Box position={[0, 0.46, FACTORY_STATION_HALF_DEPTH + 0.01]} scale={[1.05, 0.58, 0.06]} color={artPalette.plaster} />
+            <Box position={[0, 0.82, FACTORY_STATION_HALF_DEPTH + 0.04]} scale={[1.1, 0.12, 0.06]} color={accent} />
+            <Box position={[0, 0.94, 0]} scale={[FACTORY_STATION_HALF_WIDTH * 2 + 0.08, 0.12, FACTORY_STATION_HALF_DEPTH * 2 + 0.08]} color={artPalette.stoneLight} />
+            <Box position={[0, 1.48, -0.4]} scale={[1.16, 0.95, 0.08]} color={artPalette.timber} />
+            <Box position={[0, 1.18, -0.24]} scale={[1.1, 0.06, 0.38]} color={artPalette.timberLight} />
+          </>
+        )}
+      </Merged>
       <mesh position={[0.46, 1.1, 0.42]}>
         <sphereGeometry args={[0.07, 10, 8]} />
         <meshStandardMaterial

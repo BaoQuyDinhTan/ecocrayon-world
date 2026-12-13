@@ -67,7 +67,6 @@ export function Factory() {
 
           {/* door awning and loading step */}
           <Box position={[0, 2.42, -rect.hd - 0.55]} rotation={[0.18, 0, 0]} scale={[2.4, 0.12, 1.1]} color={artPalette.roofWarm} />
-          <Box position={[0, 0.12, -rect.hd - 0.8]} scale={[2.5, 0.18, 1.2]} color={artPalette.stoneLight} />
           <Box position={[-1.1, 2.25, -rect.hd - 0.55]} scale={[0.08, 0.4, 0.08]} color={artPalette.ink} />
           <Box position={[1.1, 2.25, -rect.hd - 0.55]} scale={[0.08, 0.4, 0.08]} color={artPalette.ink} />
 

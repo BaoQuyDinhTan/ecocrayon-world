@@ -1,6 +1,8 @@
+import { Merged } from '@react-three/drei'
 import type { RefObject } from 'react'
 import type { Group } from 'three'
 import { artPalette, palette } from '../../theme'
+import { MERGED_MESHES } from '../village/buildings/shared'
 
 /**
  * The joints `Player` animates. `body` carries the hop and walk lift, `upper`
@@ -87,132 +89,58 @@ function Leg({ side, hipRef, kneeRef }: {
   )
 }
 
-function LeafCap() {
-  return (
-    <group position={[0, 0.12, 0]}>
-      <mesh position={[0, 0.07, 0]} scale={[1.02, 0.6, 1.02]}>
-        <sphereGeometry args={[0.235, 12, 8]} />
-        <meshLambertMaterial color={palette.leaf} />
-      </mesh>
-      <mesh position={[0, 0, 0]}>
-        <cylinderGeometry args={[0.205, 0.215, 0.055, 14]} />
-        <meshLambertMaterial color={artPalette.leafDark} />
-      </mesh>
-      <mesh position={[0, -0.01, 0.2]} rotation={[-0.08, 0, 0]}>
-        <boxGeometry args={[0.3, 0.03, 0.16]} />
-        <meshLambertMaterial color={artPalette.leafDark} />
-      </mesh>
-      {/* Two flat leaf blades break the round silhouette from every angle. */}
-      <mesh position={[-0.05, 0.18, 0]} rotation={[0, 0, 0.18]}>
-        <cylinderGeometry args={[0.012, 0.016, 0.1, 5]} />
-        <meshLambertMaterial color={artPalette.leafDark} />
-      </mesh>
-      <mesh position={[-0.115, 0.245, 0]} rotation={[0.15, 0.25, 0.5]} scale={[1.55, 0.3, 0.85]}>
-        <sphereGeometry args={[0.07, 8, 6]} />
-        <meshLambertMaterial color={artPalette.leafLight} />
-      </mesh>
-      <mesh position={[0.06, 0.2, 0.01]} rotation={[0, 0, -0.28]}>
-        <cylinderGeometry args={[0.011, 0.015, 0.09, 5]} />
-        <meshLambertMaterial color={artPalette.leafDark} />
-      </mesh>
-      <mesh position={[0.125, 0.248, 0.01]} rotation={[-0.15, -0.25, -0.65]} scale={[1.5, 0.3, 0.85]}>
-        <sphereGeometry args={[0.062, 8, 6]} />
-        <meshLambertMaterial color={artPalette.leafLight} />
-      </mesh>
-    </group>
-  )
-}
+const PLAYER_MESHES = [MERGED_MESHES[0]!, MERGED_MESHES[1]!, MERGED_MESHES[3]!]
 
-function CloudCap() {
-  return (
-    <group position={[0, 0.12, 0]}>
-      <mesh position={[0, 0.07, 0]} scale={[1.03, 0.52, 1.03]}>
-        <sphereGeometry args={[0.235, 12, 8]} />
-        <meshLambertMaterial color={palette.sky} />
-      </mesh>
-      <mesh position={[0, -0.005, 0]}>
-        <cylinderGeometry args={[0.205, 0.215, 0.05, 14]} />
-        <meshLambertMaterial color={artPalette.waterDeep} />
-      </mesh>
-      {/* Soft rounded brim, not the flat leaf visor. */}
-      <mesh position={[0, -0.01, 0.14]} scale={[1, 0.8, 1.4]}>
-        <cylinderGeometry args={[0.17, 0.17, 0.034, 14]} />
-        <meshLambertMaterial color={artPalette.flowerBlue} />
-      </mesh>
-      {/* A cream cloud puffs out past the cap so the silhouette reads as sky. */}
-      <mesh position={[0, 0.17, 0]} scale={[1.3, 0.9, 1]}>
-        <sphereGeometry args={[0.09, 8, 6]} />
-        <meshLambertMaterial color={palette.cream} />
-      </mesh>
-      <mesh position={[-0.18, 0.12, 0.01]} scale={[1.05, 0.9, 1]}>
-        <sphereGeometry args={[0.065, 8, 6]} />
-        <meshLambertMaterial color={palette.cream} />
-      </mesh>
-      <mesh position={[0.18, 0.12, -0.01]} scale={[1.05, 0.9, 1]}>
-        <sphereGeometry args={[0.065, 8, 6]} />
-        <meshLambertMaterial color={palette.cream} />
-      </mesh>
-    </group>
-  )
-}
-
-function SunHat() {
-  return (
-    <group position={[0, 0.12, 0]}>
-      <mesh position={[0, 0.02, 0]}>
-        <cylinderGeometry args={[0.36, 0.36, 0.034, 18]} />
-        <meshLambertMaterial color={palette.sun} />
-      </mesh>
-      <mesh position={[0, 0.085, 0]}>
-        <cylinderGeometry args={[0.168, 0.172, 0.045, 14]} />
-        <meshLambertMaterial color={PIGMENT_DEEP} />
-      </mesh>
-      <mesh position={[0, 0.15, 0]}>
-        <cylinderGeometry args={[0.15, 0.162, 0.105, 14]} />
-        <meshLambertMaterial color={palette.sun} />
-      </mesh>
-    </group>
-  )
-}
-
+/** Face, ears, cheeks and the preset cap, batched into three draw calls. */
 function Head({ headRef, preset }: { headRef: RefObject<Group | null>; preset: 0 | 1 | 2 }) {
   return (
     <group ref={headRef} position={[0, PLAYER_HEAD_HEIGHT, 0]}>
-      <mesh scale={[1.02, 0.96, 0.92]}>
-        <sphereGeometry args={[0.235, 14, 10]} />
-        <meshLambertMaterial color={SKIN} />
-      </mesh>
-      {/* Ears stay visible under the cap bands. */}
-      <mesh position={[-0.228, -0.01, 0]} scale={[0.55, 0.8, 0.8]}>
-        <sphereGeometry args={[0.045, 6, 5]} />
-        <meshLambertMaterial color={SKIN} />
-      </mesh>
-      <mesh position={[0.228, -0.01, 0]} scale={[0.55, 0.8, 0.8]}>
-        <sphereGeometry args={[0.045, 6, 5]} />
-        <meshLambertMaterial color={SKIN} />
-      </mesh>
-      <mesh position={[-0.12, -0.045, 0.171]} scale={[1, 0.75, 0.5]}>
-        <sphereGeometry args={[0.048, 7, 5]} />
-        <meshLambertMaterial color={CHEEK} />
-      </mesh>
-      <mesh position={[0.12, -0.045, 0.171]} scale={[1, 0.75, 0.5]}>
-        <sphereGeometry args={[0.048, 7, 5]} />
-        <meshLambertMaterial color={CHEEK} />
-      </mesh>
-      <mesh position={[-0.082, 0.018, 0.197]}>
-        <sphereGeometry args={[0.028, 7, 5]} />
-        <meshLambertMaterial color={INK} />
-      </mesh>
-      <mesh position={[0.082, 0.018, 0.197]}>
-        <sphereGeometry args={[0.028, 7, 5]} />
-        <meshLambertMaterial color={INK} />
-      </mesh>
-      {/* Half-torus, rotated so the arc bows down into a smile. */}
+      <Merged meshes={PLAYER_MESHES}>
+        {(Box, Cylinder, Sphere) => (
+          <>
+            <Sphere scale={[0.2397, 0.2256, 0.2162]} color={SKIN} />
+            <Sphere position={[-0.228, -0.01, 0]} scale={[0.0248, 0.036, 0.036]} color={SKIN} />
+            <Sphere position={[0.228, -0.01, 0]} scale={[0.0248, 0.036, 0.036]} color={SKIN} />
+            <Sphere position={[-0.12, -0.045, 0.171]} scale={[0.048, 0.036, 0.024]} color={CHEEK} />
+            <Sphere position={[0.12, -0.045, 0.171]} scale={[0.048, 0.036, 0.024]} color={CHEEK} />
+            <Sphere position={[-0.082, 0.018, 0.197]} scale={[0.028, 0.028, 0.028]} color={INK} />
+            <Sphere position={[0.082, 0.018, 0.197]} scale={[0.028, 0.028, 0.028]} color={INK} />
+
+            {preset === 0 && (
+              <group position={[0, 0.12, 0]}>
+                <Sphere position={[0, 0.07, 0]} scale={[0.2397, 0.141, 0.2397]} color={palette.leaf} />
+                <Cylinder position={[0, 0, 0]} scale={[0.205, 0.055, 0.205]} color={artPalette.leafDark} />
+                <Box position={[0, -0.01, 0.2]} rotation={[-0.08, 0, 0]} scale={[0.3, 0.03, 0.16]} color={artPalette.leafDark} />
+                <Cylinder position={[-0.05, 0.18, 0]} rotation={[0, 0, 0.18]} scale={[0.012, 0.1, 0.016]} color={artPalette.leafDark} />
+                <Sphere position={[-0.115, 0.245, 0]} rotation={[0.15, 0.25, 0.5]} scale={[0.1085, 0.021, 0.0595]} color={artPalette.leafLight} />
+                <Cylinder position={[0.06, 0.2, 0.01]} rotation={[0, 0, -0.28]} scale={[0.011, 0.09, 0.015]} color={artPalette.leafDark} />
+                <Sphere position={[0.125, 0.248, 0.01]} rotation={[-0.15, -0.25, -0.65]} scale={[0.093, 0.0186, 0.0527]} color={artPalette.leafLight} />
+              </group>
+            )}
+            {preset === 1 && (
+              <group position={[0, 0.12, 0]}>
+                <Sphere position={[0, 0.07, 0]} scale={[0.242, 0.122, 0.242]} color={palette.sky} />
+                <Cylinder position={[0, -0.005, 0]} scale={[0.205, 0.05, 0.205]} color={artPalette.waterDeep} />
+                <Cylinder position={[0, -0.01, 0.14]} scale={[0.17, 0.034, 0.238]} color={artPalette.flowerBlue} />
+                <Sphere position={[0, 0.17, 0]} scale={[0.117, 0.081, 0.09]} color={palette.cream} />
+                <Sphere position={[-0.18, 0.12, 0.01]} scale={[0.068, 0.058, 0.065]} color={palette.cream} />
+                <Sphere position={[0.18, 0.12, -0.01]} scale={[0.068, 0.058, 0.065]} color={palette.cream} />
+              </group>
+            )}
+            {preset === 2 && (
+              <group position={[0, 0.12, 0]}>
+                <Cylinder position={[0, 0.02, 0]} scale={[0.36, 0.034, 0.36]} color={palette.sun} />
+                <Cylinder position={[0, 0.085, 0]} scale={[0.17, 0.045, 0.17]} color={PIGMENT_DEEP} />
+                <Cylinder position={[0, 0.15, 0]} scale={[0.156, 0.105, 0.156]} color={palette.sun} />
+              </group>
+            )}
+          </>
+        )}
+      </Merged>
       <mesh position={[0, -0.062, 0.203]} rotation={[0, 0, Math.PI]}>
         <torusGeometry args={[0.045, 0.011, 5, 10, Math.PI]} />
         <meshLambertMaterial color={INK} />
       </mesh>
-      {preset === 0 ? <LeafCap /> : preset === 1 ? <CloudCap /> : <SunHat />}
     </group>
   )
 }

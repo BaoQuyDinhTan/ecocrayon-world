@@ -216,7 +216,7 @@ export function GardenPlot() {
   })
 
   return (
-    <group position={[GARDEN_BED.x, BED_TOP_Y, GARDEN_BED.z]}>
+    <group position={[GARDEN_BED.x + 0.22, BED_TOP_Y, GARDEN_BED.z - 0.28]}>
       <group ref={growthRef}>
         {planted && stage === 0 && <Mound />}
         {stage > 0 && (

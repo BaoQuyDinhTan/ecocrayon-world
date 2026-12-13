@@ -6,7 +6,6 @@ import type { FactoryStepId } from '../../game/types'
 import { useGame } from '../../game/store'
 import { useReducedMotion } from '../../lib/useReducedMotion'
 import { artPalette } from '../../theme'
-import { materials } from '../art/materials'
 
 /** One-shot timings for the wired stations. */
 const DROP_SECONDS = 0.7
@@ -104,7 +103,44 @@ export function MachineFx({ step, done, colour = null }: {
       return
     }
 
-    if (step === 'pack') {
+    if (step === 'dry') {
+    return (
+      <group>
+        <mesh position={[0, 1.35, -0.22]}>
+          <boxGeometry args={[0.88, 0.08, 0.42]} />
+          <meshStandardMaterial color={artPalette.timber} roughness={0.9} metalness={0} />
+        </mesh>
+        {[1.05, 1.48, 1.9].map((y, index) => (
+          <group key={y}>
+            <mesh position={[0, y, 0.02]}>
+              <boxGeometry args={[0.74, 0.06, 0.34]} />
+              <meshStandardMaterial color={index % 2 === 0 ? artPalette.timberLight : artPalette.timber} roughness={0.9} metalness={0} />
+            </mesh>
+            {[-0.3, -0.1, 0.1, 0.3].map((x) => (
+              <mesh key={x} position={[x, y + 0.035, 0.12]}>
+                <sphereGeometry args={[0.035, 6, 5]} />
+                <meshStandardMaterial color={artPalette.carrot} roughness={0.9} metalness={0} />
+              </mesh>
+            ))}
+          </group>
+        ))}
+        <mesh position={[-0.35, 1.45, -0.24]}>
+          <boxGeometry args={[0.06, 1.2, 0.06]} />
+          <meshStandardMaterial color={artPalette.timberDark} roughness={0.9} metalness={0} />
+        </mesh>
+        <mesh position={[0.35, 1.45, -0.24]}>
+          <boxGeometry args={[0.06, 1.2, 0.06]} />
+          <meshStandardMaterial color={artPalette.timberDark} roughness={0.9} metalness={0} />
+        </mesh>
+        <mesh position={[0.32, 1.12, 0.3]}>
+          <cylinderGeometry args={[0.05, 0.05, 0.3, 8]} />
+          <meshStandardMaterial color={artPalette.metal} roughness={0.7} metalness={0.2} />
+        </mesh>
+      </group>
+    )
+  }
+
+  if (step === 'pack') {
       const lid = packRef.current
       if (!lid) return
       if (done && !wasDone.current) elapsed.current = 0

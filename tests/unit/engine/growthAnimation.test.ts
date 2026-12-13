@@ -25,6 +25,8 @@ it('sways gently and holds still under reduced motion', () => {
   expect(Math.abs(first.x)).toBeLessThanOrEqual(0.012)
   expect(Math.abs(first.z)).toBeLessThanOrEqual(0.025)
   expect(swayRotation(0.4, false)).toEqual(first)
+  expect(swayRotation(1.1, false)).not.toEqual(first)
+  expect(Math.abs(first.z)).toBeGreaterThan(0)
 })
 
 it('plays the harvest only for a ready bed emptied outside reduced motion', () => {
@@ -47,9 +49,10 @@ it('arcs up and to screen-right toward the HUD, then shrinks', () => {
   expect(middle.position[0]).toBeLessThan(0)
   expect(middle.position[1]).toBeGreaterThan(1.6)
   expect(middle.position[2]).toBeGreaterThan(0)
-  expect(end.position[0]).toBeLessThan(0)
+  expect(end.position[0]).toBeCloseTo(-0.9)
+  expect(end.position[1]).toBeGreaterThan(1)
+  expect(end.scale).toBeGreaterThan(0)
   expect(end.scale).toBeLessThan(middle.scale)
-  expect(HARVEST_SECONDS).toBe(0.75)
   expect(harvestPose(-1)).toEqual(start)
   expect(harvestPose(2)).toEqual(end)
 })

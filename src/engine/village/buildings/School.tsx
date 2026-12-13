@@ -39,7 +39,6 @@ export function School() {
           <Box position={[0, 2.2, rect.hd + 0.42]} rotation={[-0.2, 0, 0]} scale={[2.15, 0.12, 0.95]} color={artPalette.roofWarm} />
           <Box position={[-0.85, 1.98, rect.hd + 0.58]} scale={[0.08, 0.45, 0.08]} color={artPalette.timberDark} />
           <Box position={[0.85, 1.98, rect.hd + 0.58]} scale={[0.08, 0.45, 0.08]} color={artPalette.timberDark} />
-          <Box position={[0, 0.13, rect.hd + 0.78]} scale={[2.0, 0.16, 1.15]} color={artPalette.stoneLight} />
         </>
       )}
     </Merged>
