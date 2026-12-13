@@ -625,3 +625,72 @@
 - Final Stage 6 gate on `e2299cc`: `NODE_OPTIONS=--no-experimental-webstorage npm run verify` exited 0 with 688 tests in 51 files, typecheck, lint, coverage 99.23% statements / 97.78% branches / 100% functions and 100% lines, and the production build. `npx playwright test --project=chromium-hooks` exited 0 with 16/16 in 3.7 min (factory 4, garden 2, school 1, studio 9). `npm run audit:assets` reported 0 errors; `git diff --check` was clean.
 - Two-viewport evidence remains `/tmp/opencode/stage6-shots/studio-{1280x720,1920x1080}-{empty,drawn,saved}.png`; the save-gating fix did not change presentation. VD-26 through VD-29 remain Stage 9 debt; no visual polish was started.
 - Stage 6 acceptance is met: drawing, palette/brush/eraser/clear/undo, keyboard stamping, separated WebP storage, 2-painting cap/prune, content/blank/duplicate rejection, storage-failure handling, reload recovery, practice byte-isolation, artist award, gallery unlock, and studio→gallery progression all pass unit, component, and committed browser evidence. Tag `stage-6` on this final verified documentation checkpoint. The worktree remains isolated; nothing is merged or deleted.
+
+## 2026-12-13/14 — Stage 7 Gallery, certificate, and practice replay audit (Tasks 29–30)
+
+- Recovered the verified `stage-6` checkpoint (`d959478`) into the isolated
+  `ecocrayon-stage-7` worktree. All earlier worktrees, branches, and tags were
+  left intact. Baseline before edits: 701 unit/component tests green.
+- Task 29 (`1ad3e60`, fix `5586233`): rebuilt `completedSave()` as the real
+  event replay through studio (gallery chapter, 16 stars, 4 badges, two
+  metadata-only paintings, no certificate) and added
+  `tests/unit/game/practiceReplay.test.ts` covering school, garden, factory,
+  studio, and gallery replays; durable state and raw save stay byte-identical;
+  exit restores the pre-entry pose; quest/unlocks stay frozen; the durable
+  store is never written. Closed the deferred Stage 5 cross-zone INV4 defect:
+  garden practice clears a completed factory prefix in the clone only, so a
+  replayed harvest cannot hold a carrot while the factory prefix is complete.
+  Wired the HUD `ObjectiveBar` to show `Luyện tập` instead of the objective in
+  practice, updated the `createPractice` contract comment, and pinned durable
+  object identity in the write-isolation test.
+- Task 30A (`da0eb47`): added `src/game/gallery.ts` with `MVP_BADGES`,
+  `badgeProgress`, `applyHang`, and `markCertificateSeen`; `advance` delegates
+  `PAINTING_HUNG`. Hang requires at least one painting metadata entry, a finite
+  timestamp, a trimmed 1–24 character title, and chapter ≥ gallery; it awards
+  `badge.master` + `cert.maker` once, titles the newest painting, stamps
+  `certificateAt`, and completes the chapter. `markCertificateSeen` is
+  separate and idempotent. `galleryReadySave()` keeps the 16/4 pre-hang state;
+  `completedSave()` finalises it through the same event (18 stars, 5 badges,
+  `certificateAt`, complete).
+- Task 30B (`c8afb2d`, fix `a3e2010`): added the gallery wall (two original
+  inline SVG samples, newest player painting centred), 24-character title form,
+  event-routed hang with success/confetti, five-badge achievements, dated
+  certificate with one-time seen marking, and pause navigation. Gallery is
+  practice-inert and closes through the shared practice exit; achievements and
+  certificate return focus to the world heading. All copy lives in
+  `copy.vi.ts`. The fix wave moved focus to the live status after a hang,
+  scoped the sample label to the two samples, derived success from the save,
+  associated the empty-title reason, memoized image reads, and added practice
+  certificate isolation coverage.
+- Stage 7 gate on `a3e2010`: `NODE_OPTIONS=--no-experimental-webstorage
+  npm run verify` exited 0 with 720 tests in 55 files, typecheck, lint,
+  coverage 99.12% statements / 97.49% branches / 100% functions / 99.82%
+  lines, and the production build. `npx playwright test
+  --project=chromium-hooks` exited 0 with 18/18 in 3.8 min (factory 4, gallery
+  2, garden 2, school 1, studio 9). `npm run audit:assets` reported 0 errors;
+  `git diff --check` was clean.
+- Two-viewport acceptance: gallery pre-hang, hung/confetti, certificate, and
+  achievements at 1280×720 and 1920×1080. The gallery card, primary hang and
+  close actions, certificate and five badge rows are fully visible and
+  readable; practice shows the exact disabled `Luyện tập — không treo`.
+  Screenshots: `/tmp/opencode/stage7-shots/{1280x720,1920x1080}-{gallery-pre-hang,gallery-hung-confetti,certificate,achievements}.png`.
+- Visual debt: VD-30 (gallery/achievements/certificate chrome and full-width
+  hang), VD-31 (pause action hierarchy), and VD-32 (practice gallery form
+  editability and the certificate's live newest-painting title) registered for
+  Stage 9. Focus, live status, practice isolation and both-size reachability
+  are verified and are not debt.
+- Whole-stage review on `d959478..a3e2010`: READY FOR TAG, no Critical or
+  Important findings. The required documentation correction (hang needs at
+  least one painting, not two) is applied here. Accepted minors are recorded as
+  VD-32 and in the SDD ledger; the write-isolation test is backstopped by
+  durable object identity, deep equality, and a stubbed save-key write, even
+  though the `setState` spy cannot observe `setSave`'s internal setter.
+- Rulings: `applyHang` owns the master/certificate/date/complete hand-off;
+  panels only dispatch `PAINTING_HUNG` through `applyActiveEvent`. The gallery
+  fixture split keeps `galleryReadySave()` pre-hang and `completedSave()`
+  event-finalised, so Stage 10's completion assertions use a real replay. The
+  E2E seeds a tiny generated WebP image for the fixture painting ids; it is
+  test data, not a shipped asset.
+- Next: independent whole-stage review, any required fix wave, then update the
+  final documentation checkpoint and create `stage-7` only after the gate and
+  review are green. Nothing is merged or deleted.

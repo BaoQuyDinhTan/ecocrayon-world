@@ -1473,7 +1473,7 @@ git add tests/e2e/studio.spec.ts tests/fixtures/saves.ts && git commit -m "test:
 - Consumes: `createPractice`, `enterPractice`, `exitPractice`, `useActiveSave`, `applyActiveEvent` from T13A.
 - Produces: a matrix test proving each completed zone can replay its local flow from the reset clone while the durable save, rewards, unlocks, chapter, and storage remain unchanged. `completedSave()` is rebuilt here from the real event replay through studio with two painting saves (16 stars, 4 badges); T30 adds the hang grant and certificate.
 
-- [ ] **Step 1: Write the failing tests (Review Focus #4)**
+- [x] **Step 1: Write the failing tests (Review Focus #4)**
 
 ```ts
 const returnPose = { sceneId: 'village' as const, position: { x: 3, y: 0, z: 4 } }
@@ -1532,11 +1532,11 @@ it('shows the practice label instead of the objective', () => {
 })
 ```
 
-- [ ] **Step 2: Run to fail; Step 3: implement** any missing reset branch or active-save route found by the matrix. Persist remains attached to the durable store only; studio save and gallery hang are disabled in practice.
+- [x] **Step 2: Run to fail; Step 3: implement** any missing reset branch or active-save route found by the matrix. Persist remains attached to the durable store only; studio save and gallery hang are disabled in practice.
 
-- [ ] **Step 4: Visual acceptance** — replay school, garden, and factory in practice; HUD stars/green/badges do not move; exiting returns to the pre-entry scene and position, not the plaza. Open the studio and gallery in practice and confirm the save and hang actions are disabled.
+- [x] **Step 4: Visual acceptance** — replay school, garden, and factory in practice; HUD stars/green/badges do not move; exiting returns to the pre-entry scene and position, not the plaza. Open the studio and gallery in practice and confirm the save and hang actions are disabled.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/game src/ui/hud tests/unit/game/practiceReplay.test.ts
@@ -1555,7 +1555,7 @@ git commit -m "test: practice replay matrix for every completed zone"
 - `advance` handles `PAINTING_HUNG` by delegating to `applyHang`; T30 adds that branch.
 - `applyHang` requires painting metadata, writes the title to the newest painting, sets `badge.master`, `cert.maker`, `flags.certificateAt = at` once, and completes the chapter. `at` is injected so the rule stays deterministic; the panel passes `Date.now()`. `markCertificateSeen` sets `flags.certificateSeen` when the certificate is first viewed. Hang is disabled in practice. INV11 ties `certificateAt` to `badge.master`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```ts
 const AT = 1_700_000_000_000
@@ -1588,9 +1588,9 @@ it('completes the chapter', () => {
 })
 ```
 
-- [ ] **Step 2: Run to fail; Step 3: implement** the frame wall, two code-generated system sample paintings, title field, hang action, achievements grid, certificate view with name and `certificateAt` date. `PanelHost` registers `gallery`; the panel reads `useActiveSave()`. The hang button dispatches `{ type: 'PAINTING_HUNG', title, at: Date.now() }` through `applyActiveEvent`; in quest that reaches `advance`, which delegates to `applyHang`. Opening the certificate calls `markCertificateSeen` through `applyActive`. `tests/fixtures/saves.ts` finalises `completedSave()` by applying the same `PAINTING_HUNG` event, so T31's completion assertions use an event-built fixture.
-- [ ] **Step 4: Visual acceptance** — hang the painting; confetti; certificate readable at 1280×720; achievements show 5 badges; reopening the certificate does not reset the date.
-- [ ] **Step 5: Commit**
+- [x] **Step 2: Run to fail; Step 3: implement** the frame wall, two code-generated system sample paintings, title field, hang action, achievements grid, certificate view with name and `certificateAt` date. `PanelHost` registers `gallery`; the panel reads `useActiveSave()`. The hang button dispatches `{ type: 'PAINTING_HUNG', title, at: Date.now() }` through `applyActiveEvent`; in quest that reaches `advance`, which delegates to `applyHang`. Opening the certificate calls `markCertificateSeen` through `applyActive`. `tests/fixtures/saves.ts` finalises `completedSave()` by applying the same `PAINTING_HUNG` event, so T31's completion assertions use an event-built fixture.
+- [x] **Step 4: Visual acceptance** — hang the painting; confetti; certificate readable at 1280×720; achievements show 5 badges; reopening the certificate does not reset the date.
+- [x] **Step 5: Commit**
 
 ```bash
 git add src tests/unit/game/hang.test.ts
