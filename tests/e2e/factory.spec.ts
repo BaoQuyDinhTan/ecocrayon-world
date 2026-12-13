@@ -23,13 +23,12 @@ const FACTORY_APPROACH = { x: 14, z: 9.5 }
 
 /**
  * Stand staging point. The camera is fixed looking north inside the factory,
- * so holding S from the clear column drives the avatar into the stand's south
+ * so holding W from the clear column drives the avatar into the stand's south
  * face and leaves the 90° interaction cone pointing at the station. Waiting for
  * the prompt itself avoids the old final-quadrant drift when the walk stopped
  * early within its tolerance.
  */
 const STATION_STAGE_Z = -1.2
-const STATION_FRONT_Z = -2.45
 
 const STATION_PROMPT = Object.fromEntries(
   FACTORY_STEPS.map((step) => [step.id, COPY[step.stationKey]]),

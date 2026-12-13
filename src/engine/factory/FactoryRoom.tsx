@@ -7,6 +7,7 @@ import {
   factoryStepStatus,
 } from '../../game/factory'
 import { useActiveSave, useActiveScene, useSession } from '../../game/session'
+import { getAsset } from '../assets/registry'
 import { artPalette } from '../../theme'
 import { MERGED_MESHES } from '../village/buildings/shared'
 import { FACTORY_WALL_BLOCKERS, FACTORY_WALL_HEIGHT } from './roomColliders'
@@ -23,6 +24,7 @@ const STATION_Z = -3.4
  * The invisible camera blockers and station colliders remain the authority.
  */
 export function FactoryRoom() {
+  getAsset('generated.stage.factory')
   const state = useActiveSave()
   const factoryColour = useSession((session) => session.factoryColour)
   const labelsVisible = useActiveScene() === 'factory'
@@ -107,10 +109,12 @@ export function FactoryRoom() {
 
             {/* door frame, glass, awning, threshold and wax-stripe plaque */}
             <group position={[FACTORY_DOOR.x, 0, FACTORY_DOOR.z - 0.2]}>
-              <Box position={[0, 1.45, -0.02]} scale={[2.55, 2.9, 0.18]} color={artPalette.timberDark} />
-              <Box position={[0, 1.35, -0.12]} scale={[2.2, 2.65, 0.16]} color={artPalette.glassDark} />
-              <Box position={[0, 1.35, -0.21]} scale={[1.55, 2.1, 0.08]} color={artPalette.glass} />
-              <Box position={[0.72, 1.25, -0.32]} scale={[0.12, 0.18, 0.12]} color={artPalette.sun} />
+              <Box position={[-1.2, 1.45, 0]} scale={[0.18, 2.9, 0.18]} color={artPalette.timberDark} />
+              <Box position={[1.2, 1.45, 0]} scale={[0.18, 2.9, 0.18]} color={artPalette.timberDark} />
+              <Box position={[0, 2.9, 0]} scale={[2.58, 0.2, 0.18]} color={artPalette.timberDark} />
+              {/* the door leaf is folded open against the inside wall, keeping the doorway visually clear */}
+              <Box position={[-1.48, 1.28, 0.32]} rotation={[0, Math.PI / 2.4, 0]} scale={[0.08, 2.45, 1.05]} color={artPalette.timberLight} />
+              <Box position={[-1.2, 1.25, 0.24]} scale={[0.12, 0.18, 0.12]} color={artPalette.sun} />
               <Box position={[0, FACTORY_WALL_HEIGHT - 0.35, -0.15]} scale={[3.0, 0.3, 0.4]} color={artPalette.roofWarm} />
               <Box position={[0, 0.04, 0.1]} scale={[2.7, 0.08, 0.7]} color={artPalette.stoneLight} />
               <Box position={[0, FACTORY_WALL_HEIGHT - 0.72, -0.16]} scale={[1.7, 0.5, 0.1]} color={artPalette.cream} />
@@ -139,7 +143,7 @@ export function FactoryRoom() {
       </Merged>
 
       {[-2.1, 2.5].map((z) => (
-        <pointLight key={z} position={[0, 3.05, z]} intensity={0.55} distance={8} color="#FFF0C4" />
+        <pointLight key={z} position={[0, 3.05, z]} intensity={0.55} distance={8} color={artPalette.lampLight} />
       ))}
 
       {FACTORY_STATIONS.map((station) => {

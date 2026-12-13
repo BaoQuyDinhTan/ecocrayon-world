@@ -8,6 +8,7 @@ import { useActiveScene, useSession } from '../../game/session'
 import { useGame } from '../../game/store'
 import type { PlayerState, SaveState } from '../../game/types'
 import { isUnlocked } from '../../game/world'
+import { artPalette } from '../../theme'
 import { cameraState } from '../camera/cameraState'
 import type { Orbit } from '../camera/orbit'
 import { getAsset } from '../assets/registry'
@@ -287,9 +288,9 @@ export function Player({ reducedMotion, orbitRef, keysRef }: {
       position={[stateRef.current.position.x, stateRef.current.position.y, stateRef.current.position.z]}
     >
       {/* A soft contact decal grounds the avatar without a second shadow pass. */}
-      <mesh position={[0, 0.014, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={-1}>
+      <mesh position={[0, 0.035, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={-1}>
         <circleGeometry args={[0.46, 18]} />
-        <meshBasicMaterial color="#263B2D" transparent opacity={0.2} depthWrite={false} />
+        <meshBasicMaterial color={artPalette.ink} transparent opacity={0.2} depthWrite={false} />
       </mesh>
       <PlayerModel preset={preset} parts={parts} />
     </group>

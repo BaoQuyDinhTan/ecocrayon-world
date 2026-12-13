@@ -2,6 +2,7 @@ import { useFrame } from '@react-three/fiber'
 import { useEffect, useRef } from 'react'
 import type { Group } from 'three'
 import { growthStage } from '../../game/garden'
+import { getAsset } from '../assets/registry'
 import { useActiveSave } from '../../game/session'
 import { useGame } from '../../game/store'
 import { useReducedMotion } from '../../lib/useReducedMotion'
@@ -153,6 +154,7 @@ function Carrot() {
  * (practice clone or durable) and never writes.
  */
 export function GardenPlot() {
+  getAsset('generated.stage.garden')
   const save = useActiveSave()
   const { planted } = save.inventory
   const stage = growthStage(save)

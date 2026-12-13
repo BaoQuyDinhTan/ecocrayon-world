@@ -1,3 +1,4 @@
+import { getAsset } from '../assets/registry'
 import type { HeroZoneId } from '../worldLayout'
 import { GardenPlot } from './GardenPlot'
 import { HeroBuilding } from './HeroBuilding'
@@ -15,6 +16,8 @@ const HERO_ZONES: HeroZoneId[] = ['school', 'garden', 'factory', 'studio', 'gall
  * a collider, and the approved movement authority is unchanged.
  */
 export function Village() {
+  getAsset('generated.stage.village')
+  getAsset('generated.props.vegetation')
   return (
     <group>
       <Terrain />

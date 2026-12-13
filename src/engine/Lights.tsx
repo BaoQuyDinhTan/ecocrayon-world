@@ -1,3 +1,4 @@
+import { getAsset } from './assets/registry'
 import { artPalette } from '../theme'
 
 /**
@@ -7,6 +8,7 @@ import { artPalette } from '../theme'
  * postprocessing, animated light or second shadow map is introduced.
  */
 export function Lights() {
+  getAsset('generated.stage.lighting')
   return (
     <>
       <hemisphereLight args={[artPalette.skyHorizon, artPalette.grassDark, 0.72]} />
@@ -15,7 +17,7 @@ export function Lights() {
         castShadow
         position={[18, 27, 14]}
         intensity={1.55}
-        color="#FFF1C9"
+        color={artPalette.keyLight}
         shadow-mapSize={[1024, 1024]}
         shadow-camera-left={-32}
         shadow-camera-right={32}
@@ -26,7 +28,7 @@ export function Lights() {
         shadow-bias={-0.0008}
         shadow-normalBias={0.025}
       />
-      <directionalLight position={[-14, 11, -13]} intensity={0.34} color="#DCEEFF" />
+      <directionalLight position={[-14, 11, -13]} intensity={0.34} color={artPalette.fillLight} />
     </>
   )
 }

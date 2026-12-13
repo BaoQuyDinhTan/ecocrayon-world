@@ -65,6 +65,9 @@ export const artPalette = {
   flowerYellow: palette.sun,
   flowerBlue: '#7EC8E3',
   instanceTint: '#FFFFFF',
+  keyLight: '#FFF1C9',
+  fillLight: '#DCEEFF',
+  lampLight: '#FFF0C4',
 } as const
 
 export const spacing = {
