@@ -488,15 +488,38 @@ it('replays the school in practice with the practice header and a keyboard answe
   const item = colorCard.querySelector<HTMLButtonElement>('.colour-item')
   if (!item) throw new Error('Expected the liftable colour item')
   expect(colorCard.querySelectorAll('.colour-target')).toHaveLength(4)
+  const orange = Array.from(colorCard.querySelectorAll<HTMLButtonElement>('.colour-target'))
+    .find((button) => button.textContent === COPY['lesson.color.orange'])
+  if (!orange) throw new Error('Expected the orange target')
+  const status = () => find('[role="dialog"] [role="status"]')
 
+  // A bare lift and drop must not answer: no target is preselected.
   expect(press(item, 'Enter')).toBe(true)
   expect(item.getAttribute('aria-pressed')).toBe('true')
-  expect(press(item, 'ArrowRight')).toBe(true)
+  expect(press(item, 'Enter')).toBe(true)
+  expect(item.getAttribute('aria-pressed')).toBe('true')
+  expect(colorCard.getAttribute('data-done')).toBe('false')
+  expect(status().textContent).not.toContain(COPY['school.feedback.correct'])
+  expect(useSession.getState().practice?.progress.lessonsDone).toEqual([])
+
+  // From no target, ArrowLeft selects the last target; a wrong drop retries.
   expect(press(item, 'ArrowLeft')).toBe(true)
   expect(press(item, 'Enter')).toBe(true)
+  expect(item.getAttribute('aria-pressed')).toBe('false')
+  expect(status().textContent).toContain(COPY['school.feedback.retry'])
+  expect(colorCard.getAttribute('data-done')).toBe('false')
+  expect(useSession.getState().practice?.progress.lessonsDone).toEqual([])
 
-  expect(find('[role="dialog"] [role="status"]').textContent).toContain(COPY['school.feedback.correct'])
-  expect(document.activeElement).toBe(find('[role="dialog"] [role="status"]'))
+  // Choosing the correct target before lifting keeps it through the lift.
+  act(() => orange.click())
+  expect(orange.getAttribute('aria-pressed')).toBe('true')
+  expect(press(item, 'Enter')).toBe(true)
+  expect(item.getAttribute('aria-pressed')).toBe('true')
+  expect(orange.getAttribute('aria-pressed')).toBe('true')
+  expect(press(item, 'Enter')).toBe(true)
+
+  expect(status().textContent).toContain(COPY['school.feedback.correct'])
+  expect(document.activeElement).toBe(status())
   expect(useSession.getState().practice?.progress.lessonsDone).toEqual(['color.match'])
   expect(useGame.getState().state).toBe(durable)
   expect(localStorage.getItem('ecocrayon-save')).toBe(saved)

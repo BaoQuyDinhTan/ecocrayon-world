@@ -41,11 +41,14 @@ test.describe('first loop', () => {
     await pressEnterOn(page, nameLesson.getByRole('button', { name: COPY['lesson.name.carrot'] }))
     await expect(nameLesson).toHaveAttribute('data-done', 'true')
 
-    // Lesson 2 — colour match, keyboard lift and drop.
+    // Lesson 2 — colour match: lift, pick the target deliberately, then drop.
     const colourLesson = dialog.locator('[data-lesson="color.match"]')
     const colourItem = colourLesson.getByRole('button', { name: COPY['item.carrot'] })
     await pressEnterOn(page, colourItem)
     await expect(colourItem).toHaveAttribute('aria-pressed', 'true')
+    await page.keyboard.press('ArrowRight')
+    await expect(colourLesson.getByRole('button', { name: COPY['lesson.color.orange'] }))
+      .toHaveAttribute('aria-pressed', 'true')
     await page.keyboard.press('Enter')
     await expect(colourLesson).toHaveAttribute('data-done', 'true')
 

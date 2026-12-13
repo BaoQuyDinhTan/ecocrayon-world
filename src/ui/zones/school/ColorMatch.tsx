@@ -8,7 +8,8 @@ import { NotebookIcon } from '../../common/NotebookIcon'
 /**
  * Approved select-target simplification (§2.1): click the item then a target,
  * or focus the item and press Enter to lift, arrows to change target, Enter to
- * drop. A wrong drop reports a retry and never changes the save.
+ * drop. Lifting keeps only a target chosen beforehand, so a bare lift and drop
+ * makes no answer. A wrong drop reports a retry and never changes the save.
  */
 export function ColorMatch({ lesson, done, onAnswer }: {
   lesson: ColorLesson
@@ -17,19 +18,22 @@ export function ColorMatch({ lesson, done, onAnswer }: {
 }) {
   const [draft, setDraft] = useState<DraftAnswer>({ lifted: null, target: null })
 
-  const firstTarget = lesson.targets[0]?.id ?? null
-
   function lift() {
     if (done) return
-    setDraft((current) => ({ lifted: lesson.item.id, target: current.target ?? firstTarget }))
+    setDraft((current) => ({ lifted: lesson.item.id, target: current.target }))
   }
 
   function move(step: number) {
-    if (done || lesson.targets.length === 0) return
+    if (done || lesson.targets.length === 0 || step === 0) return
     setDraft((current) => {
       if (current.lifted === null) return current
       const ids = lesson.targets.map((target) => target.id)
-      const index = current.target === null ? 0 : Math.max(0, ids.indexOf(current.target))
+      if (current.target === null) {
+        const index = step > 0 ? 0 : ids.length - 1
+        const target = ids[index]
+        return target === undefined ? current : { ...current, target }
+      }
+      const index = Math.max(0, ids.indexOf(current.target))
       const next = ids[(index + step + ids.length) % ids.length]
       return next === undefined ? current : { ...current, target: next }
     })
