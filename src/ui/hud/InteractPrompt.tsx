@@ -22,6 +22,7 @@ export function InteractPrompt() {
   const nearbyZone = useSession((session) => session.nearbyZone)
   const nearbyGarden = useSession((session) => session.nearbyGarden)
   const nearbyFactory = useSession((session) => session.nearbyFactory)
+  const factoryDryRunning = useSession((session) => session.factoryDryRunning)
   const panel = useSession((session) => session.panel)
   const activeSave = useActiveSave()
   const unlocked = nearbyZone !== null && isUnlocked(activeSave, nearbyZone)
@@ -33,6 +34,7 @@ export function InteractPrompt() {
     : null
   const factoryStatus = factoryStep === null ? null : factoryStepStatus(activeSave, factoryStep.id)
   const factoryActionable = factoryStep !== null && isFactoryStepInteractive(factoryStep.id)
+  const dryRunning = factoryDryRunning && factoryStep?.id === 'dry' && factoryStatus === 'current'
 
   return (
     <div className="hud-interact" role="status" aria-live="polite" aria-atomic="true">
@@ -50,7 +52,7 @@ export function InteractPrompt() {
           <span>{COPY['prompt.factory.exit']}</span>
         </p>
       )}
-      {!garden && factoryStep !== null && factoryStatus === 'current' && factoryActionable && (
+      {!garden && factoryStep !== null && factoryStatus === 'current' && factoryActionable && !dryRunning && (
         <p className="hud-chip hud-interact-pill">
           <kbd className="hud-keycap">{COPY['controls.key.interact']}</kbd>{' '}
           <NotebookIcon name="gear" />
@@ -58,6 +60,16 @@ export function InteractPrompt() {
             <strong>{COPY[factoryStep.stationKey]}</strong>
             {' · '}
             {COPY[factoryStep.actionKey]}
+          </span>
+        </p>
+      )}
+      {!garden && factoryStep !== null && dryRunning && (
+        <p className="hud-chip hud-interact-pill">
+          <NotebookIcon name="gear" />
+          <span>
+            <strong>{COPY[factoryStep.stationKey]}</strong>
+            {' · '}
+            {COPY['factory.progress.drying']}
           </span>
         </p>
       )}

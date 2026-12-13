@@ -42,10 +42,14 @@ function factorySave(steps: SaveState['progress']['factoryStepsDone']): SaveStat
   }
 }
 
-async function showPrompt(steps: FactoryStepId[], nearby: 'door' | FactoryStepId) {
+async function showPrompt(
+  steps: FactoryStepId[],
+  nearby: 'door' | FactoryStepId,
+  dryRunning = false,
+) {
   act(() => {
     useGame.setState({ state: factorySave(steps) })
-    useSession.setState({ nearbyFactory: nearby })
+    useSession.setState({ nearbyFactory: nearby, factoryDryRunning: dryRunning })
   })
   await act(async () => root.render(<InteractPrompt />))
   return container.querySelector<HTMLElement>('.hud-interact-pill')
@@ -73,22 +77,47 @@ it('offers the E action for wash once receive is done', async () => {
   expect(pill?.textContent).toContain(COPY['factory.action.wash'])
 })
 
-it('shows only the working status for a current station that is not wired yet', async () => {
+it('offers the E action for the current cut station', async () => {
   const pill = await showPrompt(['receive', 'wash'], 'cut')
 
-  expect(pill?.querySelector('kbd.hud-keycap')).toBeNull()
+  expectKeycap(pill)
   expect(pill?.textContent).toContain(COPY['factory.station.cut'])
+  expect(pill?.textContent).toContain(COPY['factory.action.cut'])
+})
+
+it('offers the E action for the current dry station while the bar is idle', async () => {
+  const pill = await showPrompt(['receive', 'wash', 'cut'], 'dry')
+
+  expectKeycap(pill)
+  expect(pill?.textContent).toContain(COPY['factory.station.dry'])
+  expect(pill?.textContent).toContain(COPY['factory.action.dry'])
+})
+
+it('shows a running status without a keycap while the dry bar is filling', async () => {
+  const pill = await showPrompt(['receive', 'wash', 'cut'], 'dry', true)
+
+  expect(pill?.querySelector('kbd.hud-keycap')).toBeNull()
+  expect(pill?.textContent).toContain(COPY['factory.station.dry'])
+  expect(pill?.textContent).toContain(COPY['factory.progress.drying'])
+  expect(pill?.textContent).not.toContain(COPY['factory.action.dry'])
+})
+
+it('shows only the working status for a current station that is not wired yet', async () => {
+  const pill = await showPrompt(['receive', 'wash', 'cut', 'dry'], 'grind')
+
+  expect(pill?.querySelector('kbd.hud-keycap')).toBeNull()
+  expect(pill?.textContent).toContain(COPY['factory.station.grind'])
   expect(pill?.textContent).toContain(COPY['factory.progress.current'])
-  expect(pill?.textContent).not.toContain(COPY['factory.action.cut'])
+  expect(pill?.textContent).not.toContain(COPY['factory.action.grind'])
 })
 
 it('keeps the exact locked copy for a non-current station', async () => {
-  const pill = await showPrompt([], 'cut')
+  const pill = await showPrompt([], 'dry')
 
   expect(pill?.querySelector('kbd.hud-keycap')).toBeNull()
   expect(pill?.textContent).toContain(COPY['factory.station.locked'])
   expect(pill?.textContent).not.toContain(COPY['factory.progress.current'])
-  expect(pill?.textContent).not.toContain(COPY['factory.action.cut'])
+  expect(pill?.textContent).not.toContain(COPY['factory.action.dry'])
 })
 
 it('keeps the door prompt unchanged', async () => {

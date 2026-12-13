@@ -393,3 +393,28 @@
   the progress advanced 0/8 → 1/8 → 2/8. Screenshots are
   `/tmp/opencode/task20-{locked,receive-prompt,received,washed}-{1280,1920}.png`.
 - Next: controller review, then Task 21 (cut and dry).
+
+## 2026-12-13 — Stage 5 Task 21 (F4): cut and dry
+
+- Added the pure `src/game/dryBar.ts` state machine: idle → running on the first
+  press, 2 s completion, 0.05 s per-frame clamp, same-reference ignores for a
+  repeat press and for idle/complete ticks. `FACTORY_INTERACTIVE_STEPS` now
+  covers `receive`, `wash`, `cut`, `dry` and is runtime-frozen.
+- `FactoryTrigger` owns the dry timer ref. E starts an idle bar but never
+  completes dry directly; frames advance it and only completion dispatches
+  `FACTORY_STEP: dry` once. Panel, frameloop, scene, blur, practice and
+  station-leave transitions reset the timer. A discrete `factoryDryRunning`
+  session flag drives the HUD status without per-frame writes.
+- `DryBar` renders the fill from the timer ref with refs + `useFrame`; `MachineFx`
+  shows four carrot slices after cut with an explicit nullable elapsed value.
+  The HUD keeps E + action when idle and shows running copy without a keycap
+  while the bar fills.
+- TDD red/green recorded: missing `dryBar` module, the four-step gate mismatch,
+  and the pre-timer trigger auto-completing dry. Focused and full suites pass.
+- Verification: 584 tests in 44 files; typecheck; lint; coverage 99.12%
+  statements / 97.74% branches / 100% functions and lines; production build.
+- Visual: temporary Playwright segment (deleted before commit) seeded cut-current
+  at 1280×720 and 1920×1080. Slices were visible, the bar grew between early and
+  later screenshots, E mashing stayed on 3/8, and completion advanced to 4/8.
+  Screenshots are `/tmp/opencode/task21-{1280x720,1920x1080}-{cut-slices,dry-bar-early,dry-bar,dry-done}.png`.
+- Next: controller review, then Task 22 (grind and wax mix).

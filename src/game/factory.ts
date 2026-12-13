@@ -94,10 +94,16 @@ export function nextStep(state: SaveState): FactoryStepId | null {
 
 /**
  * Rollout gate for stations whose E action is wired. It starts with the first
- * two stations and later tasks extend it in prefix order; the sensor and the
+ * four stations and later tasks extend it in prefix order; the sensor and the
  * HUD share it so a current-but-unwired station never offers a dead E action.
+ * The runtime array is frozen so a stray push cannot widen the gate.
  */
-export const FACTORY_INTERACTIVE_STEPS: readonly FactoryStepId[] = ['receive', 'wash']
+export const FACTORY_INTERACTIVE_STEPS: readonly FactoryStepId[] = Object.freeze([
+  'receive',
+  'wash',
+  'cut',
+  'dry',
+])
 
 export function isFactoryStepInteractive(step: FactoryStepId): boolean {
   return FACTORY_INTERACTIVE_STEPS.includes(step)

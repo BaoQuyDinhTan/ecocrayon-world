@@ -90,6 +90,7 @@ export const COPY = {
   'factory.progress.step': 'Bước',
   'factory.progress.unit': 'bước',
   'factory.progress.current': 'Đang làm',
+  'factory.progress.drying': 'Đang sấy khô nguyên liệu…',
   'prompt.studio': 'Vào xưởng vẽ',
   'prompt.gallery': 'Vào phòng tranh',
   'prompt.locked': 'Hoàn thành bài học để mở lối này nhé!',

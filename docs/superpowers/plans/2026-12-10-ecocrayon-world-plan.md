@@ -1234,10 +1234,10 @@ git commit -m "feat: factory receive and wash stations"
 
 **Interfaces:**
 - Produces: `startDry(): DryTimer`; `pressDry(timer: DryTimer): DryTimer`; `tickDry(timer, dt): DryTimer`; `isDryComplete(timer): boolean`. A pure state machine, not component state, so the "press again during the bar" rule is testable in the node test environment. `pressDry` starts an idle timer, ignores a running or complete timer, and returns the same object in the ignored case.
-- [ ] **Step 1: Write the failing tests** — `tickDry` reaches complete at 2 s and is frame-rate independent below the clamp; `pressDry` on a running timer returns the same timer and does not restart it; only `complete` emits the `dry` completion.
-- [ ] **Step 2–3: Implement** — cut (slices appear) and dry (2 s bar driven by `dryBar.ts`). `Station` renders the bar from the pure timer; rapid presses cannot skip it.
-- [ ] **Step 4: Visual acceptance** — slices appear, the bar fills smoothly, and mashing E does not advance the step early.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write the failing tests** — `tickDry` reaches complete at 2 s and is frame-rate independent below the clamp; `pressDry` on a running timer returns the same timer and does not restart it; only `complete` emits the `dry` completion.
+- [x] **Step 2–3: Implement** — cut (slices appear) and dry (2 s bar driven by `dryBar.ts`). `Station` renders the bar from the pure timer; rapid presses cannot skip it.
+- [x] **Step 4: Visual acceptance** — slices appear, the bar fills smoothly, and mashing E does not advance the step early.
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/game/dryBar.ts src/engine/factory src/game/data/factoryProcess.ts tests/unit/game

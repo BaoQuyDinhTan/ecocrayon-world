@@ -57,6 +57,7 @@ does not block Stages 3–7.
 | VD-18 | Practice camera at the garden gate | Entering panel-free garden practice from the gate leaves the follow camera pressed close to the gate/fence, producing a large close-up of the avatar/fence behind the HUD. The `Thoát luyện tập` control remains visible and the exit restores the gate pose. | Stage 4 two-viewport acceptance, `1280x720-07-practice.png` and `1920x1080-07-practice.png`. | Stage 9, U3 (camera/avatar polish); verify in Stage 8 A3 if the gate massing changes. |
 | VD-19 | Factory entry camera | The approved spawn sits 0.6 m inside the door wall, so the third-person arm starts on the close/first rung at the doorway and expands to third-person as the player walks in. The room is otherwise clear and the camera never enters geometry. | Task 18 visual acceptance: `/tmp/opencode/task18-entry-1280x720.png`, `task18-walk-1280x720.png`, and the 1920×1080 pair. | Stage 9, U3; revisit with the factory door alcove in Stage 8 A5. Do not move `FACTORY_SPAWN` or change the camera ladder in a functional task. |
 | VD-20 | Factory station labels at spawn | At 1280×720 the leftmost station label sits outside the initial camera framing; its stand and current glow remain visible. Labels are Drei Html DOM projected outside three visibility, so they mount only while the factory is the active scene. | Task 19 visual acceptance: `/tmp/opencode/factory-visual-1280.png`; review fix recheck at 1280 and 1920. | Stage 8, A5; Stage 9, U3. Rebalance the station line/framing without moving station points or collision. |
+| VD-21 | Factory dry progress bar | The placeholder 3D bar sits at the dry station's front edge; in the default third-person view the avatar's head covers its left end. The dark track and growing orange fill stay readable. | Task 21 visual acceptance: `/tmp/opencode/task21-1280x720-dry-bar-{early,}.png`. | Stage 8, A5; Stage 9, U3. Rework the bar as part of the final station machine art. |
 
 ## Verification and acceptance debt
 
@@ -86,3 +87,4 @@ does not block Stages 3–7.
 | 2026-12-13 | Registered VD-17 for the functional garden plot placeholders and VD-18 for the close practice camera at the garden gate. |
 | 2026-12-13 | Registered VD-19 for the close third-person arm at the factory doorway; the arm expands normally inside the room. |
 | 2026-12-13 | Registered VD-20 for the clipped leftmost factory station label at the initial 1280 spawn framing. |
+| 2026-12-13 | Registered VD-21 for the dry progress bar's partial avatar occlusion in the default third-person view. |

@@ -9,28 +9,37 @@ import { palette } from '../../theme'
 /** One-shot placeholder timings for the wired stations. */
 const DROP_SECONDS = 0.7
 const SPRAY_SECONDS = 0.6
+const CUT_SECONDS = 0.45
 const DROP_HEIGHT = 1.2
 const CARROT_REST_Y = 1.47
+const CUT_SLICES = [-0.21, -0.07, 0.07, 0.21] as const
 
 /**
  * Placeholder machine effects for the stations that are wired so far: the
- * carrot drops onto the receive tray once and the wash spray plays once. All
- * motion mutates refs inside `useFrame` with the frame delta; a completion is
- * detected from the save-derived `done` flag, so nothing here writes state.
- * Reduced motion skips the travel and shows the resting/single-frame result.
+ * carrot drops onto the receive tray once, the wash spray plays once, and the
+ * cut slices pop once. All motion mutates refs inside `useFrame` with the
+ * frame delta; a completion is detected from the save-derived `done` flag, so
+ * nothing here writes state. Reduced motion skips the travel and shows the
+ * resting/single-frame result.
  */
 export function MachineFx({ step, done }: { step: FactoryStepId; done: boolean }) {
   const reducedMotion = useReducedMotion(useGame((store) => store.state.settings.reducedMotion))
   const carrotRef = useRef<Group>(null)
   const sprayRef = useRef<Group>(null)
+  const slicesRef = useRef<Group>(null)
   // Infinity means "has not started"; a fresh completion resets it to zero.
   const elapsed = useRef(Number.POSITIVE_INFINITY)
+  // Explicit null means "not started" for cut; it can never yield NaN/Infinity.
+  const cutElapsed = useRef<number | null>(done ? CUT_SECONDS : null)
   const wasDone = useRef(done)
 
   useFrame((_, delta) => {
-    if (step !== 'receive' && step !== 'wash') return
+    if (step !== 'receive' && step !== 'wash' && step !== 'cut') return
     const dt = Math.min(delta, 0.1)
-    if (done && !wasDone.current) elapsed.current = 0
+    if (done && !wasDone.current) {
+      elapsed.current = 0
+      cutElapsed.current = 0
+    }
     wasDone.current = done
 
     if (step === 'receive') {
@@ -46,6 +55,26 @@ export function MachineFx({ step, done }: { step: FactoryStepId; done: boolean }
       carrot.visible = true
       carrot.position.set(0, CARROT_REST_Y + (1 - eased) * DROP_HEIGHT, 0)
       carrot.rotation.z = (1 - eased) * -0.5
+      return
+    }
+
+    if (step === 'cut') {
+      const slices = slicesRef.current
+      if (!slices) return
+      if (!done) {
+        slices.visible = false
+        cutElapsed.current = null
+        return
+      }
+      // A save-reloaded done station starts at the resting frame; a fresh
+      // completion starts at zero and pops in over CUT_SECONDS.
+      const started = cutElapsed.current ?? CUT_SECONDS
+      cutElapsed.current = Math.min(started + dt, CUT_SECONDS)
+      const progress = reducedMotion ? 1 : cutElapsed.current / CUT_SECONDS
+      const scale = 0.55 + progress * 0.45
+      slices.visible = true
+      slices.scale.set(scale, scale, 1)
+      slices.position.y = 1.4 + (1 - progress) * 0.22
       return
     }
 
@@ -93,6 +122,19 @@ export function MachineFx({ step, done }: { step: FactoryStepId; done: boolean }
           <coneGeometry args={[0.12, 0.3, 8]} />
           <meshLambertMaterial color={palette.sky} />
         </mesh>
+      </group>
+    )
+  }
+
+  if (step === 'cut') {
+    return (
+      <group ref={slicesRef} visible={false} position={[0, 1.4, 0]}>
+        {CUT_SLICES.map((x) => (
+          <mesh key={x} position={[x, 0, 0]}>
+            <cylinderGeometry args={[0.09, 0.09, 0.05, 10]} />
+            <meshLambertMaterial color={palette.carrot} />
+          </mesh>
+        ))}
       </group>
     )
   }

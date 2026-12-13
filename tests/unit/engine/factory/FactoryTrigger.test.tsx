@@ -15,17 +15,19 @@ import { initialSave } from '../../../../src/game/initial'
 import { FACTORY_STEP_ORDER } from '../../../../src/game/invariants'
 import { useSession } from '../../../../src/game/session'
 import { useGame } from '../../../../src/game/store'
-import type { SaveState } from '../../../../src/game/types'
+import type { FactoryStepId, SaveState } from '../../../../src/game/types'
 import { completedSave } from '../../../fixtures/saves'
 
-let frame: () => void
+let frame: (state?: unknown, delta?: number) => void
 let root: Root
 
 vi.mock('@react-three/fiber', () => ({
-  useFrame(callback: () => void) {
+  useFrame(callback: typeof frame) {
     frame = callback
   },
 }))
+// The bar is engine-side decoration; the sensor contract is what these tests drive.
+vi.mock('../../../../src/engine/factory/DryBar', () => ({ DryBar: () => null }))
 
 function factorySave(factoryPosition = { x: 0, y: 0, z: 4.4 }): SaveState {
   const base = initialSave()
@@ -52,6 +54,27 @@ function factoryReady(): SaveState {
   for (let watering = 0; watering < 3; watering += 1) state = advance(state, { type: 'WATERED' })
   const harvested = advance(state, { type: 'HARVESTED' })
   return { ...harvested, world: { ...harvested.world, sceneId: 'factory' } }
+}
+
+function factoryWithSteps(steps: readonly FactoryStepId[]): SaveState {
+  return steps.reduce(applyFactoryStep, factoryReady())
+}
+
+function standAt(step: FactoryStepId): void {
+  const station = FACTORY_STATIONS.find(({ id }) => id === step)
+  if (!station) throw new Error(`Expected the ${step} station`)
+  setPlayerPose({ x: station.x, z: station.z + 1.5, yaw: Math.PI })
+}
+
+function pressAt(step: FactoryStepId): void {
+  standAt(step)
+  frame()
+  requestInteract()
+  frame()
+}
+
+function tickFrames(count: number, delta = 0.05): void {
+  for (let index = 0; index < count; index += 1) frame(undefined, delta)
 }
 
 beforeEach(async () => {
@@ -208,8 +231,8 @@ it('does not advance from a future station press', () => {
   expect(useGame.getState().state).toBe(ready)
 })
 
-it('keeps cut through pack non-interactive while they are current', () => {
-  for (let index = 2; index < FACTORY_STEP_ORDER.length; index += 1) {
+it('keeps grind through pack non-interactive while they are current', () => {
+  for (let index = 4; index < FACTORY_STEP_ORDER.length; index += 1) {
     const step = FACTORY_STEP_ORDER[index]
     const station = FACTORY_STATIONS[index]
     if (!step || !station) throw new Error(`Expected station ${index}`)
@@ -260,6 +283,116 @@ it('applies receive to the practice clone without writing the durable save', () 
   expect(useSession.getState().practice?.progress.factoryStepsDone).toEqual(['receive'])
   expect(useSession.getState().practice?.inventory.carrots).toBe(0)
   expect(useGame.getState().state).toBe(durable)
+})
+
+it('advances cut from the current cut station through the save', () => {
+  useGame.setState({ state: factoryWithSteps(['receive', 'wash']) })
+  pressAt('cut')
+
+  const state = useGame.getState().state
+  expect(state.progress.factoryStepsDone).toEqual(['receive', 'wash', 'cut'])
+  expect(useSession.getState().factoryDryRunning).toBe(false)
+})
+
+it('starts the dry bar on E without completing the step', () => {
+  const ready = factoryWithSteps(['receive', 'wash', 'cut'])
+  useGame.setState({ state: ready })
+  pressAt('dry')
+
+  expect(useGame.getState().state).toBe(ready)
+  expect(useSession.getState().factoryDryRunning).toBe(true)
+})
+
+it('completes dry exactly once after two seconds of frames', () => {
+  useGame.setState({ state: factoryWithSteps(['receive', 'wash', 'cut']) })
+  pressAt('dry')
+
+  tickFrames(39)
+  expect(useGame.getState().state.progress.factoryStepsDone).toEqual(['receive', 'wash', 'cut'])
+  expect(useSession.getState().factoryDryRunning).toBe(true)
+
+  tickFrames(1)
+  const done = useGame.getState().state
+  expect(done.progress.factoryStepsDone).toEqual(['receive', 'wash', 'cut', 'dry'])
+  expect(useSession.getState().factoryDryRunning).toBe(false)
+
+  tickFrames(20)
+  expect(useGame.getState().state).toBe(done)
+})
+
+it('does not finish the dry bar early when E is mashed', () => {
+  useGame.setState({ state: factoryWithSteps(['receive', 'wash', 'cut']) })
+  pressAt('dry')
+
+  for (let index = 0; index < 20; index += 1) {
+    requestInteract()
+    frame(undefined, 0.05)
+  }
+  expect(useGame.getState().state.progress.factoryStepsDone).toEqual(['receive', 'wash', 'cut'])
+  expect(useSession.getState().factoryDryRunning).toBe(true)
+
+  tickFrames(19)
+  expect(useGame.getState().state.progress.factoryStepsDone).toEqual(['receive', 'wash', 'cut'])
+
+  tickFrames(1)
+  expect(useGame.getState().state.progress.factoryStepsDone).toEqual(['receive', 'wash', 'cut', 'dry'])
+})
+
+it('resets the dry bar when a panel opens so it cannot complete behind it', () => {
+  useGame.setState({ state: factoryWithSteps(['receive', 'wash', 'cut']) })
+  pressAt('dry')
+  tickFrames(20)
+
+  act(() => useSession.getState().openPanel('bag'))
+  frame(undefined, 0.05)
+  expect(useSession.getState().factoryDryRunning).toBe(false)
+
+  tickFrames(50)
+  expect(useGame.getState().state.progress.factoryStepsDone).toEqual(['receive', 'wash', 'cut'])
+
+  act(() => useSession.getState().closePanel())
+  tickFrames(50)
+  expect(useGame.getState().state.progress.factoryStepsDone).toEqual(['receive', 'wash', 'cut'])
+})
+
+it('resets the dry bar on a scene change so it cannot complete after returning', () => {
+  useGame.setState({ state: factoryWithSteps(['receive', 'wash', 'cut']) })
+  pressAt('dry')
+  tickFrames(20)
+
+  const current = useGame.getState().state
+  act(() => useGame.setState({
+    state: { ...current, world: { ...current.world, sceneId: 'village' } },
+  }))
+  frame(undefined, 0.05)
+  expect(useSession.getState().factoryDryRunning).toBe(false)
+
+  act(() => useGame.setState({ state: current }))
+  tickFrames(50)
+  expect(useGame.getState().state.progress.factoryStepsDone).toEqual(['receive', 'wash', 'cut'])
+})
+
+it('resets the dry bar on blur so it cannot complete in the background', () => {
+  useGame.setState({ state: factoryWithSteps(['receive', 'wash', 'cut']) })
+  pressAt('dry')
+  tickFrames(20)
+
+  act(() => window.dispatchEvent(new Event('blur')))
+  expect(useSession.getState().factoryDryRunning).toBe(false)
+
+  tickFrames(50)
+  expect(useGame.getState().state.progress.factoryStepsDone).toEqual(['receive', 'wash', 'cut'])
+})
+
+it('leaves the step at cut when unmounted mid-bar and resets the running flag', async () => {
+  useGame.setState({ state: factoryWithSteps(['receive', 'wash', 'cut']) })
+  pressAt('dry')
+  tickFrames(20)
+
+  await act(async () => root.render(null))
+
+  expect(useGame.getState().state.progress.factoryStepsDone).toEqual(['receive', 'wash', 'cut'])
+  expect(useSession.getState().factoryDryRunning).toBe(false)
 })
 
 it('exits factory practice to the captured village pose without writing the durable save', () => {

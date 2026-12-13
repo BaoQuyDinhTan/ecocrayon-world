@@ -24,6 +24,8 @@ export interface Session {
   nearbyGarden: GardenAction | null
   /** Nearest factory door or station published by the factory sensor. */
   nearbyFactory: FactoryInteraction | null
+  /** True only while the dry station's 2 s bar is running; discrete, never per frame. */
+  factoryDryRunning: boolean
   practice: SaveState | null
   practiceZone: ZoneId | null
   practicePrompt: ZoneId | null
@@ -36,6 +38,7 @@ export interface Session {
   setNearbyZone: (zone: ZoneId | null) => void
   setNearbyGarden: (action: GardenAction | null) => void
   setNearbyFactory: (interaction: FactoryInteraction | null) => void
+  setFactoryDryRunning: (running: boolean) => void
   noteLockedAttempt: (zone: ZoneId) => void
   clearLockedAttempt: () => void
   offerPractice: (zone: ZoneId) => void
@@ -54,15 +57,29 @@ export const useSession = create<Session>()((set, get) => ({
   nearbyZone: null,
   nearbyGarden: null,
   nearbyFactory: null,
+  factoryDryRunning: false,
   practice: null,
   practiceZone: null,
   practicePrompt: null,
   practiceReturn: null,
   practiceBaseline: null,
-  openPanel: (panel) => set({ panel, frameloop: 'never', nearbyZone: null, nearbyGarden: null, nearbyFactory: null }),
-  closePanel: () => set({ panel: null, frameloop: 'always', nearbyGarden: null, nearbyFactory: null }),
+  openPanel: (panel) => set({
+    panel,
+    frameloop: 'never',
+    nearbyZone: null,
+    nearbyGarden: null,
+    nearbyFactory: null,
+    factoryDryRunning: false,
+  }),
+  closePanel: () => set({
+    panel: null,
+    frameloop: 'always',
+    nearbyGarden: null,
+    nearbyFactory: null,
+    factoryDryRunning: false,
+  }),
   setFrameloop: (frameloop) => set(frameloop === 'never'
-    ? { frameloop, nearbyZone: null, nearbyGarden: null, nearbyFactory: null }
+    ? { frameloop, nearbyZone: null, nearbyGarden: null, nearbyFactory: null, factoryDryRunning: false }
     : { frameloop }),
   // Change-only: returning the same state object skips subscribers and writes.
   setNearbyZone: (nearbyZone) => set((state) => state.nearbyZone === nearbyZone ? state : { nearbyZone }),
@@ -72,12 +89,26 @@ export const useSession = create<Session>()((set, get) => ({
   setNearbyFactory: (nearbyFactory) => set((state) => state.nearbyFactory === nearbyFactory
     ? state
     : { nearbyFactory }),
+  setFactoryDryRunning: (factoryDryRunning) => set((state) => state.factoryDryRunning === factoryDryRunning
+    ? state
+    : { factoryDryRunning }),
   noteLockedAttempt: (lockedAttempt) => set({ lockedAttempt }),
   clearLockedAttempt: () => set({ lockedAttempt: null }),
   offerPractice: (practicePrompt) => set({
-    practicePrompt, frameloop: 'never', nearbyZone: null, nearbyGarden: null, nearbyFactory: null,
+    practicePrompt,
+    frameloop: 'never',
+    nearbyZone: null,
+    nearbyGarden: null,
+    nearbyFactory: null,
+    factoryDryRunning: false,
   }),
-  dismissPractice: () => set({ practicePrompt: null, frameloop: 'always', nearbyGarden: null, nearbyFactory: null }),
+  dismissPractice: () => set({
+    practicePrompt: null,
+    frameloop: 'always',
+    nearbyGarden: null,
+    nearbyFactory: null,
+    factoryDryRunning: false,
+  }),
   enterPractice: (durable, zone, returnTo) => set({
     mode: 'practice',
     practice: createPractice(durable, zone),
@@ -90,6 +121,7 @@ export const useSession = create<Session>()((set, get) => ({
     nearbyZone: null,
     nearbyGarden: null,
     nearbyFactory: null,
+    factoryDryRunning: false,
   }),
   exitPractice: () => {
     const { practice, practiceReturn, practiceBaseline } = get()
@@ -106,6 +138,7 @@ export const useSession = create<Session>()((set, get) => ({
       nearbyZone: null,
       nearbyGarden: null,
       nearbyFactory: null,
+      factoryDryRunning: false,
     })
     // Spec §7.3: practice must leave the durable save byte-identical.
     if (import.meta.env.DEV && practiceBaseline !== null) {
@@ -124,6 +157,7 @@ export const useSession = create<Session>()((set, get) => ({
     nearbyZone: null,
     nearbyGarden: null,
     nearbyFactory: null,
+    factoryDryRunning: false,
     lockedAttempt: null,
   })),
 }))

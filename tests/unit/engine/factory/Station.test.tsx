@@ -14,6 +14,7 @@ const SCENE_NODES = new Set([
   'boxGeometry',
   'planeGeometry',
   'coneGeometry',
+  'cylinderGeometry',
   'sphereGeometry',
   'meshLambertMaterial',
 ])
