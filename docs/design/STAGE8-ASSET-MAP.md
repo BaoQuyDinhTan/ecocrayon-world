@@ -11,7 +11,7 @@ SHA-256 in `src/assets/registry.json`. `src/assets/CREDITS.md` is generated.
 Run `npm run audit:assets` after any change.
 
 | Asset ID | File | Runtime owner | Replaces | Stage | Acceptance owner |
-|---|---|---|---|---|
+|---|---|---|---|---|---|
 | `generated.player` | `generated/player.json` | `src/engine/player/Player.tsx` | Box avatar and colour-only presets | T2 | Visual review T2 |
 | `generated.stage.village` | `generated/stage-village.json` | `src/engine/village/Village.tsx` | Flat plane, cream box paths, plain plaza | T3 | Visual review T3 |
 | `generated.props.vegetation` | `generated/props-vegetation.json` | `src/engine/village/props/Tree.tsx` and decor instances | One repeated tree, no ground detail | T3 | Visual review T3 |

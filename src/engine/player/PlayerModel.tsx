@@ -23,6 +23,9 @@ export interface PlayerPartRefs {
 
 const PRESET_COLORS = [palette.leaf, palette.sky, palette.sun] as const
 
+/** Head-group origin shared with the per-frame animation. */
+export const PLAYER_HEAD_HEIGHT = 1.21
+
 const SKIN = palette.cream
 const INK = palette.ink
 const CHEEK = artPalette.flowerPink
@@ -174,7 +177,7 @@ function SunHat() {
 
 function Head({ headRef, preset }: { headRef: RefObject<Group | null>; preset: 0 | 1 | 2 }) {
   return (
-    <group ref={headRef} position={[0, 1.21, 0]}>
+    <group ref={headRef} position={[0, PLAYER_HEAD_HEIGHT, 0]}>
       <mesh scale={[1.02, 0.96, 0.92]}>
         <sphereGeometry args={[0.235, 14, 10]} />
         <meshLambertMaterial color={SKIN} />

@@ -18,7 +18,7 @@ import type { RewardSnapshot } from './cheer'
 import { easeFacing } from './facing'
 import { projectMovement, readInput, shouldHandleGameKey } from './input'
 import { consumePlayerTeleport, requestInteract, setPlayerPose } from './pose'
-import { PlayerModel } from './PlayerModel'
+import { PLAYER_HEAD_HEIGHT, PlayerModel } from './PlayerModel'
 import type { PlayerPartRefs } from './PlayerModel'
 import { stepPlayer } from './stepPlayer'
 
@@ -33,8 +33,6 @@ const STEP_RATE = 4.6 // limb cycle base, rad/s, scaled up with speed
 const CHEER_DURATION = 0.9 // one short hop and arm raise, seconds
 const CHEER_LIFT = 0.15
 const ARM_RAISE = 2.55
-
-const HEAD_HEIGHT = 1.21
 
 /** The reward fields the avatar reacts to; save shape stays untouched. */
 function rewardSnapshot(save: SaveState): RewardSnapshot {
@@ -248,7 +246,7 @@ export function Player({ reducedMotion, orbitRef, keysRef }: {
     if (upper) upper.position.y = idle * (1 - cheer)
     const head = headRef.current
     if (head) {
-      head.position.y = HEAD_HEIGHT + idle * 1.4 + cheer * 0.02
+      head.position.y = PLAYER_HEAD_HEIGHT + idle * 1.4 + cheer * 0.02
       head.rotation.x = -cheer * 0.12
       head.rotation.z = idle * 0.5
     }

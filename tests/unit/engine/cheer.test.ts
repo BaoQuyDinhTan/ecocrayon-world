@@ -27,10 +27,13 @@ it('compares content, not object identity, across cloned snapshots', () => {
   expect(cheerSignal(base, clone)).toBe(false)
   expect(cheerSignal(structuredClone(base), { stars: 4, badges: ['scholar', 'artist'] })).toBe(true)
   // Reordering existing badges is not a gain.
-  expect(cheerSignal(base, { stars: 4, badges: ['scholar'] })).toBe(false)
+  expect(cheerSignal({ stars: 4, badges: ['scholar', 'artist'] }, { stars: 4, badges: ['artist', 'scholar'] })).toBe(false)
+  // A malformed star decrease is quiet even if it also adds a badge.
+  expect(cheerSignal({ stars: 4, badges: ['scholar'] }, { stars: 3, badges: ['scholar', 'artist'] })).toBe(false)
 })
 
-it('tolerates read-only and practice-style badge arrays', () => {
+it('cheers for a first badge on an empty history and tolerates read-only arrays', () => {
   const previous = { stars: 0, badges: Object.freeze([] as string[]) }
   expect(cheerSignal(previous, { stars: 0, badges: Object.freeze(['ecohero']) })).toBe(true)
+  expect(cheerSignal({ stars: 0, badges: [] }, { stars: 2, badges: [] })).toBe(true)
 })
