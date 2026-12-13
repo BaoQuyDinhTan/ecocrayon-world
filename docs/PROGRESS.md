@@ -766,3 +766,45 @@
   both-size factory evidence was recaptured. A focused re-review is the next
   action before the final documentation checkpoint and `stage-8` tag. Nothing
   is merged or deleted.
+
+## 2026-12-14 — Stage 9 UI/UX and visual polish
+
+- Recovered the verified `stage-8` checkpoint (`6b60fdd`) into the isolated
+  `ecocrayon-stage-9` worktree. Earlier worktrees, branches and tags were left
+  intact. No gameplay, reward, save, collider, anchor, input or camera-ladder
+  change was made.
+- Added a presentation-only polish layer (`src/styles/polish.css`): paper grain,
+  stronger ink hierarchy, title cover recomposition, compact avatar setup, HUD
+  spacing/contrast, one-primary-action pause, two-action practice choice,
+  responsive school/studio/gallery/achievement/certificate panels, sticky
+  primary close actions and reduced-motion overrides.
+- School: desktop three-column layout, 2×2 colour targets, stacked silhouette
+  choices, visible feedback and sticky close; correct/retry SFX, star burst and
+  soft retry wobble, all suppressed by reduced motion.
+- Studio: responsive 3:2 canvas capped by viewport height; heading, canvas,
+  keyboard hint, palette/tools, status and close fit at 720p and 1080p. Clear is
+  now a friendly two-step confirmation; derived palette shades use the audited
+  wax tokens.
+- Gallery/achievements/certificate: inline hang action, shorter responsive
+  frames, practice title read-only, certificate without a mutable newest-title
+  caption. Pause has one accent resume and quieter secondary actions.
+- Factory: labels sit below the HUD and move inward; the two off-frame labels at
+  1280 hide while all eight progress dots and the prompt remain. Added a
+  reduced-motion-safe reward token that flies toward the HUD on box/badge
+  hand-offs.
+- Camera: reordered CameraRig before Player so the obstruction ladder resolves
+  before the avatar reads `hidePlayer` (fixes the one-frame close-rung flash).
+- Evidence: `docs/design/evidence/stage9/` contains both-size captures of title,
+  avatar, HUD, school (+feedback), studio, gallery, achievements, certificate,
+  pause, settings, bag, practice choice and factory.
+- Gate on the final code checkpoint: `NODE_OPTIONS=--no-experimental-webstorage
+  npm run verify` exited 0 with 748 tests in 62 files, typecheck, lint,
+  coverage 99.12% statements / 97.49% branches / 100% functions / 99.82%
+  lines, and the production build. Full `chromium-hooks` E2E passed 18/18 in
+  7.1 min. `npm run audit:assets` reported 0 errors; `git diff --check` clean.
+  Production build: CSS 7.87 kB gzip, JS 377.35 kB gzip.
+- Debt: VD-06/07/09/12/14/15/16/20/23/26–32 resolved; VD-08 (font fallback),
+  VD-11 (manual screen-reader feel), VD-13 (Stage 10 reference perf), VD-18/19/
+  22/24 (camera/particle contract) explicitly accepted with evidence.
+- Next: independent whole-stage review, any scoped fix wave, then the final
+  documentation checkpoint and `stage-9` tag; then Stage 10.

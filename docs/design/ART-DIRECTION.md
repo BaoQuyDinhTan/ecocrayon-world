@@ -2,7 +2,7 @@
 
 **Cozy Eco Adventure · approved UI foundation.** Stage 2 UX v2 (`c6712e6`) is the functional baseline; `stage-2-visual-ui` (`ec88deb`) is the accepted presentation checkpoint. The 3D art brief and external asset candidates remain proposals outside the approved UI pass.
 
-**2026-12-14 status:** Stage 8 is implemented. The player, village, five landmarks, garden, factory, materials, lighting and shadows now ship as project-authored merged/instanced primitives under this brief. Evidence and the asset map are in [STAGE8-ASSET-MAP.md](STAGE8-ASSET-MAP.md) and [evidence/stage8](evidence/stage8). No external asset was imported; the Kenney/Quaternius candidates remain unimported because that requires separate approval. Stage 9 owns the remaining UI/camera/framing polish recorded in [VISUAL-DEBT.md](VISUAL-DEBT.md).
+**2026-12-14 status:** Stage 8 is implemented. The player, village, five landmarks, garden, factory, materials, lighting and shadows now ship as project-authored merged/instanced primitives under this brief. Evidence and the asset map are in [STAGE8-ASSET-MAP.md](STAGE8-ASSET-MAP.md) and [evidence/stage8](evidence/stage8). No external asset was imported; the Kenney/Quaternius candidates remain unimported because that requires separate approval. Stage 9 completed the UI/UX polish layer; [VISUAL-DEBT.md](VISUAL-DEBT.md) records the small accepted camera/framing/manual items for Stage 10.
 
 ## Visual audit
 

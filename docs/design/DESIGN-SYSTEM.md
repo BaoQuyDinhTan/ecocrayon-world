@@ -2,7 +2,7 @@
 
 **Approved for the Stage 2 UI pass.** Reference this with [art direction](ART-DIRECTION.md); approved v0.4 §8 and the Stage 2 UX amendments still govern behavior. All units below are CSS pixels unless noted.
 
-**2026-12-13 status:** the Stage 2 UI is a frozen placeholder for functional Stages 3–7. Final interface composition and visual polish belong to Stage 9. Record new visual findings in [VISUAL-DEBT.md](VISUAL-DEBT.md); do not reopen the completed Stage 2 checkpoint for cosmetic work.
+**2026-12-14 status:** Stage 9 completes the approved interface composition and polish. The Village Notebook tokens, components and accessibility behavior below remain the settled system; accepted items and manual checks are tracked in [VISUAL-DEBT.md](VISUAL-DEBT.md).
 
 ## Foundations
 

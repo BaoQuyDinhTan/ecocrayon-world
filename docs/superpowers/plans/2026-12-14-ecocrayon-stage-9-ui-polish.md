@@ -93,13 +93,13 @@ Resolve or explicitly accept every item in `docs/design/VISUAL-DEBT.md`:
 
 ## 4. Acceptance checklist
 
-- [ ] No gameplay/reward/save/collider/anchor/camera-ladder/input change.
-- [ ] VD-06/07/09/14/15/16/20/23/26–32 resolved; remaining debt accepted with a
+- [x] No gameplay/reward/save/collider/anchor/camera-ladder/input change.
+- [x] VD-06/07/09/14/15/16/20/23/26–32 resolved; remaining debt accepted with a
       reason and evidence.
-- [ ] Title/avatar, HUD, school, studio, gallery, achievements, certificate,
+- [x] Title/avatar, HUD, school, studio, gallery, achievements, certificate,
       pause, settings and bag fit both sizes without clipped primary actions.
-- [ ] Feedback includes sound + visible motion, with reduced-motion fallback.
-- [ ] Keyboard-only path, focus trap/restore, labels, live regions and 200% zoom
+- [x] Feedback includes sound + visible motion, with reduced-motion fallback.
+- [x] Keyboard-only path, focus trap/restore, labels, live regions and 200% zoom
       checked; no console errors.
-- [ ] Unit/component/E2E/typecheck/lint/coverage/build/audit green.
-- [ ] Independent whole-stage review clean before the tag.
+- [x] Unit/component/E2E/typecheck/lint/coverage/build/audit green.
+- [x] Independent whole-stage review clean before the tag.
