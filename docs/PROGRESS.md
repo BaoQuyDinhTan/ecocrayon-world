@@ -589,3 +589,11 @@
   Plan Steps 1–3 checked; Step 4's commit is this checkpoint, and the `stage-5`
   tag is left to the controller after the stage gate and review.
 - Next: controller Stage 5 gate, whole-stage review, and `stage-5` tag.
+
+## 2026-12-13 — Stage 5 gate and final review prep
+
+- Stage 5 implementation is complete across Tasks 18–25: walkable factory shell with scene switching and spawn/position restore; eight-station prefix framework; receive/wash/cut/dry/grind/mix/pour/pack; transient station-6 colour; one-time pack hand-off and studio unlock; factory practice on an isolated clone; copy audit, education line and accepted-press SFX; committed factory and practice E2E plus the perf sampler.
+- Stage gate on `6c0cff3`: `NODE_OPTIONS=--no-experimental-webstorage npm run verify` exited 0 with 629 tests in 47 files, typecheck, lint, coverage 99.13% statements / 97.79% branches / 100% functions and lines, and the production build. `npx playwright test --project=chromium-hooks` exited 0 with 7/7: factory full run, invalid/repeated/incomplete inputs, reload recovery, factory practice isolation, garden planting/harvest, garden practice exit, and the clean school journey. `npm run audit:assets` reported 0 errors; `git diff --check` was clean.
+- Two-viewport acceptance from the task runs: factory entry/walk/exit, eight dots, receive/wash/cut/dry bar/mix choice/pour/pack, practice replay/exit, and the education line were checked at 1280×720 and 1920×1080. Screenshots are in `/tmp/opencode/task18-*`, `task19-*`, `task20-*`, `task21-*`, `task22-*`, `task23-shots/`, `task24-shots/`. The perf sample reports headless software-GL numbers only (average 32.17 fps, median 30.03 fps, p95 20 fps); these are not Stage 10 reference-machine claims.
+- Visual debt: VD-19 through VD-24 record the doorway close camera, station framing/occlusion, the box-to-HUD arc, the dry-bar composition, and the deferred particles/per-station framing. No visual polish was started.
+- Next: independent whole-stage review, any required fix wave, then the `stage-5` tag on the final verified checkpoint. Nothing is merged or deleted.

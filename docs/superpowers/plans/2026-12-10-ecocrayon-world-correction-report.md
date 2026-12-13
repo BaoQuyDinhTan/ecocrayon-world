@@ -233,3 +233,79 @@ e. **Point-blank garden interaction.** A garden point ignores the facing cone
 f. **Visual presentation.** The garden plot and practice camera remain
    functional placeholders; VD-17 and VD-18 in
    [VISUAL-DEBT.md](../../design/VISUAL-DEBT.md) own the polish.
+
+---
+
+## 8. Stage 5 execution notes (2026-12-13)
+
+These notes record how the approved requirements were executed. They clarify
+locations, ownership, and verification mechanics only; they do not change
+requirements, interfaces, rewards, copy meaning, or acceptance criteria.
+
+a. **Factory geometry ownership.** Canonical `FACTORY_BOUNDS`,
+   `FACTORY_SPAWN`, `FACTORY_DOOR`, station points, interaction range, and the
+   nearest-interaction helper live in `src/game/factory.ts`.
+   `src/engine/factory/roomColliders.ts` derives `FACTORY_COLLIDERS`, wall and
+   station camera blockers, and re-exports the game constants. The game layer
+   cannot import `engine/`; keeping the spawn in game also lets practice stage
+   the factory scene without a store write.
+
+b. **Scene switching and active scene.** The factory is a scene zone
+   (`entryFor('factory') === 'scene'`), not a panel. Normal entry calls the
+   guarded store action `enterZone('factory', pose, FACTORY_SPAWN)`. Visibility,
+   Player colliders/bounds, camera blockers, HUD location, and minimap follow
+   `session.practice?.world.sceneId ?? durable.world.sceneId`. Both scenes stay
+   mounted, with the factory mounting lazily on first entry and remaining
+   hidden after exit. The Player initializes from the active save position and
+   follows scene changes; factory entry/boot faces yaw `π`, which is not
+   persisted. This closes the earlier reload-position gap without a save-schema
+   change.
+
+c. **Factory practice.** `createPractice(durable, 'factory')` clears
+   `factoryStepsDone`, restores `carrots = 1`, and stages the clone at the
+   factory scene and spawn. The durable `world.sceneId` stays in the village.
+   The visible `Thoát luyện tập` control and factory door exit through the
+   shared app-owned practice exit, which restores the captured village scene and
+   the authoritative player pose. The factory-clone state is INV4-valid by
+   construction (empty prefix plus a held carrot; receive consumes it; pack ends
+   with the carrot spent). The Stage 4 garden-practice clone can still combine a
+   completed factory prefix with a replayed carrot; that sandbox cross-zone
+   state is left to the Stage 7 practice audit and never reaches durable
+   storage.
+
+d. **Station framework and progression ownership.** `nextStep` and
+   `applyFactoryStep` enforce the fixed eight-step prefix. T20 owns the one-time
+   receive carrot consumption; T23 is the single owner of the pack hand-off
+   (`item.crayonbox`, `badge.maker`, `+4` stars, `crayonBoxes = 1`), the studio
+   unlock, and the chapter move to `studio`. `advance` remains the only quest
+   router and guards the factory chapter. `FACTORY_INTERACTIVE_STEPS` is the
+   frozen normative order itself, shared by the engine sensor and HUD. The dry
+   timer is the pure `dryBar.ts` state machine (2 s, 0.05 s per-frame clamp,
+   ignored repeat presses); the engine owns the timer ref and emits the dry
+   completion exactly once. The 1.5 s pour/cool pacing is presentation only.
+   Station-6 colour lives in the non-persisted session store, never in
+   `SaveState`; keys `1/2/3` select a pot and reload returns to the colour
+   choice without changing progress.
+
+e. **Task 24 scope ruling.** The plan’s SFX/particles/per-station camera
+   framing wording conflicts with the approved functional-stage visual freeze.
+   Stage 5 ships the copy audit, the current-station education line, and
+   accepted-press SFX. Particle systems and per-station framing are deferred to
+   Stage 8/9 and registered as VD-24, alongside VD-19–VD-23 for the doorway
+   camera, station framing/occlusion, the box-to-HUD arc, and the dry-bar
+   composition. No process step, reward, copy meaning, or acceptance criterion
+   was removed.
+
+f. **Fixtures, E2E, and performance sample.** `factoryReadySave()` is built by
+   event replay from `initialSave()` through the tutorial, three lessons, plant,
+   three waterings, and harvest: 9 stars, 3 green points, carrot held, factory
+   unlocked. `packedFactorySave()` replays all eight factory steps from that
+   state: 13 stars, box 1, maker badge, studio unlocked. The committed factory
+   spec uses real navigation/input for the full run, wrong/repeated/incomplete
+   actions, reload recovery, and factory practice isolation. `seedSave` only
+   writes when the save key is absent so Playwright init scripts cannot reseed
+   over real reload progress. The perf script samples rAF deltas, writes
+   `perf-report.json`, and never fails on slow frames; the reference-machine
+   targets remain Stage 10. The factory spec raises only its own per-file
+   timeout to 60 s for the software-GL host; the single-worker, two-project
+   Playwright configuration is unchanged.
