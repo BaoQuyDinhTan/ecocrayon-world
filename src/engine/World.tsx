@@ -18,6 +18,7 @@ import { FactoryRoom } from './factory/FactoryRoom'
 import { FactoryTrigger } from './factory/FactoryTrigger'
 import { Lights } from './Lights'
 import { Player } from './player/Player'
+import { registerRenderer } from './rendererInfo'
 import { Village } from './village/Village'
 
 /**
@@ -58,9 +59,11 @@ export function World({ frameloop, ...controls }: { frameloop: Session['frameloo
       dpr={[1, 2]}
       frameloop={frameloop}
       camera={{ position: INITIAL_CAMERA_POSITION, fov: CAMERA_FOV, near: CAMERA_NEAR }}
-      onCreated={({ camera }) => {
+      onCreated={({ camera, gl }) => {
         camera.position.set(...INITIAL_CAMERA_POSITION)
         camera.lookAt(...INITIAL_CAMERA_TARGET)
+        // Read-only counters are exposed only by the hooks build.
+        registerRenderer(gl)
       }}
       flat
     >

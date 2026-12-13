@@ -1,5 +1,6 @@
 import type { GardenAction } from '../game/garden'
 import type { Chapter, SaveState, Vec3 } from '../game/types'
+import type { RendererInfo } from '../engine/rendererInfo'
 
 /** The read-only surface Playwright uses to observe movement and progress. */
 export interface TestHooksApi {
@@ -11,6 +12,8 @@ export interface TestHooksApi {
   gardenAction(): GardenAction | null
   snapshot(): SaveState
   chapter(): Chapter
+  /** Last rendered draw calls and triangles; read-only budget evidence. */
+  rendererInfo(): RendererInfo
 }
 
 /**

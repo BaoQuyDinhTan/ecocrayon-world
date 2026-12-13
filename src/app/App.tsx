@@ -1,5 +1,6 @@
 import { cameraState } from '../engine/camera/cameraState'
 import { getPlayerPose } from '../engine/player/pose'
+import { readRendererInfo } from '../engine/rendererInfo'
 import { useSession } from '../game/session'
 import { useGame } from '../game/store'
 import { ErrorBoundary } from './ErrorBoundary'
@@ -20,6 +21,7 @@ if (import.meta.env.VITE_TEST_HOOKS === '1') {
     gardenAction: () => useSession.getState().nearbyGarden,
     snapshot: () => structuredClone(useGame.getState().state),
     chapter: () => useGame.getState().state.quest.chapter,
+    rendererInfo: () => readRendererInfo(),
   }
   installTestHooks(hooks)
 }
