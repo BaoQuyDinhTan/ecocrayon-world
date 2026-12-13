@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import { advance, objectiveFor } from '../../../src/game/advance'
 import { initialSave } from '../../../src/game/initial'
 import { assertInvariants, CHAPTER_ORDER } from '../../../src/game/invariants'
-import type { Chapter, GameEvent, ZoneId } from '../../../src/game/types'
+import type { Chapter, GameEvent, SaveState, ZoneId } from '../../../src/game/types'
 import { unlockZone } from '../../../src/game/world'
 import { eventFuzz } from './fuzz'
 
@@ -74,6 +74,28 @@ it('awards the third lesson, seed and scholar badge exactly once', () => {
   expect(s.rewards.badges).toEqual(['scholar'])
   expect(s.world.unlockedZones).toEqual(['plaza', 'school', 'garden'])
   expect(advance(s, { type: 'LESSON_ANSWERED', lessonId: 'shape.carrot', correct: true })).toBe(s)
+})
+
+it('does not complete the school table for duplicate lesson ids in a shape-valid save', () => {
+  const s: SaveState = {
+    ...initialSave(),
+    quest: { chapter: 'school' },
+    progress: {
+      ...initialSave().progress,
+      lessonsDone: ['name.carrot', 'name.carrot'],
+    },
+    rewards: {
+      ...initialSave().rewards,
+      stars: 2,
+      awarded: ['lesson.name.carrot'],
+    },
+  }
+  const next = advance(s, { type: 'LESSON_ANSWERED', lessonId: 'color.match', correct: true })
+  expect(next.quest.chapter).toBe('school')
+  expect(next.world.unlockedZones).not.toContain('garden')
+  expect(next.inventory.seeds).toBe(0)
+  expect(next.rewards.badges).toEqual([])
+  expect(next.rewards.awarded).toEqual(['lesson.name.carrot', 'lesson.color.match'])
 })
 
 it('ignores every event branch this task has not implemented yet', () => {

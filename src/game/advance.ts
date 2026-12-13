@@ -45,7 +45,7 @@ function applyLessonAnswered(
   const lessonsDone = [...normalized.progress.lessonsDone, lessonId]
   let next = award(normalized, `lesson.${lessonId}`)
   next = { ...next, progress: { ...next.progress, lessonsDone } }
-  if (lessonsDone.length !== LESSONS.length) return next
+  if (!LESSONS.every((id) => lessonsDone.includes(id))) return next
 
   next = awardAll(next, ['item.seeds', 'badge.scholar'])
   return moveChapter(unlockZone(next, 'garden'), 'garden')
