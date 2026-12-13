@@ -4,8 +4,12 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { consumeInteract, requestInteract, setPlayerPose } from '../../../../src/engine/player/pose'
 import { ZoneTrigger } from '../../../../src/engine/village/ZoneTrigger'
+import { initialSave } from '../../../../src/game/initial'
+import { assertInvariants } from '../../../../src/game/invariants'
 import { useSession } from '../../../../src/game/session'
 import { useGame } from '../../../../src/game/store'
+import type { SaveState } from '../../../../src/game/types'
+import { completedSave } from '../../../fixtures/saves'
 
 let frame: () => void
 let root: Root
@@ -44,6 +48,32 @@ function expectFreshSchoolPress() {
   useSession.getState().closePanel()
   frame()
   expect(useSession.getState().panel).toBeNull()
+}
+
+const BED = { x: 18.3, z: -4.8, yaw: 0 }
+const CAN = { x: 13.6, z: -4.2, yaw: 0 }
+
+function gardenSave(): SaveState {
+  const base = initialSave()
+  return {
+    ...base,
+    world: { ...base.world, unlockedZones: ['plaza', 'school', 'garden'] },
+    quest: { chapter: 'garden' },
+    inventory: { ...base.inventory, seeds: 1 },
+    progress: { ...base.progress, lessonsDone: ['name.carrot', 'color.match', 'shape.carrot'] },
+    rewards: {
+      stars: 6,
+      greenPoints: 0,
+      badges: ['scholar'],
+      awarded: [
+        'lesson.name.carrot',
+        'lesson.color.match',
+        'lesson.shape.carrot',
+        'item.seeds',
+        'badge.scholar',
+      ],
+    },
+  }
 }
 
 it.each([
@@ -174,4 +204,92 @@ it('leaves the unlocked garden walk-in active', () => {
   frame()
   expect(useSession.getState().nearbyZone).toBeNull()
   expect(localStorage.getItem('ecocrayon-save')).toBe(saved)
+})
+
+it('plants, waters three times and harvests through the garden interact points', () => {
+  useGame.getState().setSave(() => gardenSave())
+  setPlayerPose(BED)
+  frame()
+  expect(useSession.getState().nearbyGarden).toBe('plant')
+
+  requestInteract()
+  frame()
+  expect(useGame.getState().state.inventory).toMatchObject({ seeds: 0, planted: true, waterings: 0 })
+  frame()
+  expect(useSession.getState().nearbyGarden).toBe('water')
+
+  setPlayerPose(CAN)
+  frame()
+  expect(useSession.getState().nearbyGarden).toBe('water')
+  for (const watering of [1, 2, 3] as const) {
+    requestInteract()
+    frame()
+    expect(useGame.getState().state.inventory.waterings).toBe(watering)
+    expect(useGame.getState().state.rewards.greenPoints).toBe(watering)
+    frame()
+  }
+  expect(useSession.getState().nearbyGarden).toBeNull()
+
+  setPlayerPose(BED)
+  frame()
+  expect(useSession.getState().nearbyGarden).toBe('harvest')
+  requestInteract()
+  frame()
+
+  const state = useGame.getState().state
+  expect(state.inventory).toMatchObject({ seeds: 0, carrots: 1, planted: false, waterings: 0 })
+  expect(state.rewards.greenPoints).toBe(3)
+  expect(state.rewards.stars).toBe(9)
+  expect(state.rewards.badges).toContain('gardener')
+  expect(state.quest.chapter).toBe('factory')
+  expect(state.world.unlockedZones).toContain('factory')
+  expect(() => assertInvariants(state)).not.toThrow()
+
+  frame()
+  expect(useSession.getState().nearbyGarden).toBeNull()
+  const harvested = useGame.getState().state
+  requestInteract()
+  frame()
+  expect(useGame.getState().state).toBe(harvested)
+})
+
+it('treats an empty garden point as a no-op instead of writing an event', () => {
+  const save = gardenSave()
+  useGame.getState().setSave(() => ({
+    ...save,
+    inventory: { ...save.inventory, seeds: 0 },
+  }))
+  const before = useGame.getState().state
+  setPlayerPose(BED)
+  frame()
+  expect(useSession.getState().nearbyGarden).toBeNull()
+
+  requestInteract()
+  frame()
+  expect(useGame.getState().state).toBe(before)
+})
+
+it('offers garden actions from the practice clone without writing the durable save', () => {
+  useGame.setState({ state: completedSave() })
+  const durable = useGame.getState().state
+  const stored = localStorage.getItem('ecocrayon-save')
+  useSession.getState().enterPractice(durable, 'garden', {
+    sceneId: 'village',
+    position: { x: 18.3, y: 0, z: -4.8 },
+  })
+
+  setPlayerPose(BED)
+  frame()
+  expect(useSession.getState().mode).toBe('practice')
+  expect(useSession.getState().nearbyGarden).toBe('plant')
+
+  requestInteract()
+  frame()
+  expect(useSession.getState().practice?.inventory).toMatchObject({
+    seeds: 0,
+    planted: true,
+    waterings: 0,
+  })
+  expect(useGame.getState().state).toBe(durable)
+  expect(localStorage.getItem('ecocrayon-save')).toBe(stored)
 })

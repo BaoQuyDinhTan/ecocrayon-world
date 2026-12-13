@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { initialSave } from '../../../src/game/initial'
 import { useSession } from '../../../src/game/session'
 import { useGame } from '../../../src/game/store'
@@ -15,6 +15,8 @@ it('starts in quest mode with no active panel, lock or practice state', () => {
     panel: null,
     frameloop: 'always',
     lockedAttempt: null,
+    nearbyZone: null,
+    nearbyGarden: null,
     practice: null,
     practiceZone: null,
     practicePrompt: null,
@@ -54,4 +56,57 @@ it('records and clears locked attempts without touching the durable save', () =>
   expect(useGame.getState().state).toBe(durable)
   expect(localStorage.getItem('ecocrayon-save')).toBe(stored)
   expect(localStorage.length).toBe(1)
+})
+
+it('publishes nearby garden actions only on change and never saves them', () => {
+  const listener = vi.fn()
+  const unsubscribe = useSession.subscribe(listener)
+  try {
+    useSession.getState().setNearbyGarden('plant')
+    useSession.getState().setNearbyGarden('plant')
+    expect(useSession.getState().nearbyGarden).toBe('plant')
+    expect(listener).toHaveBeenCalledTimes(1)
+
+    useSession.getState().setNearbyGarden(null)
+    expect(useSession.getState().nearbyGarden).toBeNull()
+    expect(listener).toHaveBeenCalledTimes(2)
+    expect('nearbyGarden' in initialSave()).toBe(false)
+  } finally {
+    unsubscribe()
+  }
+})
+
+it('clears the nearby garden bridge on panel, freeze, practice and reset transitions', () => {
+  const save = initialSave()
+  const returnTo = { sceneId: save.world.sceneId, position: save.world.positions.village }
+
+  useSession.getState().setNearbyGarden('plant')
+  useSession.getState().openPanel('school')
+  expect(useSession.getState().nearbyGarden).toBeNull()
+
+  useSession.getState().setNearbyGarden('water')
+  useSession.getState().closePanel()
+  expect(useSession.getState().nearbyGarden).toBeNull()
+
+  useSession.getState().setNearbyGarden('harvest')
+  useSession.getState().setFrameloop('never')
+  expect(useSession.getState().nearbyGarden).toBeNull()
+  useSession.getState().setFrameloop('always')
+
+  useSession.getState().setNearbyGarden('plant')
+  useSession.getState().offerPractice('school')
+  expect(useSession.getState().nearbyGarden).toBeNull()
+  useSession.getState().dismissPractice()
+
+  useSession.getState().setNearbyGarden('water')
+  useSession.getState().enterPractice(save, 'school', returnTo)
+  expect(useSession.getState().nearbyGarden).toBeNull()
+
+  useSession.getState().setNearbyGarden('harvest')
+  useSession.getState().exitPractice()
+  expect(useSession.getState().nearbyGarden).toBeNull()
+
+  useSession.getState().setNearbyGarden('plant')
+  useSession.getState().resetWorld()
+  expect(useSession.getState().nearbyGarden).toBeNull()
 })

@@ -4,7 +4,7 @@ import { isPanelZone, isZoneId } from '../../../src/game/data/zones'
 import { initialSave } from '../../../src/game/initial'
 import { useSession } from '../../../src/game/session'
 import type { SaveState, ZoneId } from '../../../src/game/types'
-import { enterZone, entryFor, exitZone, isUnlocked, setScene } from '../../../src/game/world'
+import { enterZone, entryFor, exitZone, isUnlocked, restoreScene, setScene } from '../../../src/game/world'
 
 afterEach(() => {
   useSession.setState(useSession.getInitialState(), true)
@@ -122,6 +122,27 @@ it('exitZone records the exited scene and returns to the village', () => {
   expect(back.world.positions.village).toEqual({ x: 0, y: 0, z: 0 })
 })
 
+it('restoreScene returns to the captured scene and writes its ground position', () => {
+  const factory = enterZone(unlocked(['factory']), 'factory', { x: 0, z: 0 }, { x: 0, y: 0, z: 4.4 })
+  const restored = restoreScene(factory, 'village', { x: 3, z: 4 })
+  expect(restored.world.sceneId).toBe('village')
+  expect(restored.world.positions.village).toEqual({ x: 3, y: 0, z: 4 })
+  // The captured return pose is authoritative; the current interior pose is not recorded.
+  expect(restored.world.positions.factory).toEqual({ x: 0, y: 0, z: 4.4 })
+  expect(restored.quest).toEqual(factory.quest)
+  expect(restored.rewards).toEqual(factory.rewards)
+  expect(restored.inventory).toEqual(factory.inventory)
+})
+
+it('restoreScene can restore the scene already active without touching other state', () => {
+  const before = initialSave()
+  const restored = restoreScene(before, 'village', { x: 1, z: 2 })
+  expect(restored.world.sceneId).toBe('village')
+  expect(restored.world.positions.village).toEqual({ x: 1, y: 0, z: 2 })
+  expect(restored.world.unlockedZones).toEqual(before.world.unlockedZones)
+  expect(before.world.positions.village).toEqual({ x: 0, y: 0, z: 0 })
+})
+
 it('ignores unknown zones and non-finite positions without throwing', () => {
   const before = initialSave()
   expect(() => enterZone(before, 'moon' as ZoneId, { x: 1, z: 2 })).not.toThrow()
@@ -129,6 +150,8 @@ it('ignores unknown zones and non-finite positions without throwing', () => {
   expect(enterZone(before, 'school', { x: Number.NaN, z: 0 })).toEqual(before)
   expect(exitZone(before, 'moon' as SaveState['world']['sceneId'], { x: 0, z: 0 })).toEqual(before)
   expect(setScene(before, 'moon' as SaveState['world']['sceneId'], { x: 0, z: 0 })).toEqual(before)
+  expect(restoreScene(before, 'moon' as SaveState['world']['sceneId'], { x: 0, z: 0 })).toEqual(before)
+  expect(restoreScene(before, 'village', { x: Number.NaN, z: 0 })).toEqual(before)
 })
 
 it('ignores an invalid scene spawn and non-object positions', () => {

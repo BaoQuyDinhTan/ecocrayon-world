@@ -143,3 +143,14 @@ export function setScene(state: SaveState, sceneId: SceneId, pos: GroundPoint): 
   const positioned = writePosition(state, state.world.sceneId, pos)
   return { ...positioned, world: { ...positioned.world, sceneId } }
 }
+
+/**
+ * Pure restore of a captured scene and ground pose. Unlike `setScene`, the
+ * current scene's position is not recorded: the captured pose is authoritative,
+ * which is what practice exit needs. Invalid input is a no-op.
+ */
+export function restoreScene(state: SaveState, sceneId: SceneId, pos: GroundPoint): SaveState {
+  if (!isSceneId(sceneId) || !isGroundPoint(pos)) return state
+  const switched: SaveState = { ...state, world: { ...state.world, sceneId } }
+  return writePosition(switched, sceneId, pos)
+}

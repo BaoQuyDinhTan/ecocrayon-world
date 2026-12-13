@@ -1,9 +1,10 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect } from 'react'
-import { useSession } from '../../game/session'
+import { applyActiveEvent, useSession } from '../../game/session'
 import { useGame } from '../../game/store'
 import { isPanelZone } from '../../game/data/zones'
-import { isCompletedZone } from '../../game/practice'
+import { gardenActionFor, type GardenAction, type GardenPoint } from '../../game/garden'
+import { activeSave, isCompletedZone } from '../../game/practice'
 import {
   isUnlocked,
   nearestTrigger,
@@ -35,6 +36,67 @@ const ZONE_TRIGGERS: readonly TriggerPoint[] = [
 ]
 
 /**
+ * The garden's two interact points, on the soil bed and beside the can. They
+ * share the zone trigger's 2.2 m range and 90° facing cone, and stay in the
+ * engine so `game/` never imports the layout.
+ */
+interface GardenInteractPoint {
+  at: GardenPoint
+  x: number
+  z: number
+}
+
+const GARDEN_POINTS: readonly GardenInteractPoint[] = [
+  { at: 'bed', x: 18.3, z: -4.8 },
+  { at: 'can', x: 13.6, z: -4.2 },
+]
+
+const GARDEN_EVENTS = {
+  plant: 'PLANTED',
+  water: 'WATERED',
+  harvest: 'HARVESTED',
+} as const satisfies Record<GardenAction, 'PLANTED' | 'WATERED' | 'HARVESTED'>
+
+const INTERACT_RANGE = 2.2
+const INTERACT_HALF_ANGLE = Math.PI / 4
+const INTERACT_ANGLE_EPSILON = 1e-9
+
+/** Distance to an interact point, or null outside range or the facing cone. */
+function interactDistance(
+  pose: { x: number; z: number; yaw: number },
+  point: GardenInteractPoint,
+): number | null {
+  const dx = point.x - pose.x
+  const dz = point.z - pose.z
+  const distance = Math.hypot(dx, dz)
+  if (!Number.isFinite(distance) || distance > INTERACT_RANGE) return null
+  if (distance > 0) {
+    const delta = Math.atan2(dx, dz) - pose.yaw
+    const facing = Math.atan2(Math.sin(delta), Math.cos(delta))
+    if (Math.abs(facing) > INTERACT_HALF_ANGLE + INTERACT_ANGLE_EPSILON) return null
+  }
+  return distance
+}
+
+/** The action of the nearest in-range garden point that the active save offers. */
+function nearestGardenAction(
+  save: Parameters<typeof gardenActionFor>[0],
+  pose: { x: number; z: number; yaw: number },
+): GardenAction | null {
+  let action: GardenAction | null = null
+  let nearestDistance = Number.POSITIVE_INFINITY
+  for (const point of GARDEN_POINTS) {
+    const distance = interactDistance(pose, point)
+    if (distance === null || distance >= nearestDistance) continue
+    const offered = gardenActionFor(save, point.at)
+    if (offered === null) continue
+    action = offered
+    nearestDistance = distance
+  }
+  return action
+}
+
+/**
  * Per-frame proximity sensor. It publishes the nearest zone through the
  * change-only session action, consumes clean interaction edges, and dispatches without
  * ever touching React state or writing a locked zone's durable save.
@@ -50,7 +112,10 @@ export function ZoneTrigger() {
       }
     })
     const unsubscribeGame = useGame.subscribe((next, previous) => {
-      if (next.state.world.sceneId !== previous.state.world.sceneId) consumeInteract()
+      if (next.state.world.sceneId !== previous.state.world.sceneId) {
+        consumeInteract()
+        useSession.getState().setNearbyGarden(null)
+      }
     })
     window.addEventListener('blur', consumeInteract)
     return () => {
@@ -59,6 +124,7 @@ export function ZoneTrigger() {
       unsubscribeGame()
       consumeInteract()
       useSession.getState().setNearbyZone(null)
+      useSession.getState().setNearbyGarden(null)
     }
   }, [])
 
@@ -66,17 +132,26 @@ export function ZoneTrigger() {
     const interact = consumeInteract()
     const session = useSession.getState()
     const save = useGame.getState().state
-    const active = session.mode === 'quest' && session.panel === null &&
+    const active = session.panel === null &&
       session.frameloop === 'always' && save.world.sceneId === 'village'
     if (!active) {
-      // `setNearbyZone` is change-only, so this never writes on steady frames.
+      // Both setters are change-only, so this never writes on steady frames.
       session.setNearbyZone(null)
+      session.setNearbyGarden(null)
       return
     }
 
     const pose = getPlayerPose()
-    const nearby = nearestTrigger(pose, pose.yaw, ZONE_TRIGGERS)
+    const garden = nearestGardenAction(activeSave(session, save), pose)
+    // Doors stay quest-only; garden points work in quest and practice.
+    const nearby = session.mode === 'quest' ? nearestTrigger(pose, pose.yaw, ZONE_TRIGGERS) : null
     session.setNearbyZone(nearby)
+    session.setNearbyGarden(garden)
+
+    if (garden !== null) {
+      if (interact) applyActiveEvent({ type: GARDEN_EVENTS[garden] })
+      return
+    }
     if (nearby === null || !interact) return
 
     // Locked zones are read-only: record the attempt and never write the save.

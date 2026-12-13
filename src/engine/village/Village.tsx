@@ -2,6 +2,7 @@ import { palette } from '../../theme'
 import type { Point2 } from '../collision/colliders'
 import { WORLD_HALF, ZONE_ANCHORS, type HeroZoneId } from '../worldLayout'
 import { HeroBuilding } from './HeroBuilding'
+import { GardenPlot } from './GardenPlot'
 import { Trees } from './props/Tree'
 import { ZoneTrigger } from './ZoneTrigger'
 
@@ -73,6 +74,7 @@ export function Village() {
       {HERO_ZONES.map((zone) => (
         <HeroBuilding key={zone} zone={zone} />
       ))}
+      <GardenPlot />
       <Trees />
       <BoundaryFence />
       <ZoneTrigger />

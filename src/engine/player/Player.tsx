@@ -13,7 +13,7 @@ import { getAsset } from '../assets/registry'
 import { GARDEN_GATE_BAR, VILLAGE_COLLIDERS, WORLD_BOUNDS } from '../worldLayout'
 import { easeFacing } from './facing'
 import { projectMovement, readInput, shouldHandleGameKey } from './input'
-import { requestInteract, setPlayerPose } from './pose'
+import { consumePlayerTeleport, requestInteract, setPlayerPose } from './pose'
 import { stepPlayer } from './stepPlayer'
 
 // The avatar is code-generated from `generated.player` (parts: body, head,
@@ -92,8 +92,18 @@ export function Player({ reducedMotion, orbitRef, keysRef }: {
   }, [keysRef])
 
   useFrame((_, dt) => {
+    // A practice exit queues a one-shot ground teleport; consume it before the
+    // step so the authoritative position and the shared snapshot agree.
+    const teleport = consumePlayerTeleport()
+    const start = teleport === null
+      ? stateRef.current
+      : {
+          ...stateRef.current,
+          position: { ...stateRef.current.position, x: teleport.x, z: teleport.z },
+          velocity: { x: 0, z: 0 },
+        }
     const next = stepPlayer(
-      stateRef.current,
+      start,
       projectMovement(readInput(keysRef.current), orbitRef.current.yaw),
       dt,
       colliders,

@@ -7,6 +7,8 @@ import { applyActiveEvent, useSession } from '../game/session'
 import { useGame } from '../game/store'
 import { entryFor, isUnlocked } from '../game/world'
 import { isWorldEnter } from '../lib/worldEnter'
+import { Button } from '../ui/common/Button'
+import { NotebookIcon } from '../ui/common/NotebookIcon'
 import { ControlsReminder } from '../ui/hud/ControlsReminder'
 import { HudActions } from '../ui/hud/HudActions'
 import { InteractPrompt } from '../ui/hud/InteractPrompt'
@@ -18,6 +20,7 @@ import { TutorialSequence } from '../ui/hud/TutorialSequence'
 import { AvatarSetup } from '../ui/screens/AvatarSetup'
 import { DevPanel, isDevPanelAvailable } from '../ui/screens/DevPanel'
 import { Title } from '../ui/screens/Title'
+import { exitPracticeToWorld } from './practiceExit'
 
 export type ScreenId = 'title' | 'avatar' | 'world'
 
@@ -63,16 +66,22 @@ function WorldMiniMap({ visible }: { visible: boolean }) {
 // Both handlers consult the same claim: the tutorial never depends on
 // the world listener running first and canceling the event.
 function zoneClaimsEnter() {
-  const { nearbyZone, panel, frameloop, mode } = useSession.getState()
-  if (nearbyZone === null || panel !== null || frameloop !== 'always' || mode !== 'quest') return false
+  const { nearbyZone, nearbyGarden, panel, frameloop, mode } = useSession.getState()
+  if (panel !== null || frameloop !== 'always') return false
   const save = useGame.getState().state
+  if (save.world.sceneId !== 'village') return false
+  // A garden action claims Enter in both quest and practice.
+  if (nearbyGarden !== null) return true
+  if (nearbyZone === null || mode !== 'quest') return false
   // A locked walk-in still records the same denial attempt as a locked door.
-  return save.world.sceneId === 'village' && (!isUnlocked(save, nearbyZone) || entryFor(nearbyZone) !== 'walk')
+  return !isUnlocked(save, nearbyZone) || entryFor(nearbyZone) !== 'walk'
 }
 
 function WorldScreen() {
   const frameloop = useSession((session) => session.frameloop)
   const worldEpoch = useSession((session) => session.worldEpoch)
+  const mode = useSession((session) => session.mode)
+  const panelOpen = useSession((session) => session.panel !== null)
   const chapter = useGame((store) => store.state.quest.chapter)
   const [tutorialDoneForEpoch, setTutorialDoneForEpoch] = useState<number | null>(null)
   const [mapVisible, setMapVisible] = useState(true)
@@ -119,6 +128,11 @@ function WorldScreen() {
       <div className="hud-lower">
         <InteractPrompt />
         <ObjectiveBar />
+        {mode === 'practice' && !panelOpen && (
+          <Button className="hud-practice-exit" variant="plain" onClick={exitPracticeToWorld}>
+            <NotebookIcon name="arrow" />{COPY['practice.exit']}
+          </Button>
+        )}
         <ControlsReminder freeLook={cameraMode === 'free-look'} cameraStatus={cameraStatus} onCapture={() => {
           cameraInput.current?.request()
           heading.current?.focus()

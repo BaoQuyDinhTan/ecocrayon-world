@@ -4,13 +4,13 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { App } from '../../../src/app/App'
 import { ErrorBoundary } from '../../../src/app/ErrorBoundary'
-import { consumeInteract, getPlayerPose, requestInteract, setPlayerPose, type PlayerPose } from '../../../src/engine/player/pose'
+import { consumeInteract, consumePlayerTeleport, getPlayerPose, requestInteract, setPlayerPose, type PlayerPose } from '../../../src/engine/player/pose'
 import { ZoneTrigger } from '../../../src/engine/village/ZoneTrigger'
 import { COPY } from '../../../src/game/data/copy.vi'
 import { initialSave } from '../../../src/game/initial'
 import { useSession } from '../../../src/game/session'
 import { useGame } from '../../../src/game/store'
-import type { ZoneId } from '../../../src/game/types'
+import type { SaveState, ZoneId } from '../../../src/game/types'
 import { completedSave } from '../../fixtures/saves'
 
 let container: HTMLDivElement
@@ -199,6 +199,32 @@ async function enterWorld(withZoneTrigger = false) {
   await renderApp(withZoneTrigger)
   await act(async () => find<HTMLButtonElement>('button').click())
   return find<HTMLElement>('#world-heading')
+}
+
+const BED = { x: 18.3, z: -4.8, yaw: 0 }
+
+function gardenSave(): SaveState {
+  const base = initialSave()
+  return {
+    ...base,
+    player: { name: 'Bin', preset: 0 },
+    world: { ...base.world, unlockedZones: ['plaza', 'school', 'garden'] },
+    quest: { chapter: 'garden' },
+    inventory: { ...base.inventory, seeds: 1 },
+    progress: { ...base.progress, lessonsDone: ['name.carrot', 'color.match', 'shape.carrot'] },
+    rewards: {
+      stars: 6,
+      greenPoints: 0,
+      badges: ['scholar'],
+      awarded: [
+        'lesson.name.carrot',
+        'lesson.color.match',
+        'lesson.shape.carrot',
+        'item.seeds',
+        'badge.scholar',
+      ],
+    },
+  }
 }
 
 function markerTransform() {
@@ -593,6 +619,23 @@ it.each([
   expect(container.querySelector('.hud-interact kbd')).toBeNull()
 })
 
+it.each([
+  ['plant', COPY['prompt.garden.plant']],
+  ['water', COPY['prompt.garden.water']],
+  ['harvest', COPY['prompt.garden.harvest']],
+] as const)('announces the %s garden action ahead of a zone prompt', async (action, label) => {
+  await enterWorld()
+  act(() => {
+    useSession.getState().setNearbyZone('school')
+    useSession.getState().setNearbyGarden(action)
+  })
+
+  const status = find('.hud-interact[role="status"][aria-live="polite"]')
+  expect(status.textContent).toBe(`E ${label}`)
+  expect(status.querySelector('kbd')?.textContent).toBe('E')
+  expect(status.textContent).not.toContain(COPY['prompt.school'])
+})
+
 it('keeps the movement, run, camera and interaction reminder after dismissing the tutorial', async () => {
   const world = await enterWorld()
   const reminder = container.querySelector('.hud-controls')
@@ -682,4 +725,56 @@ it('routes Enter at a locked prompt after the tutorial is gone, but ignores a fr
   act(() => useSession.getState().setFrameloop('never'))
   expect(press(world, 'Enter')).toBe(false)
   expect(consumeInteract()).toBe(false)
+})
+
+it('claims Enter for a garden action in quest mode', async () => {
+  const world = await enterWorld(true)
+  act(() => useGame.getState().setSave(() => gardenSave()))
+  setPlayerPose(BED)
+  tickTrigger()
+  expect(useSession.getState().nearbyGarden).toBe('plant')
+
+  expect(press(world, 'Enter')).toBe(true)
+  expect(consumeInteract()).toBe(true)
+})
+
+it('claims Enter for a garden action in practice mode', async () => {
+  act(() => useGame.setState({ state: completedSave() }))
+  const world = await enterWorld(true)
+  const durable = useGame.getState().state
+  act(() => useSession.getState().enterPractice(durable, 'garden', {
+    sceneId: 'village',
+    position: { x: 18.3, y: 0, z: -4.8 },
+  }))
+  setPlayerPose(BED)
+  tickTrigger()
+  expect(useSession.getState().mode).toBe('practice')
+  expect(useSession.getState().nearbyGarden).toBe('plant')
+
+  expect(press(world, 'Enter')).toBe(true)
+  expect(consumeInteract()).toBe(true)
+})
+
+it('exits walk-in practice from the visible HUD control and restores the captured pose', async () => {
+  act(() => useGame.setState({ state: completedSave() }))
+  const world = await enterWorld(true)
+  const durable = useGame.getState().state
+  const stored = localStorage.getItem('ecocrayon-save')
+  const returnTo = { sceneId: 'village' as const, position: { x: 3, y: 0, z: 4 } }
+  act(() => useSession.getState().enterPractice(durable, 'garden', returnTo))
+  setPlayerPose(BED)
+  tickTrigger()
+
+  const exit = find<HTMLButtonElement>('.hud-practice-exit')
+  expect(exit.textContent).toBe(COPY['practice.exit'])
+  expect(container.querySelectorAll('.hud-practice-exit')).toHaveLength(1)
+  act(() => exit.click())
+
+  expect(useSession.getState().mode).toBe('quest')
+  expect(container.querySelector('.hud-practice-exit')).toBeNull()
+  expect(getPlayerPose()).toMatchObject({ x: 3, z: 4 })
+  expect(consumePlayerTeleport()).toEqual({ x: 3, z: 4 })
+  expect(useGame.getState().state).toBe(durable)
+  expect(localStorage.getItem('ecocrayon-save')).toBe(stored)
+  expect(document.activeElement).toBe(world)
 })

@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { advance } from './advance'
+import type { GardenAction } from './garden'
 import { assertInvariants, assertPracticeUntouched } from './invariants'
 import { activeSave, advancePractice, createPractice } from './practice'
 import { useGame } from './store'
@@ -18,6 +19,8 @@ export interface Session {
   lockedAttempt: ZoneId | null
   /** Nearest interactable zone published by the engine trigger; ephemeral. */
   nearbyZone: ZoneId | null
+  /** Nearest offered garden action published by the same trigger; ephemeral. */
+  nearbyGarden: GardenAction | null
   practice: SaveState | null
   practiceZone: ZoneId | null
   practicePrompt: ZoneId | null
@@ -28,6 +31,7 @@ export interface Session {
   closePanel: () => void
   setFrameloop: (frameloop: Session['frameloop']) => void
   setNearbyZone: (zone: ZoneId | null) => void
+  setNearbyGarden: (action: GardenAction | null) => void
   noteLockedAttempt: (zone: ZoneId) => void
   clearLockedAttempt: () => void
   offerPractice: (zone: ZoneId) => void
@@ -44,20 +48,26 @@ export const useSession = create<Session>()((set, get) => ({
   worldEpoch: 0,
   lockedAttempt: null,
   nearbyZone: null,
+  nearbyGarden: null,
   practice: null,
   practiceZone: null,
   practicePrompt: null,
   practiceReturn: null,
   practiceBaseline: null,
-  openPanel: (panel) => set({ panel, frameloop: 'never', nearbyZone: null }),
-  closePanel: () => set({ panel: null, frameloop: 'always' }),
-  setFrameloop: (frameloop) => set(frameloop === 'never' ? { frameloop, nearbyZone: null } : { frameloop }),
+  openPanel: (panel) => set({ panel, frameloop: 'never', nearbyZone: null, nearbyGarden: null }),
+  closePanel: () => set({ panel: null, frameloop: 'always', nearbyGarden: null }),
+  setFrameloop: (frameloop) => set(frameloop === 'never'
+    ? { frameloop, nearbyZone: null, nearbyGarden: null }
+    : { frameloop }),
   // Change-only: returning the same state object skips subscribers and writes.
   setNearbyZone: (nearbyZone) => set((state) => state.nearbyZone === nearbyZone ? state : { nearbyZone }),
+  setNearbyGarden: (nearbyGarden) => set((state) => state.nearbyGarden === nearbyGarden
+    ? state
+    : { nearbyGarden }),
   noteLockedAttempt: (lockedAttempt) => set({ lockedAttempt }),
   clearLockedAttempt: () => set({ lockedAttempt: null }),
-  offerPractice: (practicePrompt) => set({ practicePrompt, frameloop: 'never', nearbyZone: null }),
-  dismissPractice: () => set({ practicePrompt: null, frameloop: 'always' }),
+  offerPractice: (practicePrompt) => set({ practicePrompt, frameloop: 'never', nearbyZone: null, nearbyGarden: null }),
+  dismissPractice: () => set({ practicePrompt: null, frameloop: 'always', nearbyGarden: null }),
   enterPractice: (durable, zone, returnTo) => set({
     mode: 'practice',
     practice: createPractice(durable, zone),
@@ -68,6 +78,7 @@ export const useSession = create<Session>()((set, get) => ({
     panel: null,
     frameloop: 'always',
     nearbyZone: null,
+    nearbyGarden: null,
   }),
   exitPractice: () => {
     const { practice, practiceReturn, practiceBaseline } = get()
@@ -82,6 +93,7 @@ export const useSession = create<Session>()((set, get) => ({
       panel: null,
       frameloop: 'always',
       nearbyZone: null,
+      nearbyGarden: null,
     })
     // Spec §7.3: practice must leave the durable save byte-identical.
     if (import.meta.env.DEV && practiceBaseline !== null) {
@@ -98,6 +110,7 @@ export const useSession = create<Session>()((set, get) => ({
     practiceReturn: null,
     practiceBaseline: null,
     nearbyZone: null,
+    nearbyGarden: null,
     lockedAttempt: null,
   })),
 }))

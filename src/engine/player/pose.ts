@@ -12,10 +12,18 @@ export interface PlayerPose {
 export const SPAWN_PLAYER_POSE: Readonly<PlayerPose> = { x: 0, z: 0, yaw: 0 }
 
 let pose: PlayerPose = SPAWN_PLAYER_POSE
+let pendingTeleport: PlayerTeleport | null = null
+
+/** A one-shot ground teleport for the authoritative `Player` state. */
+export interface PlayerTeleport {
+  x: number
+  z: number
+}
 
 /** Clear the old avatar's snapshot before the replacement world publishes a frame. */
 export function resetPlayerPose(): void {
   pose = SPAWN_PLAYER_POSE
+  pendingTeleport = null
 }
 
 /** Replace the shared pose. Called exactly once per rendered frame. */
@@ -26,6 +34,22 @@ export function setPlayerPose(next: PlayerPose): void {
 /** Latest known player pose (position on the ground plane and heading). */
 export function getPlayerPose(): PlayerPose {
   return pose
+}
+
+/**
+ * Queue a one-shot teleport for the live player. `Player` owns its position in
+ * a ref and rewrites the snapshot every frame, so the snapshot alone cannot move
+ * it; this command is consumed at the top of its next frame.
+ */
+export function teleportPlayer(x: number, z: number): void {
+  pendingTeleport = { x, z }
+}
+
+/** Read and clear the pending teleport, if any. */
+export function consumePlayerTeleport(): PlayerTeleport | null {
+  const next = pendingTeleport
+  pendingTeleport = null
+  return next
 }
 
 let interactRequested = false
