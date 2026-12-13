@@ -1,9 +1,9 @@
 # Visual debt register
 
-**Status:** Frozen during functional Stages 3–7. The current Village Notebook UI
-and the existing 3D village are accepted placeholders, not the final visual
-target. Do not spend gameplay tasks on cosmetic iteration; record the finding
-here and continue the functional journey.
+**Status:** Stage 8 is complete; the 3D village, player, landmarks, garden and
+factory are no longer placeholders. Stage 9 is the active UI/UX and visual
+polish stage. Functional contracts remain frozen; remaining presentation debt
+is recorded here and resolved or explicitly accepted before the Stage 9 tag.
 
 **Sequencing:** Stage 8 is the 3D asset and art-direction overhaul. Stage 9 is
 the UI/UX and visual polish stage. Stage 10 is the original demo/hardening stage
@@ -70,6 +70,31 @@ does not block Stages 3–7.
 | VD-31 | Pause action hierarchy | The pause card now stacks `Chơi tiếp`, `Thành tích` and, when earned, `Giấy chứng nhận`. All are full-width bordered actions with similar weight, so the resume action does not read as the single primary choice. | Stage 7 Task 30B screenshot evidence; `src/ui/screens/Pause.tsx`, `src/styles/gallery.css`. | Stage 9, U2. Rebalance the actions while keeping every target ≥56 px and the existing navigation paths. |
 | VD-32 | Practice gallery form and certificate title | In gallery practice the required disabled `Luyện tập — không treo` action keeps the title form visible, and the input remains editable even though nothing is saved; a completed practice save also shows the existing hung status. The certificate displays the newest painting title, so saving another painting after completion can change the displayed title while the fixed date remains. No state writes or duplicate grants occur. | Stage 7 whole-stage review minors; `src/ui/zones/GalleryPanel.tsx`, `src/ui/screens/Certificate.tsx`; gallery component and E2E evidence. | Stage 9, U3. Make practice input read-only and decide whether the certificate should show a frozen existing title, the newest title, or no title. Do not add a save field without approval. |
 
+## Stage 8 resolution (2026-12-14)
+
+| ID | Disposition | Evidence |
+|---|---|---|
+| VD-01 | Addressed — rounded player with silhouette presets, face, pigment patch, jointed motion and cheer. | `evidence/stage8/after-player-*` |
+| VD-02 | Addressed — authored village massing, distinct hero silhouettes, layered terrain and paths. | `evidence/stage8/after-village-*` |
+| VD-03 | Addressed — hemisphere/key/fill lighting, one tight 1024 shadow map, fog, contact decal under the avatar. | `after-village-*` |
+| VD-04 | Addressed — three instanced tree families, bushes, flowers, stones, grass, distant tree line and hills. | `after-village-*` |
+| VD-05 | Addressed — authored garden, factory and landmark visuals; no gameplay contract changed. | `after-garden-*`, `after-factory-*`, `after-village-*` |
+| VD-10 | Addressed — boundary fence aligned to the player body edge. | `after-village-1920-garden.png` |
+| VD-17 | Addressed — authored bed/crops, visible carrot and up-right harvest arc. | `after-garden-*-stage*`, `after-garden-*-harvest.png` |
+| VD-21 | Addressed — dry gauge is a vertical station-side display, visible in the running state. | `after-factory-1280-dry.png` |
+| VD-25 | Addressed — factory red promoted to the audited `waxRed` token. | `src/theme.ts`, materials test |
+| VD-19 | Remains Stage 9 — the doorway is now visually open and the room is visible at spawn, but the entrance camera still starts close and hides the avatar; no camera-ladder change. | `after-factory-1280-spawn.png` |
+| VD-20 | Remains Stage 9 — labels 6–8 can collide with the HUD at the initial 1280 framing; accessible progress remains in the HUD. | `after-factory-1280-spawn.png` |
+| VD-22 | Partly addressed — pots/vat are recomposed; the centre pot can still sit behind the avatar from the default stance. | `after-factory-1280-mix.png` |
+| VD-23 | Remains Stage 9 — the pack-to-HUD arc is not authored; the functional HUD update remains. | `after-factory-1280-pack.png` |
+| VD-24 | Partly addressed — eight authored station bodies (including the drying rack) and the dry gauge shipped; per-station camera framing and richer particle systems remain Stage 9. | `after-factory-*` |
+| VD-26–29 | Remain Stage 9 — studio UI/canvas chrome, palette tokens, clear confirmation and panel height. | Stage 6 evidence |
+| VD-30–32 | Remain Stage 9 — gallery chrome, pause hierarchy, practice form/certificate title. | Stage 7 evidence |
+
+Stage 8 did not reopen any resolved functional contract. The remaining items are
+presentation, framing, UI polish or explicitly accepted proof gaps and are owned
+by Stage 9/10.
+
 ## Verification and acceptance debt
 
 | ID | Gap | Why it remains open | Owner |
@@ -107,3 +132,4 @@ does not block Stages 3–7.
 | 2026-12-13 | Registered VD-29 for the studio panel exceeding 720p/1080p height; scrolling, focus, Escape and committed E2E remain functional, so the composition fix stays in Stage 9. |
 | 2026-12-14 | Registered VD-30 for functional gallery/achievements/certificate chrome and VD-31 for the pause action hierarchy after the Stage 7 gate; gallery rules, focus, live status and both-size reachability are verified. |
 | 2026-12-14 | Registered VD-32 for the editable practice gallery form and the certificate's live newest-painting title; both are semantic/UX polish with no state-write risk. |
+| 2026-12-14 | Stage 8 resolved VD-01–05, VD-10, VD-17, VD-21 and VD-25; VD-19/20/22/23/24 and all UI debt remain Stage 9 with updated evidence. |

@@ -2,7 +2,7 @@
 
 **Cozy Eco Adventure · approved UI foundation.** Stage 2 UX v2 (`c6712e6`) is the functional baseline; `stage-2-visual-ui` (`ec88deb`) is the accepted presentation checkpoint. The 3D art brief and external asset candidates remain proposals outside the approved UI pass.
 
-**2026-12-13 status:** the current 3D village, player, and props are accepted placeholders. This brief is the Stage 8 art-direction basis, not a pre-Stage-3 task. During functional Stages 3–7, record new visual findings in [VISUAL-DEBT.md](VISUAL-DEBT.md) instead of iterating on presentation.
+**2026-12-14 status:** Stage 8 is implemented. The player, village, five landmarks, garden, factory, materials, lighting and shadows now ship as project-authored merged/instanced primitives under this brief. Evidence and the asset map are in [STAGE8-ASSET-MAP.md](STAGE8-ASSET-MAP.md) and [evidence/stage8](evidence/stage8). No external asset was imported; the Kenney/Quaternius candidates remain unimported because that requires separate approval. Stage 9 owns the remaining UI/camera/framing polish recorded in [VISUAL-DEBT.md](VISUAL-DEBT.md).
 
 ## Visual audit
 
@@ -52,3 +52,14 @@ Use the original [v0.4 specification](../superpowers/specs/2026-12-10-ecocrayon-
 - Budget: **≤6 MB gzipped total, ≤1.5 MB/GLB**. Preserve instancing, batch repeated materials and compare draw calls with baseline; >80 is a warning. Stage 8 records asset cost while replacing presentation; Stage 10 certifies the frame-time, visible-triangle and memory targets on the reference machine. Screenshot runs are not performance certification.
 
 See [design system](DESIGN-SYSTEM.md), [proposal and implementation priorities](VISUAL-REFINEMENT.md), and the [visual debt register](VISUAL-DEBT.md).
+
+
+## Stage 8 implementation outcome (2026-12-14)
+
+- **Player:** rounded head/cheeks/face, leaf/cloud/sun silhouettes, jointed limbs, back pigment patch, walk/idle/cheer animation; head and face batched. Presets verified front/back at both sizes.
+- **Village:** layered meadow, themed plaza cobbles and medallion, sand walkways with edging/inlays, three tree families, instanced bushes/flowers/stones/grass, distant tree line/hills, fog, aligned fence, one tight 1024 shadow map.
+- **Landmarks:** authored school (gabled roof/bell tower/flag), garden (picket fence/gate arch/beds/trellis/watering props), factory (ochre mass, banded chimney, pipes, crates, wax sign), studio (rooftop easel/canvas, skylight, brush/paint props), gallery (deep-green trim, inset sample frame, columns, bench).
+- **Garden:** authored bed, richer mound/sprout/leafy/ready stages, carrot shoulder/flower, sway/pop, up-right harvest arc; reduced motion snaps and removes travel.
+- **Factory:** layered interior, runner/hazard marks, high windows/process band, practical lamps, eight distinct station machines, vertical dry gauge, mix/pour/pack composition.
+- **Budgets:** hooks-build renderer report: village **77 draw calls / ~35k triangles**, factory **67 draw calls / ~4.2k triangles**, under the 80-call warning and 150k-triangle target. Production build CSS 6.62 kB gzip and JS ~377 kB gzip (before the final UI stages). No GLB/texture transfer.
+- **Evidence:** [before/after village, landmarks, garden stages, factory stations and player presets](evidence/stage8). The screenshots are visual acceptance evidence, not reference-machine performance certification.

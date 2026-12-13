@@ -200,16 +200,16 @@ info), `docs/design/ART-DIRECTION.md` status, `docs/design/VISUAL-DEBT.md`,
 
 ## 5. Acceptance checklist
 
-- [ ] No `src/game/**` contract, reward, copy, schema, invariant, collider,
+- [x] No `src/game/**` contract, reward, copy, schema, invariant, collider,
       anchor, station, input, or camera-ladder change.
-- [ ] Every shipped generated descriptor is registered and audited.
-- [ ] Player, village, garden, factory, and all five landmarks visibly replaced.
-- [ ] Both-size screenshots inspected at comparable camera positions.
-- [ ] Existing unit/component/E2E suites green; no console errors.
-- [ ] Draw calls/triangles/transfer recorded; warnings documented.
-- [ ] Visual-debt register updated; Stage 9 hand-off explicit.
-- [ ] Independent whole-stage review clean (Critical/Important resolved).
-- [ ] `stage-8` tagged only on the final verified documentation commit.
+- [x] Every shipped generated descriptor is registered and audited.
+- [x] Player, village, garden, factory, and all five landmarks visibly replaced.
+- [x] Both-size screenshots inspected at comparable camera positions.
+- [x] Existing unit/component/E2E suites green; no console errors.
+- [x] Draw calls/triangles/transfer recorded; warnings documented.
+- [x] Visual-debt register updated; Stage 9 hand-off explicit.
+- [x] Independent whole-stage review clean (Critical/Important resolved).
+- [x] `stage-8` tagged only on the final verified documentation commit.
 
 ## 6. Verification commands
 
@@ -220,3 +220,19 @@ npm run audit:assets
 node scripts/credits.mjs && npm run audit:assets
 git diff --check
 ```
+
+## Completion record (2026-12-14)
+
+Stage 8 shipped on the isolated `ecocrayon-stage-8` branch. The player,
+village, terrain/vegetation, five landmarks, garden stages/harvest arc, factory
+interior and eight station machines were replaced with project-authored
+merged/instanced primitives. No gameplay, copy, save, collider, anchor, station
+point, input or camera-ladder contract changed. `npm run verify` was green with
+745 unit/component tests in 61 files, typecheck, lint, coverage (99%+
+statements, 97%+ branches), and the production build; the full hooks E2E suite
+passed; `npm run audit:assets` reported 0 errors. The hooks build reports
+**77 draw calls / 34,962 triangles** in the village and **67 / 4,242** in the
+factory (54 / 3,668 at the 1280 station run), under the 80-call warning and 150k-triangle target. Both-size evidence
+is in `docs/design/evidence/stage8/`. Remaining camera/HUD/UI/framing debt is
+recorded in `VISUAL-DEBT.md` for Stage 9. External asset packs remain
+unimported because they require separate approval.

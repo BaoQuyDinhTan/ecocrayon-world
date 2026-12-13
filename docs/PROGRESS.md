@@ -694,3 +694,75 @@
 - Next: independent whole-stage review, any required fix wave, then update the
   final documentation checkpoint and create `stage-7` only after the gate and
   review are green. Nothing is merged or deleted.
+
+## 2026-12-14 — Stage 8 3D asset and art-direction overhaul
+
+- Recovered the verified `stage-7` checkpoint (`6746bcf`) into the isolated
+  `ecocrayon-stage-8` worktree. Earlier worktrees, branches and tags were left
+  intact. No gameplay, copy, save, collider, anchor, station-point, input or
+  camera-ladder contract changed.
+- T1 art foundation: added audited derived art tokens and shared materials,
+  deterministic non-solid decor placement (bushes/flowers/stones/grass), three
+  tree families, a path-strip helper, and five new project-authored generated
+  descriptors. No external asset was imported. `docs/design/STAGE8-ASSET-MAP.md`
+  records the replacement map and licence basis; credits/registry/audit pass.
+- T2 player: replaced the box avatar with a rounded child (head, cheeks, face,
+  leaf/cloud/sun silhouettes, jointed limbs, shoes, back pigment patch), idle
+  breath, speed-scaled walk and a one-shot cheer driven by the pure
+  `cheerSignal`. Head/face are batched; reduced motion removes bob/sway/cheer.
+- T3 village: layered meadow, cobbled plaza with a cream medallion, sand paths
+  with edging/stone inlays, three tree families plus instanced decor, distant
+  tree line/hills, fog, body-edge fence, one tight 1024 shadow map, practical
+  grounding. Path transforms are pure/tested; decor is tested against every
+  route, building, anchor and tree collider.
+- T4 landmarks: authored gabled school/bell tower/flag, garden picket fence and
+  gate arch with raised beds/trellis/watering props, ochre factory with banded
+  chimney/pipes/crates/wax sign, rose studio with rooftop easel/skylight/props,
+  and a deep-green gallery with a plaza-facing sample frame, columns and bench.
+  All footprints, doors, anchors and camera blockers are unchanged.
+- T5 garden: authored mound/sprout/leafy/ready silhouettes, visible carrot and
+  flower, 0.6 s pop, gentle sway, up-right harvest arc and reduced-motion snap.
+  Pure animation curves are tested; `GARDEN_BED`/`GARDEN_CAN`/growthStage are
+  unchanged.
+- T6 factory: layered interior with floor runner/hazard marks, high windows,
+  process band, beams/practical lights, pipes, door/awning, crates/barrels, and
+  eight authored station machines. The dry gauge is a vertical station-side
+  display clear of the avatar; mix/pour/pack were recomposed. All MachineFx
+  timings, transient colour, prefix/collider/interaction contracts are intact.
+  The factory E2E station approach now waits for the real prompt after a
+  northward hold instead of relying on a final steering quadrant.
+- T7 integration: added a read-only hooks-build `rendererInfo()` counter; final
+  hooks-build samples report village **77 draw calls / 34,962 triangles** and
+  factory **67 / 4,242**, under the 80-call warning and 150k-triangle target.
+  Selected before/after evidence is committed under
+  `docs/design/evidence/stage8/` (69 images, ~14 MB docs-only), including
+  stage-7 before captures at the same camera positions and both-size player,
+  village, garden and factory views.
+- Stage 8 gate on the final code checkpoint: `NODE_OPTIONS=
+  --no-experimental-webstorage npm run verify` exited 0 with 745 tests in 61
+  files, typecheck, lint, coverage 99.12% statements / 97.49% branches / 100%
+  functions / 99.82% lines, and the production build. Full `chromium-hooks`
+  E2E passed 18/18 in 7.2 min (factory 4, gallery 2, garden 2, school 1,
+  studio 9). `npm run audit:assets` reported 0 errors; `git diff --check`
+  was clean. Production build: CSS 6.62 kB gzip, JS 377.01 kB gzip.
+- Visual review: both sizes compared for village, five landmarks, three player
+  presets, all garden stages/harvest, and the factory line/stations. Remaining
+  camera/framing/HUD issues are recorded in `VISUAL-DEBT.md` for Stage 9:
+  factory entry close camera (VD-19), label/HUD collisions (VD-20), mix centre
+  pot occlusion (VD-22), pack-to-HUD arc (VD-23), per-station framing/richer
+  particles (VD-24), plus all UI debt. VD-01–05, VD-10, VD-17, VD-21 and VD-25
+  are resolved.
+- Rulings: generated-only primitives were used because external assets require
+  separate approval; the approved single tight 1024 shadow map was kept but
+  indoor factory meshes do not cast into it; draw-call warnings were reduced by
+  batching static room/station/player geometry rather than changing gameplay.
+- Whole-stage review required a fix wave: the dry rack JSX had landed inside
+  `useFrame` (so the dry station was empty), the factory doorway visual
+  occluded the entry view, and the evidence was stale/incomplete. The dry
+  rack moved into the component render with a focused component test; the door
+  became a real open frame with a folded leaf; the static room/station/player
+  geometry was batched to 77 village / 67 factory calls; the contact decal was
+  raised above the plaza/floor; and all before/after, player, garden-stage and
+  both-size factory evidence was recaptured. A focused re-review is the next
+  action before the final documentation checkpoint and `stage-8` tag. Nothing
+  is merged or deleted.
