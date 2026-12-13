@@ -1,0 +1,374 @@
+import { expect, test, type Page } from '@playwright/test'
+import { COPY } from '../../src/game/data/copy.vi'
+import { FACTORY_STEPS } from '../../src/game/data/factoryProcess'
+import { FACTORY_STATIONS, type FactoryStationPoint } from '../../src/game/factory'
+import { FACTORY_STEP_ORDER } from '../../src/game/invariants'
+import type { FactoryStepId, SaveState } from '../../src/game/types'
+import { factoryReadySave, packedFactorySave } from '../fixtures/saves'
+import { seedSave } from './helpers/fixtures'
+import { walkTo, walkToPrompt } from './helpers/walk'
+
+// The factory run is the longest committed segment: eight station walks plus
+// the real two-second dry bar. The software-GL host needs more than the default
+// 30 s wall clock; this raises the ceiling without adding gameplay waits.
+test.describe.configure({ timeout: 60_000 })
+
+/** The village door trigger on the factory's north face. */
+const FACTORY_DOOR = { x: 14, z: 12 }
+/**
+ * The factory anchor sits on the tree-cleared plaza path. Walking straight from
+ * the plaza spawn to the door line crosses a tree collider, so stage here first.
+ */
+const FACTORY_APPROACH = { x: 14, z: 9.5 }
+
+/**
+ * Stand staging and approach points. The station stands are solid colliders
+ * whose south face stops the 0.4 m capsule at z ≈ −2.5, so walk to a clear
+ * column south of the stand first, then nudge north to face it.
+ */
+const STATION_STAGE_Z = -1.2
+const STATION_FRONT_Z = -2.45
+
+const STATION_PROMPT = Object.fromEntries(
+  FACTORY_STEPS.map((step) => [step.id, COPY[step.stationKey]]),
+) as Record<FactoryStepId, string>
+
+interface StoredSave {
+  version: number
+  state: SaveState
+}
+
+function snapshot(page: Page): Promise<SaveState | null> {
+  return page.evaluate(() => window.__ECOCRAYON__?.snapshot() ?? null)
+}
+
+function storedSave(page: Page): Promise<StoredSave | null> {
+  return page.evaluate(() => {
+    const raw = window.localStorage.getItem('ecocrayon-save')
+    return raw === null ? null : JSON.parse(raw) as StoredSave
+  })
+}
+
+/** The exact persisted bytes, for byte-identical practice assertions. */
+function rawSave(page: Page): Promise<string | null> {
+  return page.evaluate(() => window.localStorage.getItem('ecocrayon-save'))
+}
+
+function playerPosition(page: Page) {
+  return page.evaluate(() => window.__ECOCRAYON__?.playerPosition() ?? null)
+}
+
+/** Wait for one rendered frame plus the next input/frame pass. */
+function nextFrame(page: Page): Promise<void> {
+  return page.evaluate(() => new Promise<void>((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+  }))
+}
+
+async function continueFromTitle(page: Page): Promise<void> {
+  await page.goto('/')
+  await page.getByRole('button', { name: COPY['title.continue'] }).click()
+  await expect(page.getByRole('heading', { name: COPY['hud.plaza'] })).toBeVisible()
+}
+
+async function walkToFactoryDoor(page: Page, prompt: string): Promise<void> {
+  await walkTo(page, FACTORY_APPROACH)
+  await walkToPrompt(page, FACTORY_DOOR, prompt)
+}
+
+async function enterFactoryFromVillage(page: Page): Promise<void> {
+  await walkToFactoryDoor(page, COPY['prompt.factory'])
+  await page.keyboard.press('KeyE')
+  await expect(page.getByRole('heading', { name: COPY['hud.factory'] })).toBeVisible()
+  await expect.poll(
+    () => page.evaluate(() => window.__ECOCRAYON__?.snapshot().world.sceneId ?? null),
+    { message: 'expected the factory scene to become active' },
+  ).toBe('factory')
+}
+
+function station(id: FactoryStepId): FactoryStationPoint {
+  const point = FACTORY_STATIONS.find((candidate) => candidate.id === id)
+  if (point === undefined) throw new Error(`missing station ${id}`)
+  return point
+}
+
+/** Walk to a clear column south of the stand, then face it from the south. */
+async function walkToStation(page: Page, point: FactoryStationPoint, prompt: string): Promise<void> {
+  await walkTo(page, { x: point.x, z: STATION_STAGE_Z })
+  await walkToPrompt(page, { x: point.x, z: STATION_FRONT_Z }, prompt)
+}
+
+function factoryProgress(page: Page) {
+  return page.getByLabel(COPY['factory.progress.label']).locator('.hud-factory-count')
+}
+
+async function expectQuestStep(page: Page, completed: number): Promise<void> {
+  await expect.poll(
+    () => page.evaluate(() => window.__ECOCRAYON__?.snapshot().progress.factoryStepsDone ?? null),
+    { message: `expected ${completed} completed factory steps` },
+  ).toEqual(FACTORY_STEP_ORDER.slice(0, completed))
+  await expect(factoryProgress(page)).toHaveText(`${completed}/8 ${COPY['factory.progress.unit']}`)
+}
+
+async function expectPracticeStep(page: Page, completed: number): Promise<void> {
+  await expect(factoryProgress(page)).toHaveText(`${completed}/8 ${COPY['factory.progress.unit']}`)
+}
+
+/** Walk up to the current station and complete it with one E press. */
+async function completeCurrentStation(
+  page: Page,
+  id: FactoryStepId,
+  completed: number,
+): Promise<void> {
+  await walkToStation(page, station(id), STATION_PROMPT[id])
+  await page.keyboard.press('KeyE')
+  await expectQuestStep(page, completed)
+}
+
+async function walkToLockedStation(page: Page, id: FactoryStepId): Promise<void> {
+  await walkToStation(page, station(id), COPY['factory.station.locked'])
+}
+
+test.describe('factory', () => {
+  test('completes the eight-station quest and hands off to the studio', async ({ page }) => {
+    await seedSave(page, factoryReadySave())
+    await continueFromTitle(page)
+
+    const ready = await snapshot(page)
+    expect(ready?.quest.chapter).toBe('factory')
+    expect(ready?.inventory.carrots).toBe(1)
+    expect(ready?.rewards.stars).toBe(9)
+    expect(ready?.progress.factoryStepsDone).toEqual([])
+
+    await enterFactoryFromVillage(page)
+
+    await completeCurrentStation(page, 'receive', 1)
+    expect((await snapshot(page))?.inventory.carrots).toBe(0)
+    await completeCurrentStation(page, 'wash', 2)
+    await completeCurrentStation(page, 'cut', 3)
+
+    // Dry is a real two-second bar: E starts it, repeats cannot complete it.
+    await walkToStation(page, station('dry'), STATION_PROMPT.dry)
+    await page.keyboard.press('KeyE')
+    await expect(page.getByText(COPY['factory.progress.drying'])).toBeVisible()
+    for (let press = 0; press < 5; press += 1) await page.keyboard.press('KeyE')
+    await expectQuestStep(page, 3)
+    await expectQuestStep(page, 4)
+
+    await completeCurrentStation(page, 'grind', 5)
+
+    // Mix consumes an E press as a no-op until a wax colour is chosen.
+    await walkToStation(page, station('mix'), COPY['factory.mix.choose'])
+    await page.keyboard.press('KeyE')
+    await nextFrame(page)
+    await expectQuestStep(page, 5)
+    await page.keyboard.press('Digit1')
+    await expect(page.getByText(COPY['factory.action.mix'])).toBeVisible()
+    await page.keyboard.press('KeyE')
+    await expectQuestStep(page, 6)
+
+    await completeCurrentStation(page, 'pour', 7)
+    await completeCurrentStation(page, 'pack', 8)
+
+    const final = await snapshot(page)
+    expect(final?.inventory).toMatchObject({ carrots: 0, crayonBoxes: 1 })
+    expect(final?.rewards).toMatchObject({ stars: 13 })
+    expect(final?.rewards.badges).toContain('maker')
+    expect(final?.progress.factoryStepsDone).toEqual(FACTORY_STEP_ORDER)
+    expect(final?.quest.chapter).toBe('studio')
+    expect(final?.world.unlockedZones).toContain('studio')
+
+    await expect(page.getByText(COPY['objective.studio'])).toBeVisible()
+    const inventory = page.getByRole('list', { name: COPY['hud.inventory'] })
+    await expect(inventory).toContainText(`${COPY['item.crayonbox']} 1`)
+    const stats = page.getByLabel(COPY['hud.stats'])
+    await expect(stats.locator('dd').nth(0)).toHaveText('13')
+    await expect(stats.locator('dd').nth(1)).toHaveText('3')
+    await expect(factoryProgress(page)).toHaveText(`8/8 ${COPY['factory.progress.unit']}`)
+
+    await expect.poll(
+      async () => (await storedSave(page))?.state.quest.chapter ?? null,
+      { message: 'expected the persisted save to reach the studio chapter' },
+    ).toBe('studio')
+    expect((await storedSave(page))?.state).toEqual(final)
+  })
+
+  test('rejects incomplete, wrong, repeated, and uncoloured station input', async ({ page }) => {
+    await seedSave(page, factoryReadySave())
+    await continueFromTitle(page)
+    await enterFactoryFromVillage(page)
+
+    // Wash and pack are future steps before receive: neither may advance.
+    await walkToLockedStation(page, 'wash')
+    await page.keyboard.press('KeyE')
+    await nextFrame(page)
+    await expectQuestStep(page, 0)
+
+    await walkToLockedStation(page, 'pack')
+    await page.keyboard.press('KeyE')
+    await nextFrame(page)
+    await expectQuestStep(page, 0)
+
+    // Receive consumes the carrot once; a repeated press is the same save.
+    await walkToStation(page, station('receive'), STATION_PROMPT.receive)
+    await page.keyboard.press('KeyE')
+    await expectQuestStep(page, 1)
+    await page.keyboard.press('KeyE')
+    await nextFrame(page)
+    await expectQuestStep(page, 1)
+    const received = await snapshot(page)
+    expect(received?.inventory.carrots).toBe(0)
+    expect(received?.rewards.awarded.filter((id) => id === 'item.carrot')).toHaveLength(1)
+
+    await completeCurrentStation(page, 'wash', 2)
+    await completeCurrentStation(page, 'cut', 3)
+
+    // Mashing E during the bar never skips dry before its timer completes.
+    await walkToStation(page, station('dry'), STATION_PROMPT.dry)
+    await page.keyboard.press('KeyE')
+    await expect(page.getByText(COPY['factory.progress.drying'])).toBeVisible()
+    for (let press = 0; press < 5; press += 1) await page.keyboard.press('KeyE')
+    await expectQuestStep(page, 3)
+    await expectQuestStep(page, 4)
+
+    await completeCurrentStation(page, 'grind', 5)
+
+    // Mix without a colour consumes the edge but never advances the prefix.
+    await walkToStation(page, station('mix'), COPY['factory.mix.choose'])
+    await page.keyboard.press('KeyE')
+    await nextFrame(page)
+    await expectQuestStep(page, 5)
+    await page.keyboard.press('Digit1')
+    await expect(page.getByText(COPY['factory.action.mix'])).toBeVisible()
+    await page.keyboard.press('KeyE')
+    await expectQuestStep(page, 6)
+  })
+
+  test('restores the persisted factory step prefix after a reload', async ({ page }) => {
+    await seedSave(page, factoryReadySave())
+    await continueFromTitle(page)
+    await enterFactoryFromVillage(page)
+
+    await completeCurrentStation(page, 'receive', 1)
+    await completeCurrentStation(page, 'wash', 2)
+    await completeCurrentStation(page, 'cut', 3)
+
+    const persistedBefore = await rawSave(page)
+    expect(persistedBefore).not.toBeNull()
+
+    await page.reload()
+    await page.getByRole('button', { name: COPY['title.continue'] }).click()
+
+    await expect(page.getByRole('heading', { name: COPY['hud.factory'] })).toBeVisible()
+    await expect.poll(
+      () => page.evaluate(() => window.__ECOCRAYON__?.snapshot().world.sceneId ?? null),
+      { message: 'expected the reloaded save to stay in the factory scene' },
+    ).toBe('factory')
+    await expectQuestStep(page, 3)
+    expect(await rawSave(page)).toBe(persistedBefore)
+
+    await expect.poll(async () => {
+      const pose = await playerPosition(page)
+      return pose === null ? Number.POSITIVE_INFINITY : Math.hypot(pose.x, pose.z - 4.4)
+    }, { message: 'expected the avatar at the saved factory spawn' }).toBeLessThan(0.75)
+
+    // Continue the retained prefix through the remaining stations.
+    await walkToStation(page, station('dry'), STATION_PROMPT.dry)
+    await page.keyboard.press('KeyE')
+    await expectQuestStep(page, 4)
+
+    await completeCurrentStation(page, 'grind', 5)
+    await walkToStation(page, station('mix'), COPY['factory.mix.choose'])
+    await page.keyboard.press('Digit1')
+    await page.keyboard.press('KeyE')
+    await expectQuestStep(page, 6)
+    await completeCurrentStation(page, 'pour', 7)
+    await completeCurrentStation(page, 'pack', 8)
+
+    const final = await snapshot(page)
+    expect(final?.rewards.stars).toBe(13)
+    expect(final?.inventory.crayonBoxes).toBe(1)
+    expect(final?.quest.chapter).toBe('studio')
+    expect(final?.world.unlockedZones).toContain('studio')
+  })
+
+  test('replays the factory in practice and restores the durable door pose', async ({ page }) => {
+    await seedSave(page, packedFactorySave())
+    await continueFromTitle(page)
+
+    await walkToFactoryDoor(page, COPY['prompt.factory'])
+    const durableBefore = await snapshot(page)
+    const storedBefore = await rawSave(page)
+    const poseBefore = await playerPosition(page)
+    expect(durableBefore?.quest.chapter).toBe('studio')
+    expect(durableBefore?.inventory.crayonBoxes).toBe(1)
+    expect(durableBefore?.rewards.stars).toBe(13)
+    expect(storedBefore).not.toBeNull()
+    expect(poseBefore).not.toBeNull()
+
+    await page.keyboard.press('KeyE')
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toBeVisible()
+    await expect(dialog).toHaveAccessibleName(COPY['practice.title'])
+    await expect(dialog).toContainText(COPY['practice.description'])
+    await dialog.getByRole('button', { name: COPY['practice.enter'] }).click()
+
+    await expect(page.getByRole('heading', { name: COPY['hud.factory'] })).toBeVisible()
+    const exit = page.getByRole('button', { name: COPY['practice.exit'] })
+    await expect(exit).toBeVisible()
+    // The practice clone starts its own fresh prefix even though the durable
+    // save already holds all eight steps.
+    await expectPracticeStep(page, 0)
+    const stats = page.getByLabel(COPY['hud.stats'])
+    await expect(stats.locator('dd').nth(0)).toHaveText('13')
+
+    await walkToStation(page, station('receive'), STATION_PROMPT.receive)
+    await page.keyboard.press('KeyE')
+    await expectPracticeStep(page, 1)
+    await walkToStation(page, station('wash'), STATION_PROMPT.wash)
+    await page.keyboard.press('KeyE')
+    await expectPracticeStep(page, 2)
+    await walkToStation(page, station('cut'), STATION_PROMPT.cut)
+    await page.keyboard.press('KeyE')
+    await expectPracticeStep(page, 3)
+
+    await walkToStation(page, station('dry'), STATION_PROMPT.dry)
+    await page.keyboard.press('KeyE')
+    await expect(page.getByText(COPY['factory.progress.drying'])).toBeVisible()
+    await expectPracticeStep(page, 3)
+    await expectPracticeStep(page, 4)
+
+    await walkToStation(page, station('grind'), STATION_PROMPT.grind)
+    await page.keyboard.press('KeyE')
+    await expectPracticeStep(page, 5)
+    await walkToStation(page, station('mix'), COPY['factory.mix.choose'])
+    await page.keyboard.press('Digit1')
+    await page.keyboard.press('KeyE')
+    await expectPracticeStep(page, 6)
+    await walkToStation(page, station('pour'), STATION_PROMPT.pour)
+    await page.keyboard.press('KeyE')
+    await expectPracticeStep(page, 7)
+    await walkToStation(page, station('pack'), STATION_PROMPT.pack)
+    await page.keyboard.press('KeyE')
+    await expectPracticeStep(page, 8)
+
+    // Replay never grants a second box/star/badge; the active HUD still reads
+    // the durable ledger while the practice clone holds all eight steps.
+    await expect(stats.locator('dd').nth(0)).toHaveText('13')
+    const inventory = page.getByRole('list', { name: COPY['hud.inventory'] })
+    await expect(inventory).toContainText(`${COPY['item.crayonbox']} 1`)
+
+    await exit.click()
+    await expect(exit).toBeHidden()
+    await expect(page.getByRole('heading', { name: COPY['hud.plaza'] })).toBeVisible()
+    await expect(page.getByText(COPY['objective.studio'])).toBeVisible()
+
+    expect(await snapshot(page)).toEqual(durableBefore)
+    expect(await rawSave(page)).toBe(storedBefore)
+
+    const pose = await playerPosition(page)
+    expect(pose).not.toBeNull()
+    expect(Math.hypot(pose!.x - poseBefore!.x, pose!.z - poseBefore!.z)).toBeLessThan(0.75)
+    expect(Math.hypot(pose!.x - 0, pose!.z - 4.4)).toBeGreaterThan(3)
+  })
+})

@@ -17,7 +17,13 @@ import {
 } from '../../../src/game/session'
 import { useGame } from '../../../src/game/store'
 import type { SaveState } from '../../../src/game/types'
-import { completedSave, gardenReadySave, packedFactorySave, RETURN_POSE } from '../../fixtures/saves'
+import {
+  completedSave,
+  factoryReadySave,
+  gardenReadySave,
+  packedFactorySave,
+  RETURN_POSE,
+} from '../../fixtures/saves'
 
 afterEach(() => {
   useSession.setState(useSession.getInitialState(), true)
@@ -253,6 +259,57 @@ it('passes the garden-ready fixture through the durable invariant gate', () => {
     'lesson.shape.carrot',
     'item.seeds',
     'badge.scholar',
+  ])
+})
+
+it('passes the factory-ready fixture through the durable invariant gate', () => {
+  const save = factoryReadySave()
+  expect(() => assertDurableInvariants(save)).not.toThrow()
+  expect(save.quest.chapter).toBe('factory')
+  expect(save.inventory).toEqual({ seeds: 0, carrots: 1, crayonBoxes: 0, planted: false, waterings: 0 })
+  expect(save.progress.lessonsDone).toEqual(['name.carrot', 'color.match', 'shape.carrot'])
+  expect(save.progress.factoryStepsDone).toEqual([])
+  expect(save.rewards.stars).toBe(9)
+  expect(save.rewards.greenPoints).toBe(3)
+  expect(save.rewards.badges).toEqual(['scholar', 'gardener'])
+  expect(save.world.unlockedZones).toEqual(['plaza', 'school', 'garden', 'factory'])
+  expect(save.rewards.awarded).toEqual([
+    'lesson.name.carrot',
+    'lesson.color.match',
+    'lesson.shape.carrot',
+    'item.seeds',
+    'badge.scholar',
+    'gp.water.1',
+    'gp.water.2',
+    'gp.water.3',
+    'item.carrot',
+    'badge.gardener',
+  ])
+})
+
+it('passes the packed factory fixture through the durable invariant gate', () => {
+  const save = packedFactorySave()
+  expect(() => assertDurableInvariants(save)).not.toThrow()
+  expect(save.quest.chapter).toBe('studio')
+  expect(save.inventory).toEqual({ seeds: 0, carrots: 0, crayonBoxes: 1, planted: false, waterings: 0 })
+  expect(save.progress.factoryStepsDone).toEqual(FACTORY_STEP_ORDER)
+  expect(save.rewards.stars).toBe(13)
+  expect(save.rewards.greenPoints).toBe(3)
+  expect(save.rewards.badges).toEqual(['scholar', 'gardener', 'maker'])
+  expect(save.world.unlockedZones).toEqual(['plaza', 'school', 'garden', 'factory', 'studio'])
+  expect(save.rewards.awarded).toEqual([
+    'lesson.name.carrot',
+    'lesson.color.match',
+    'lesson.shape.carrot',
+    'item.seeds',
+    'badge.scholar',
+    'gp.water.1',
+    'gp.water.2',
+    'gp.water.3',
+    'item.carrot',
+    'badge.gardener',
+    'item.crayonbox',
+    'badge.maker',
   ])
 })
 

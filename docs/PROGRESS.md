@@ -534,3 +534,58 @@
   `/tmp/opencode/task24-shots/task24-{1280,1920}-{cut-education,after-pack}.png`.
   The temporary spec was deleted before the checkpoint.
 - Next: controller review, then Task 25 (factory E2E and performance sample).
+
+## 2026-12-13 — Stage 5 Task 25 (F8): factory E2E and performance sample
+
+- Added `tests/e2e/factory.spec.ts` with four closed-loop segment cases: the
+  full eight-station quest hand-off through the real village door and factory
+  scene (receive → wash → cut → real 2 s dry → grind → colour key + mix → pour
+  → pack, ending at 13 stars, box 1, maker, chapter studio, studio unlocked,
+  HUD and persisted save), invalid/wrong/repeated/incomplete inputs (locked
+  wash/pack, double receive consumes the carrot once, pack before the prefix,
+  E-mashing during the dry bar, mix without a colour), a reload that retains
+  the persisted factory scene/prefix at the saved spawn, and a factory practice
+  replay through all eight stations that exits via `Thoát luyện tập` with the
+  durable snapshot/raw bytes and pre-entry pose unchanged and no second grant.
+- `tests/e2e/helpers/fixtures.ts` now seeds only when `ecocrayon-save` is
+  absent. The init script runs again on reload; without the guard the reload
+  case measured the fixture instead of the app-persisted prefix. An isolated
+  Playwright probe confirmed the overwrite before the change.
+- Added a staged factory walk (plaza → factory anchor `(14, 9.5)` → door) after
+  the first run timed out at `(7.05, 7.06)` against a village tree; no product
+  change. Station walks stage south at `z = -1.2` and face the solid stand from
+  `z = -2.45`, so the approach never relies on the 0.9 m `walkTo` tolerance.
+- Added `scripts/perf-sample.mjs`: self-contained Node ESM using Playwright
+  Chromium, `PERF_URL` (default `http://127.0.0.1:4173`), `PERF_SECONDS`
+  (default 10), `PERF_OUT` (default `perf-report.json`), and optional
+  `PERF_SAVE` for restoring an exported factory-scene save in the sampler's
+  fresh profile. It reports rAF average/median/p95 frame time and FPS, resumes
+  only through the title's Continue control, and never fakes gameplay.
+  Connection failure prints guidance, writes an `error` report, and exits 0;
+  slow frames also exit 0. `/perf-report.json` is ignored.
+- Unit fixture gate extended in `tests/unit/game/practice.test.ts`:
+  `factoryReadySave()` pins chapter factory, carrot 1, 9 stars, 3 green points,
+  scholar+gardener, the 10-grant ledger, and the exact unlock list;
+  `packedFactorySave()` pins chapter studio, box 1, 13 stars, maker, the 12-grant
+  ledger, all eight steps, and studio unlocked. Both pass
+  `assertDurableInvariants`.
+- TDD/red evidence: the first factory spec run failed 4/4 at the plaza tree
+  (`walkTo (14, 12)`, last `(7.05, 7.06)`); after the staged route it passed
+  3/4 and the reload case failed on the pre-first-frame pose (`4.4` from spawn),
+  fixed with a polled pose assertion. The reload save-overwrite red was
+  isolated with a Playwright init-script probe before the `seedSave` guard.
+- GREEN: `npx playwright test --project=chromium-hooks tests/e2e/factory.spec.ts`
+  4/4 (27.4 s, 31.6 s, 27.7 s, 26.5 s); whole `--project=chromium-hooks` 7/7
+  (factory 4 + garden 2 + clean school 1, 2.4 min). `NODE_OPTIONS=
+  --no-experimental-webstorage npm run verify` exited 0: 629 tests in 47 files,
+  typecheck, lint, coverage 99.13% statements / 97.79% branches / 100%
+  functions and lines, production build.
+- Perf sample against the running hooks preview on `127.0.0.1:4173` with
+  `PERF_SAVE` staged by the real `factoryReadySave()` + `enterZone`: 322 frames
+  in 10 s, average 32.17 fps, median 30.03 fps, p95 20 fps (p95 frame 50 ms),
+  5 frames over 50 ms, heading `Xưởng bút màu`. Unreachable `127.0.0.1:4999`
+  exited 0 and wrote the expected `error` report.
+- No product code, rewards, save schema, copy, collision, or camera changes.
+  Plan Steps 1–3 checked; Step 4's commit is this checkpoint, and the `stage-5`
+  tag is left to the controller after the stage gate and review.
+- Next: controller Stage 5 gate, whole-stage review, and `stage-5` tag.
