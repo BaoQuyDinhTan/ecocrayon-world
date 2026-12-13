@@ -6,29 +6,40 @@ import { FACTORY_BOUNDS, FACTORY_SPAWN } from '../../game/factory'
 import { activeSave } from '../../game/practice'
 import { useActiveScene, useSession } from '../../game/session'
 import { useGame } from '../../game/store'
+import type { PlayerState, SaveState } from '../../game/types'
 import { isUnlocked } from '../../game/world'
-import { palette } from '../../theme'
-import type { PlayerState } from '../../game/types'
 import { cameraState } from '../camera/cameraState'
 import type { Orbit } from '../camera/orbit'
 import { getAsset } from '../assets/registry'
 import { FACTORY_COLLIDERS } from '../factory/roomColliders'
 import { GARDEN_GATE_BAR, VILLAGE_COLLIDERS, WORLD_BOUNDS } from '../worldLayout'
+import { cheerSignal } from './cheer'
+import type { RewardSnapshot } from './cheer'
 import { easeFacing } from './facing'
 import { projectMovement, readInput, shouldHandleGameKey } from './input'
 import { consumePlayerTeleport, requestInteract, setPlayerPose } from './pose'
+import { PlayerModel } from './PlayerModel'
+import type { PlayerPartRefs } from './PlayerModel'
 import { stepPlayer } from './stepPlayer'
 
-// The avatar is code-generated from `generated.player` (parts: body, head,
-// cap, limbs; animation: limb bob); preset colours mirror the HUD badge.
+// The avatar is code-generated from `generated.player` (rounded body, head,
+// cheeks, preset caps, jointed limbs); preset colours mirror the HUD badge.
 getAsset('generated.player')
 
 const INTERACT_CODES = new Set(['KeyE'])
 const WALK_SPEED = 3.2
 const BOB_GAIN = 8 // how quickly the swing amplitude eases in/out
 const STEP_RATE = 4.6 // limb cycle base, rad/s, scaled up with speed
+const CHEER_DURATION = 0.9 // one short hop and arm raise, seconds
+const CHEER_LIFT = 0.15
+const ARM_RAISE = 2.55
 
-const PRESET_COLORS = [palette.leaf, palette.sky, palette.sun] as const
+const HEAD_HEIGHT = 1.21
+
+/** The reward fields the avatar reacts to; save shape stays untouched. */
+function rewardSnapshot(save: SaveState): RewardSnapshot {
+  return { stars: save.rewards.stars, badges: save.rewards.badges }
+}
 
 /** Boot from the active save's current scene, not a hard-coded village spawn. */
 function initialPlayerState(): PlayerState {
@@ -46,7 +57,8 @@ function initialPlayerState(): PlayerState {
 /**
  * The player avatar. Owns the authoritative `PlayerState` in a ref and steps
  * it once per frame. The pure `stepPlayer` owns physics and target heading;
- * this component eases the displayed heading without touching React state.
+ * this component eases the displayed heading and animates the model's joints
+ * through refs, never React state.
  */
 export function Player({ reducedMotion, orbitRef, keysRef }: {
   reducedMotion: boolean
@@ -54,13 +66,25 @@ export function Player({ reducedMotion, orbitRef, keysRef }: {
   keysRef: RefObject<Set<string>>
 }) {
   const groupRef = useRef<Group>(null)
+  const bodyRef = useRef<Group>(null)
+  const upperRef = useRef<Group>(null)
+  const headRef = useRef<Group>(null)
   const armLeftRef = useRef<Group>(null)
   const armRightRef = useRef<Group>(null)
+  const elbowLeftRef = useRef<Group>(null)
+  const elbowRightRef = useRef<Group>(null)
   const legLeftRef = useRef<Group>(null)
   const legRightRef = useRef<Group>(null)
+  const kneeLeftRef = useRef<Group>(null)
+  const kneeRightRef = useRef<Group>(null)
   const stateRef = useRef<PlayerState>(initialPlayerState())
   const displayedYawRef = useRef(stateRef.current.yaw)
   const swingRef = useRef({ phase: 0, amplitude: 0 })
+  const clockRef = useRef(0)
+  // A reward gain starts a one-shot timer; the frame loop owns its motion.
+  const rewardsRef = useRef<RewardSnapshot>(rewardSnapshot(activeSave(useSession.getState(), useGame.getState().state)))
+  const cheerRemainingRef = useRef(0)
+  const reducedMotionRef = useRef(reducedMotion)
 
   const activeScene = useActiveScene()
   const lastSceneRef = useRef(activeScene)
@@ -75,6 +99,19 @@ export function Player({ reducedMotion, orbitRef, keysRef }: {
     [activeScene, gardenUnlocked],
   )
   const bounds = activeScene === 'factory' ? FACTORY_BOUNDS : WORLD_BOUNDS
+  const parts = useMemo<PlayerPartRefs>(() => ({
+    body: bodyRef,
+    upper: upperRef,
+    head: headRef,
+    armLeft: armLeftRef,
+    armRight: armRightRef,
+    elbowLeft: elbowLeftRef,
+    elbowRight: elbowRightRef,
+    legLeft: legLeftRef,
+    legRight: legRightRef,
+    kneeLeft: kneeLeftRef,
+    kneeRight: kneeRightRef,
+  }), [])
 
   // Follow active-scene changes (quest door, practice clone, reload) onto the
   // destination's saved ground pose. A queued teleport wins because practice
@@ -95,9 +132,35 @@ export function Player({ reducedMotion, orbitRef, keysRef }: {
     stateRef.current = { position: { ...position }, velocity: { x: 0, z: 0 }, yaw }
     displayedYawRef.current = yaw
     swingRef.current.amplitude = 0
+    cheerRemainingRef.current = 0
     groupRef.current?.position.set(position.x, position.y, position.z)
     setPlayerPose({ x: position.x, z: position.z, yaw })
   }, [activeScene])
+
+  useEffect(() => {
+    reducedMotionRef.current = reducedMotion
+    if (reducedMotion) cheerRemainingRef.current = 0
+  }, [reducedMotion])
+
+  // Watch the active save (durable or practice clone) for a star/badge gain.
+  // The snapshot starts from the mounted save, so the first frame is quiet;
+  // resets and decreases also stay quiet. No subscription work per frame.
+  useEffect(() => {
+    const sample = () => {
+      const next = rewardSnapshot(activeSave(useSession.getState(), useGame.getState().state))
+      const previous = rewardsRef.current
+      rewardsRef.current = next
+      if (!reducedMotionRef.current && cheerSignal(previous, next)) {
+        cheerRemainingRef.current = CHEER_DURATION
+      }
+    }
+    const unsubscribeGame = useGame.subscribe(sample)
+    const unsubscribeSession = useSession.subscribe(sample)
+    return () => {
+      unsubscribeGame()
+      unsubscribeSession()
+    }
+  }, [])
 
   useEffect(() => {
     const keys = keysRef.current
@@ -159,81 +222,73 @@ export function Player({ reducedMotion, orbitRef, keysRef }: {
       group.rotation.y = displayedYaw
     }
 
-    // Simple limb bob, eased in with speed and disabled for reduced motion.
+    // Existing limb cycle, eased in with speed and disabled for reduced motion.
     const speed = Math.hypot(next.velocity.x, next.velocity.z)
     const swing = swingRef.current
     const targetAmplitude = reducedMotion || speed < 0.05 ? 0 : Math.min(1, speed / WALK_SPEED) * 0.7
     swing.amplitude += (targetAmplitude - swing.amplitude) * Math.min(1, dt * BOB_GAIN)
     swing.phase += dt * (STEP_RATE + speed * 1.4)
     const angle = Math.sin(swing.phase) * swing.amplitude
-    if (armLeftRef.current) armLeftRef.current.rotation.x = angle
-    if (armRightRef.current) armRightRef.current.rotation.x = -angle
-    if (legLeftRef.current) legLeftRef.current.rotation.x = -angle * 0.8
-    if (legRightRef.current) legRightRef.current.rotation.x = angle * 0.8
+    const stride = swing.amplitude / 0.7
+
+    // One-shot cheer: a small hop plus raised arms, then back to rest.
+    clockRef.current += dt
+    let cheer = 0
+    if (!reducedMotion && cheerRemainingRef.current > 0) {
+      cheerRemainingRef.current = Math.max(0, cheerRemainingRef.current - dt)
+      const elapsed = 1 - cheerRemainingRef.current / CHEER_DURATION
+      cheer = Math.sin(Math.PI * Math.min(1, elapsed))
+    }
+
+    const idle = reducedMotion ? 0 : Math.sin(clockRef.current * 1.7) * 0.006
+    const walkLift = reducedMotion ? 0 : Math.abs(Math.sin(swing.phase)) * 0.018 * stride
+    const body = bodyRef.current
+    if (body) body.position.y = walkLift + cheer * CHEER_LIFT
+    const upper = upperRef.current
+    if (upper) upper.position.y = idle * (1 - cheer)
+    const head = headRef.current
+    if (head) {
+      head.position.y = HEAD_HEIGHT + idle * 1.4 + cheer * 0.02
+      head.rotation.x = -cheer * 0.12
+      head.rotation.z = idle * 0.5
+    }
+
+    const armSwing = angle * (1 - cheer)
+    if (armLeftRef.current) {
+      armLeftRef.current.rotation.x = armSwing - cheer * 0.25
+      armLeftRef.current.rotation.z = -cheer * ARM_RAISE
+    }
+    if (armRightRef.current) {
+      armRightRef.current.rotation.x = -armSwing - cheer * 0.25
+      armRightRef.current.rotation.z = cheer * ARM_RAISE
+    }
+    if (elbowLeftRef.current) {
+      elbowLeftRef.current.rotation.x = -0.1 - Math.max(0, angle) * 0.4 * (1 - cheer)
+    }
+    if (elbowRightRef.current) {
+      elbowRightRef.current.rotation.x = -0.1 - Math.max(0, -angle) * 0.4 * (1 - cheer)
+    }
+
+    const legLeft = -angle * 0.85 * (1 - cheer)
+    const legRight = angle * 0.85 * (1 - cheer)
+    if (legLeftRef.current) legLeftRef.current.rotation.x = legLeft
+    if (legRightRef.current) legRightRef.current.rotation.x = legRight
+    if (kneeLeftRef.current) {
+      kneeLeftRef.current.rotation.x = Math.max(0, legLeft) * 0.6 + cheer * 0.2
+    }
+    if (kneeRightRef.current) {
+      kneeRightRef.current.rotation.x = Math.max(0, legRight) * 0.6 + cheer * 0.2
+    }
 
     setPlayerPose({ x: next.position.x, z: next.position.z, yaw: displayedYaw })
   })
-
-  const color = PRESET_COLORS[preset]
-  const skin = palette.cream
-  const ink = palette.ink
 
   return (
     <group
       ref={groupRef}
       position={[stateRef.current.position.x, stateRef.current.position.y, stateRef.current.position.z]}
     >
-      {/* legs pivot at the hip so the bob swings them like pendulums */}
-      <group ref={legLeftRef} position={[-0.16, 0.5, 0]}>
-        <mesh position={[0, -0.25, 0]}>
-          <boxGeometry args={[0.22, 0.5, 0.22]} />
-          <meshLambertMaterial color={ink} />
-        </mesh>
-      </group>
-      <group ref={legRightRef} position={[0.16, 0.5, 0]}>
-        <mesh position={[0, -0.25, 0]}>
-          <boxGeometry args={[0.22, 0.5, 0.22]} />
-          <meshLambertMaterial color={ink} />
-        </mesh>
-      </group>
-      {/* body in the preset colour, like the avatar badge */}
-      <mesh position={[0, 0.78, 0]}>
-        <boxGeometry args={[0.62, 0.56, 0.4]} />
-        <meshLambertMaterial color={color} />
-      </mesh>
-      <group ref={armLeftRef} position={[-0.4, 0.98, 0]}>
-        <mesh position={[0, -0.2, 0]}>
-          <boxGeometry args={[0.16, 0.44, 0.16]} />
-          <meshLambertMaterial color={color} />
-        </mesh>
-      </group>
-      <group ref={armRightRef} position={[0.4, 0.98, 0]}>
-        <mesh position={[0, -0.2, 0]}>
-          <boxGeometry args={[0.16, 0.44, 0.16]} />
-          <meshLambertMaterial color={color} />
-        </mesh>
-      </group>
-      {/* head, cap and a small ink brim facing +Z (the yaw-0 heading) */}
-      <mesh position={[0, 1.24, 0]}>
-        <boxGeometry args={[0.4, 0.36, 0.36]} />
-        <meshLambertMaterial color={skin} />
-      </mesh>
-      <mesh position={[0, 1.46, 0]} scale={[1, 0.55, 1]}>
-        <sphereGeometry args={[0.24, 12, 8]} />
-        <meshLambertMaterial color={color} />
-      </mesh>
-      <mesh position={[0, 1.38, 0.2]}>
-        <boxGeometry args={[0.34, 0.05, 0.18]} />
-        <meshLambertMaterial color={ink} />
-      </mesh>
-      <mesh position={[-0.09, 1.26, 0.19]}>
-        <sphereGeometry args={[0.032, 6, 6]} />
-        <meshLambertMaterial color={ink} />
-      </mesh>
-      <mesh position={[0.09, 1.26, 0.19]}>
-        <sphereGeometry args={[0.032, 6, 6]} />
-        <meshLambertMaterial color={ink} />
-      </mesh>
+      <PlayerModel preset={preset} parts={parts} />
     </group>
   )
 }

@@ -1,7 +1,23 @@
 {
   "id": "generated.player",
-  "method": "palette-coloured primitives",
+  "method": "palette-coloured rounded primitives",
   "presets": 3,
-  "parts": ["body", "head", "cap", "limbs"],
-  "animation": "limb bob"
+  "parts": [
+    "body",
+    "apron",
+    "pigment-patch",
+    "head",
+    "cheeks",
+    "eyes",
+    "smile",
+    "leaf-cap",
+    "cloud-cap",
+    "sun-hat",
+    "jointed-arms",
+    "jointed-legs",
+    "chunky-shoes"
+  ],
+  "animation": ["idle-breath", "walk-limb-swing", "cheer"],
+  "reaction": "one-shot cheer on badge or star gain",
+  "reducedMotion": "resting silhouette, no bob, swing, or cheer travel"
 }

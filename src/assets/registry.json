@@ -52,12 +52,12 @@
   {
     "id": "generated.player",
     "file": "generated/player.json",
-    "source": "project:docs/superpowers/plans/2026-12-10-ecocrayon-world-plan.md#task-8-village-scene-hero-buildings-player-in-the-world",
+    "source": "project:docs/superpowers/plans/2026-12-13-ecocrayon-stage-8-3d-overhaul.md#player",
     "author": "ECOCRAYON WORLD",
     "license": "PROJECT-OWNED-UNLICENSED",
     "attributionRequired": false,
-    "retrieved": "2026-12-11",
-    "sha256": "a418962be19b3dbf8fed71680fab4c4f7b6fb98bb6e080d6388857bbcc97cccd"
+    "retrieved": "2026-12-14",
+    "sha256": "169207eec0951dd24c330f91d2c86f4b81581247c0bd9fbb98a159153d9fa2de"
   },
   {
     "id": "generated.props.vegetation",
