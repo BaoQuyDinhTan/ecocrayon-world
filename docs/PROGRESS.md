@@ -928,3 +928,42 @@ string). Node 26 still needs the webstorage workaround for plain `npm run test`.
 
 Fix commits: `d4469c0`, `79cd002`, `94706f2`, `da6ddcf`, `fb4bfc5`, `3741164`,
 `2c4e4dd`; docs commit recorded with this entry.
+
+### 2026-12-14 — Stage 11A.4/5 fix round 1 (C1/I1–I6)
+
+- C1: round prop parts are now geometry-aware. `propRenderParts` uses radius on
+  x/z for cylinders/cones and radii for spheres; the new `partExtents` helper
+  drives containment tests. Added factory-barrel inner-wall and village-barrel
+  outside-building-face audits.
+- I1: added `AUTHORED_ATTACHMENTS` for all door/window trim and flower boxes,
+  moved those authored parts inside the manifest, and removed the old invisible
+  `factory.door.stop`. The factory doorway now has a visible closed-door
+  descriptor solid, so the widened-bounds test proves the door/wall solids stop
+  the body.
+- I2: added `src/engine/village/doors.ts` as the single door/trigger/approach/
+  step source consumed by `ZoneTrigger`, routes, descriptors and building
+  components. `CLEARANCE_RADIUS`, station clearance and factory door approach
+  now derive from `PLAYER_RADIUS`, station half-depth and wall thickness.
+- I3: bed solids now cover the authored post/trim extents; the can solid covers
+  its spout reach; the can trigger uses `GARDEN_CAN_APPROACH` like the bed.
+  Routing/can staging in the garden E2E now avoids the larger solid.
+- I4: measured factory negative-input E2E on base `7c5fa00` and the branch:
+  both reached the final 6/8 assertion but exceeded the old 120 s ceiling
+  (base ~126–132 s, branch ~126–131 s; traces on). Raised only the factory file
+  ceiling to 150 s, with the comparison recorded in the spec comment; no
+  assertion changed. Factory file is now 4/4.
+- I5: render containment uses geometry-aware extents; exact closed-door and
+  wall footprints are pinned; widened-bounds `stepPlayer` proves shell solids;
+  BFS requires the exact nearest cell and free route waypoints; door approach
+  test imports the real `VILLAGE_ZONE_TRIGGERS`.
+- I6: plan checkboxes remain complete for 11A.4/5; 11A.6 collision/steps specs,
+  before/after evidence and route-waypoint overlay are still pending.
+- Minor cleanup: studio plant moved clear of the studio footprint, factory
+  storage props made disjoint, threshold moved fully onto the floor, misleading
+  `render: false` replaced by `{ kind: 'authored', authoredBy }`.
+
+Verification so far: focused model/route/factory/render suites pass; full unit
+suite 71 files / 841 tests with `NODE_OPTIONS=--no-experimental-webstorage`;
+typecheck, lint, build, coverage (99.08% statements / 96.98% branches / 100%
+functions / 99.86% lines) pass. E2E: factory 4/4, garden 2/2, persistence 4/4,
+revisit 1/1. Full journey not rerun in this fix round.
