@@ -1,6 +1,6 @@
-import { expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { distanceToCollider, distanceToPoint } from '../../../src/engine/collision/colliders'
-import { resolveMove } from '../../../src/engine/collision/resolve'
+import { pushOutOfCollider, resolveMove } from '../../../src/engine/collision/resolve'
 import type { Collider } from '../../../src/game/types'
 
 const WORLD = { minX: -30, maxX: 30, minZ: -30, maxZ: 30 }
@@ -138,4 +138,46 @@ it('falls back to safe defaults for unusable options', () => {
   })
   expect(Number.isFinite(p.x) && Number.isFinite(p.z)).toBe(true)
   expect(distanceToCollider(p, box)).toBeGreaterThanOrEqual(RADIUS - EPSILON)
+})
+
+describe('residual push-out', () => {
+  it('leaves a legal position untouched', () => {
+    const legal = { x: 1.4, z: 0 }
+    expect(pushOutOfCollider(legal, box, RADIUS)).toBe(legal)
+  })
+
+  it('pushes a box corner out to the circle boundary', () => {
+    const pushed = pushOutOfCollider({ x: 1.2, z: 1.2 }, box, RADIUS)
+    expect(distanceToCollider(pushed, box)).toBeCloseTo(RADIUS, 6)
+    expect(pushed.x).toBeGreaterThan(1.2)
+    expect(pushed.z).toBeGreaterThan(1.2)
+
+    const negative = pushOutOfCollider({ x: -1.2, z: -1.2 }, box, RADIUS)
+    expect(distanceToCollider(negative, box)).toBeCloseTo(RADIUS, 6)
+    expect(negative.x).toBeLessThan(-1.2)
+    expect(negative.z).toBeLessThan(-1.2)
+  })
+
+  it('exits an inside-box centre through the nearest face on either side', () => {
+    const throughZ = pushOutOfCollider({ x: 0, z: 0.2 }, box, RADIUS)
+    expect(distanceToCollider(throughZ, box)).toBeCloseTo(RADIUS, 6)
+    expect(throughZ.z).toBeCloseTo(1.4, 6)
+
+    const narrowBox: Collider = { kind: 'box', x: 0, z: 0, hw: 0.2, hd: 0.5 }
+    const throughNegativeX = pushOutOfCollider({ x: -0.1, z: 0 }, narrowBox, RADIUS)
+    expect(distanceToCollider(throughNegativeX, narrowBox)).toBeCloseTo(RADIUS, 6)
+    expect(throughNegativeX.x).toBeCloseTo(-0.6, 6)
+
+    const throughPositiveX = pushOutOfCollider({ x: 0.1, z: 0 }, narrowBox, RADIUS)
+    expect(distanceToCollider(throughPositiveX, narrowBox)).toBeCloseTo(RADIUS, 6)
+    expect(throughPositiveX.x).toBeCloseTo(0.6, 6)
+  })
+
+  it('pushes out of a circle, including its exact centre', () => {
+    const pushed = pushOutOfCollider({ x: 0.2, z: 0 }, circle, RADIUS)
+    expect(Math.hypot(pushed.x, pushed.z)).toBeCloseTo(1.4, 6)
+
+    const centred = pushOutOfCollider({ x: 0, z: 0 }, circle, RADIUS)
+    expect(centred).toEqual({ x: 1.4, z: 0 })
+  })
 })

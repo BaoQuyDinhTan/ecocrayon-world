@@ -31,7 +31,6 @@ function finiteOrZero(value: number): number {
 }
 
 function clamp(value: number, min: number, max: number): number {
-  if (!Number.isFinite(value)) return 0
   const lower = Number.isFinite(min) ? min : -Infinity
   const upper = Number.isFinite(max) ? max : Infinity
   return Math.min(Math.max(value, lower), upper)
@@ -105,7 +104,7 @@ function resolveAxis(
  * the residual overlaps that sequential per-axis resolution can leave between
  * adjacent or overlapping footprints.
  */
-function pushOut(position: Point2, collider: Collider, radius: number): Point2 {
+export function pushOutOfCollider(position: Point2, collider: Collider, radius = DEFAULT_RADIUS): Point2 {
   if (collider.kind === 'box') {
     const dx = position.x - collider.x
     const dz = position.z - collider.z
@@ -153,7 +152,7 @@ function pushOutAll(position: Point2, colliders: readonly Collider[], radius: nu
     let moved = false
     for (const collider of colliders) {
       const before = resolved
-      resolved = pushOut(resolved, collider, radius)
+      resolved = pushOutOfCollider(resolved, collider, radius)
       if (resolved.x !== before.x || resolved.z !== before.z) moved = true
     }
     if (!moved) break
