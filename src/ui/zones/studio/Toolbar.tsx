@@ -72,7 +72,7 @@ export function Toolbar({ selectedColor, onColor, brush, onBrush, eraser, onEras
             aria-pressed={eraser}
             onClick={onEraser}
           >
-            <NotebookIcon name="compass" />
+            <NotebookIcon name="eraser" />
             {eraser ? COPY['studio.eraserActive'] : COPY['studio.eraser']}
           </Button>
           <Button variant="plain" disabled={!canUndo} onClick={onUndo}>
@@ -80,7 +80,7 @@ export function Toolbar({ selectedColor, onColor, brush, onBrush, eraser, onEras
             {COPY['studio.undo']}
           </Button>
           <Button variant="plain" className="studio-clear" data-studio-clear onClick={onClear}>
-            <NotebookIcon name="lock" />
+            <NotebookIcon name="bin" />
             {COPY['studio.clear']}
           </Button>
         </div>

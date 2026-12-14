@@ -32,14 +32,14 @@ export function SilhouettePick({ lesson, done, onAnswer }: {
   onAnswer: (choiceId: string) => void
 }) {
   return (
-    <article className="lesson-card lesson-stage-card" data-lesson={lesson.id} data-done={done}>
+    <article className="lesson-card lesson-stage-card lesson-silhouette-card" data-lesson={lesson.id} data-done={done}>
       <div className="lesson-illustration lesson-silhouette-stage">
         <div className="silhouette-choices">
           {lesson.choices.map((choice) => (
             <Button
               key={choice.id}
               variant="plain"
-              className="silhouette-choice"
+              className={`silhouette-choice${done && choice.id === lesson.correctChoice ? ' correct' : ''}`}
               aria-label={COPY[choice.labelKey]}
               disabled={done}
               onClick={() => onAnswer(choice.id)}

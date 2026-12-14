@@ -6,6 +6,7 @@ import { practiceHeader } from '../../game/practice'
 import { applyActiveEvent, useActiveSave, useSession } from '../../game/session'
 import { useGame } from '../../game/store'
 import { playSfx } from '../../lib/audio'
+import { useReducedMotion } from '../../lib/useReducedMotion'
 import { Button } from '../common/Button'
 import { NotebookIcon } from '../common/NotebookIcon'
 import { PanelShell } from '../common/PanelShell'
@@ -26,6 +27,7 @@ export function SchoolPanel({ onClose, getReturnFocus }: {
   const mode = useSession((session) => session.mode)
   const header = practiceHeader({ mode })
   const settings = useGame((store) => store.state.settings)
+  const reducedMotion = useReducedMotion(settings.reducedMotion)
   const initialIndex = currentLessonIndex(save.progress.lessonsDone)
   const [stage, setStage] = useState(initialIndex)
   const [finished, setFinished] = useState(initialIndex === -1)
@@ -46,7 +48,11 @@ export function SchoolPanel({ onClose, getReturnFocus }: {
   }, [feedback])
 
   useEffect(() => {
-    if (stage >= 0 && !finished) {
+    if (finished) {
+      status.current?.focus()
+      return
+    }
+    if (stage >= 0) {
       const heading = document.querySelector<HTMLElement>('.lesson-stage-card h3')
       heading?.focus()
     }
@@ -108,7 +114,12 @@ export function SchoolPanel({ onClose, getReturnFocus }: {
               <LessonCard lesson={lesson} done={done} onAnswer={(choiceId) => submit(lesson.id, choiceId)} />
             )}
             {lesson?.kind === 'color' && (
-              <ColorMatch lesson={lesson} done={done} onAnswer={(choiceId) => submit(lesson.id, choiceId)} />
+              <ColorMatch
+                lesson={lesson}
+                done={done}
+                onAnswer={(choiceId) => submit(lesson.id, choiceId)}
+                reducedMotion={reducedMotion}
+              />
             )}
             {lesson?.kind === 'silhouette' && (
               <SilhouettePick lesson={lesson} done={done} onAnswer={(choiceId) => submit(lesson.id, choiceId)} />

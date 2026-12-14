@@ -17,6 +17,7 @@ import { cheerSignal } from './cheer'
 import type { RewardSnapshot } from './cheer'
 import { easeFacing } from './facing'
 import { projectMovement, readInput, shouldHandleGameKey } from './input'
+import { advanceStride, REST_WALK_POSE, walkPose } from './motion'
 import { consumePlayerTeleport, requestInteract, setPlayerPose } from './pose'
 import { PLAYER_HEAD_HEIGHT, PlayerModel } from './PlayerModel'
 import type { PlayerPartRefs } from './PlayerModel'
@@ -27,9 +28,7 @@ import { stepPlayer } from './stepPlayer'
 getAsset('generated.player')
 
 const INTERACT_CODES = new Set(['KeyE'])
-const WALK_SPEED = 3.2
-const BOB_GAIN = 8 // how quickly the swing amplitude eases in/out
-const STEP_RATE = 4.6 // limb cycle base, rad/s, scaled up with speed
+// Walk cadence, stride and grounded bob live in the pure `motion` module.
 const CHEER_DURATION = 0.9 // one short hop and arm raise, seconds
 const CHEER_LIFT = 0.15
 const ARM_RAISE = 2.55
@@ -78,6 +77,7 @@ export function Player({ reducedMotion, orbitRef, keysRef }: {
   const stateRef = useRef<PlayerState>(initialPlayerState())
   const displayedYawRef = useRef(stateRef.current.yaw)
   const swingRef = useRef({ phase: 0, amplitude: 0 })
+  const turnLeanRef = useRef(0)
   const clockRef = useRef(0)
   // A reward gain starts a one-shot timer; the frame loop owns its motion.
   const rewardsRef = useRef<RewardSnapshot>(rewardSnapshot(activeSave(useSession.getState(), useGame.getState().state)))
@@ -208,8 +208,12 @@ export function Player({ reducedMotion, orbitRef, keysRef }: {
       worldModel,
     )
     stateRef.current = next
-    const displayedYaw = easeFacing(displayedYawRef.current, next.yaw, dt, reducedMotion)
+    const previousYaw = displayedYawRef.current
+    const displayedYaw = easeFacing(previousYaw, next.yaw, dt, reducedMotion)
     displayedYawRef.current = displayedYaw
+    const yawDelta = Math.atan2(Math.sin(displayedYaw - previousYaw), Math.cos(displayedYaw - previousYaw))
+    const turnTarget = reducedMotion || dt <= 0 ? 0 : Math.max(-1, Math.min(1, yawDelta / dt / 8))
+    turnLeanRef.current += (turnTarget - turnLeanRef.current) * Math.min(1, dt * 8)
 
     const group = groupRef.current
     if (group) {
@@ -218,14 +222,11 @@ export function Player({ reducedMotion, orbitRef, keysRef }: {
       group.rotation.y = displayedYaw
     }
 
-    // Existing limb cycle, eased in with speed and disabled for reduced motion.
+    // Eased distance-aware stride; reduced motion snaps back to rest.
     const speed = Math.hypot(next.velocity.x, next.velocity.z)
-    const swing = swingRef.current
-    const targetAmplitude = reducedMotion || speed < 0.05 ? 0 : Math.min(1, speed / WALK_SPEED) * 0.7
-    swing.amplitude += (targetAmplitude - swing.amplitude) * Math.min(1, dt * BOB_GAIN)
-    swing.phase += dt * (STEP_RATE + speed * 1.4)
-    const angle = Math.sin(swing.phase) * swing.amplitude
-    const stride = swing.amplitude / 0.7
+    const stride = advanceStride(swingRef.current, speed, dt, reducedMotion)
+    swingRef.current = stride
+    const pose = reducedMotion ? REST_WALK_POSE : walkPose(stride, false)
 
     // One-shot cheer: a small hop plus raised arms, then back to rest.
     clockRef.current += dt
@@ -237,44 +238,39 @@ export function Player({ reducedMotion, orbitRef, keysRef }: {
     }
 
     const idle = reducedMotion ? 0 : Math.sin(clockRef.current * 1.7) * 0.006
-    const walkLift = reducedMotion ? 0 : Math.abs(Math.sin(swing.phase)) * 0.018 * stride
     const body = bodyRef.current
-    if (body) body.position.y = walkLift + cheer * CHEER_LIFT
+    if (body) {
+      body.position.y = pose.bodyY + cheer * CHEER_LIFT
+      body.rotation.z = -turnLeanRef.current * 0.055 * (1 - cheer)
+    }
     const upper = upperRef.current
-    if (upper) upper.position.y = idle * (1 - cheer)
+    if (upper) {
+      upper.position.y = idle * (1 - cheer)
+      upper.rotation.x = pose.upperLean * (1 - cheer)
+      upper.rotation.z = pose.upperRoll * (1 - cheer) - turnLeanRef.current * 0.04 * (1 - cheer)
+    }
     const head = headRef.current
     if (head) {
       head.position.y = PLAYER_HEAD_HEIGHT + idle * 1.4 + cheer * 0.02
-      head.rotation.x = -cheer * 0.12
-      head.rotation.z = idle * 0.5
+      head.rotation.x = pose.headNodX * (1 - cheer) - cheer * 0.12
+      head.rotation.z = pose.headTiltZ * (1 - cheer) + idle * 0.5
     }
 
-    const armSwing = angle * (1 - cheer)
     if (armLeftRef.current) {
-      armLeftRef.current.rotation.x = armSwing - cheer * 0.25
-      armLeftRef.current.rotation.z = -cheer * ARM_RAISE
+      armLeftRef.current.rotation.x = pose.armLeftX - cheer * 0.25
+      armLeftRef.current.rotation.z = -0.06 - cheer * ARM_RAISE
     }
     if (armRightRef.current) {
-      armRightRef.current.rotation.x = -armSwing - cheer * 0.25
-      armRightRef.current.rotation.z = cheer * ARM_RAISE
+      armRightRef.current.rotation.x = pose.armRightX - cheer * 0.25
+      armRightRef.current.rotation.z = 0.06 + cheer * ARM_RAISE
     }
-    if (elbowLeftRef.current) {
-      elbowLeftRef.current.rotation.x = -0.1 - Math.max(0, angle) * 0.4 * (1 - cheer)
-    }
-    if (elbowRightRef.current) {
-      elbowRightRef.current.rotation.x = -0.1 - Math.max(0, -angle) * 0.4 * (1 - cheer)
-    }
+    if (elbowLeftRef.current) elbowLeftRef.current.rotation.x = pose.elbowLeftX * (1 - cheer)
+    if (elbowRightRef.current) elbowRightRef.current.rotation.x = pose.elbowRightX * (1 - cheer)
 
-    const legLeft = -angle * 0.85 * (1 - cheer)
-    const legRight = angle * 0.85 * (1 - cheer)
-    if (legLeftRef.current) legLeftRef.current.rotation.x = legLeft
-    if (legRightRef.current) legRightRef.current.rotation.x = legRight
-    if (kneeLeftRef.current) {
-      kneeLeftRef.current.rotation.x = Math.max(0, legLeft) * 0.6 + cheer * 0.2
-    }
-    if (kneeRightRef.current) {
-      kneeRightRef.current.rotation.x = Math.max(0, legRight) * 0.6 + cheer * 0.2
-    }
+    if (legLeftRef.current) legLeftRef.current.rotation.x = pose.legLeftX * (1 - cheer)
+    if (legRightRef.current) legRightRef.current.rotation.x = pose.legRightX * (1 - cheer)
+    if (kneeLeftRef.current) kneeLeftRef.current.rotation.x = pose.kneeLeftX * (1 - cheer) + cheer * 0.2
+    if (kneeRightRef.current) kneeRightRef.current.rotation.x = pose.kneeRightX * (1 - cheer) + cheer * 0.2
 
     setPlayerPose({ x: next.position.x, y: next.position.y, z: next.position.z, yaw: displayedYaw })
   })
@@ -284,10 +280,14 @@ export function Player({ reducedMotion, orbitRef, keysRef }: {
       ref={groupRef}
       position={[stateRef.current.position.x, stateRef.current.position.y, stateRef.current.position.z]}
     >
-      {/* A soft contact decal grounds the avatar without a second shadow pass. */}
+      {/* Two soft contact decals ground the avatar without a second shadow pass. */}
+      <mesh position={[0, 0.048, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={-2}>
+        <circleGeometry args={[0.58, 20]} />
+        <meshBasicMaterial color={artPalette.ink} transparent opacity={0.08} depthWrite={false} />
+      </mesh>
       <mesh position={[0, 0.052, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={-1}>
-        <circleGeometry args={[0.46, 18]} />
-        <meshBasicMaterial color={artPalette.ink} transparent opacity={0.2} depthWrite={false} />
+        <circleGeometry args={[0.39, 18]} />
+        <meshBasicMaterial color={artPalette.ink} transparent opacity={0.17} depthWrite={false} />
       </mesh>
       <PlayerModel preset={preset} parts={parts} />
     </group>

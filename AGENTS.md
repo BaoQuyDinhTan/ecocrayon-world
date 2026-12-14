@@ -208,3 +208,36 @@ acceptance when a running app is available:
 - If a blocker requires an architecture or requirement change, stop, document
   it, and ask for approval. Never “fix” it by silently weakening tests or
   expanding scope.
+
+## 11. Stage 11 approved amendments (2026-12-14/15)
+
+These amendments are recorded from the approved Stage 11 spec
+(`docs/superpowers/specs/2026-12-14-ecocrayon-stage-11-design.md`) and remain
+authoritative alongside §§1–10:
+
+- **Movement/collision source of truth:** `src/engine/collision/worldModels.ts`
+  and its descriptors/camera volumes are the single source for physical solids,
+  walkables, steps, clearance and camera obstruction; `resolveMove` is
+  substepped/iterative and player Y is derived at runtime. `positions.*.y` in
+  `SaveState` remains the flat saved ground value (no new field, no migration).
+- **Camera:** the third-person rig uses model-derived blockers, a factory
+  keep-inside volume/ceiling, a 3-ray finite camera radius with clearance, and
+  hides the avatar below the approved near distance; `FACTORY_SPAWN` is
+  unchanged.
+- **Gallery revisits:** a completed gallery opens directly into read-only
+  visitor mode (`Tham quan phòng tranh`) without a practice clone, hang form or
+  durable writes. School, garden, factory and studio keep practice-clone
+  isolation. Other save/reward/practice invariants are unchanged.
+- **World-space labels:** factory stations have no persistent Drei `Html`/text
+  labels; guidance lives in the left contextual process rail and compact 3D
+  beacons.
+- **Visual baseline:** Stage 11H explicitly reopened the Stage 8/9 visual
+  baseline for character, environment, signage, materials/lighting and HUD/panel
+  refinement. 11H changes are presentation-only and must preserve collision,
+  anchors, camera contracts and save behavior.
+- **Evidence:** Stage 11 evidence lives under
+  `docs/design/evidence/stage11/` and is captured by
+  `scripts/stage11-evidence.mjs` from the production build after
+  `npm run build`. The approved same-pose Stage 10 recapture waiver and the
+  human/real-GPU acceptance limits are recorded in the evidence README,
+  `docs/STAGE-11-REPORT.md` and `docs/MANUAL-ACCEPTANCE.md`.

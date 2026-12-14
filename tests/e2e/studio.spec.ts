@@ -431,6 +431,46 @@ test.describe('studio', () => {
     await expect(save).toBeEnabled()
   })
 
+  test('fits the approved canvas, rail and footer at 1280x720 and 1920x1080', async ({ page }) => {
+    await seedSave(page, studioReadySave())
+    const dialog = await enterStudio(page)
+    const canvas = canvasOf(dialog)
+    const save = saveButtonOf(dialog)
+    const rail = dialog.locator('.studio-rail')
+
+    for (const [width, height, minWidth, minHeight, railWidth] of [
+      [1280, 720, 640, 427, 18 * 16],
+      [1920, 1080, 900, 600, 19 * 16],
+    ] as const) {
+      await page.setViewportSize({ width, height })
+      await expect.poll(async () => {
+        const box = await canvas.boundingBox()
+        return box === null ? 0 : Math.round(box.width)
+      }).toBeGreaterThanOrEqual(minWidth)
+
+      const box = await canvas.boundingBox()
+      expect(box).not.toBeNull()
+      expect(box!.width).toBeGreaterThanOrEqual(minWidth)
+      expect(box!.height).toBeGreaterThanOrEqual(minHeight)
+      if (width === 1920) expect(box!.width).toBeCloseTo(900, 0)
+
+      const railBox = await rail.boundingBox()
+      expect(railBox).not.toBeNull()
+      expect(Math.abs(railBox!.width - railWidth)).toBeLessThanOrEqual(2)
+
+      const saveBox = await save.boundingBox()
+      expect(saveBox).not.toBeNull()
+      expect(saveBox!.y).toBeGreaterThanOrEqual(0)
+      expect(saveBox!.y + saveBox!.height).toBeLessThanOrEqual(height + 0.5)
+
+      const panel = await dialog.boundingBox()
+      expect(panel).not.toBeNull()
+      expect(panel!.y).toBeGreaterThanOrEqual(0)
+      expect(panel!.y + panel!.height).toBeLessThanOrEqual(height + 0.5)
+      expect(await dialog.evaluate((element) => element.scrollHeight <= element.clientHeight + 1)).toBe(true)
+    }
+  })
+
   test('maps pointer drawing at 1920x1080', async ({ page }) => {
     await page.setViewportSize({ width: 1920, height: 1080 })
     await seedSave(page, studioReadySave())

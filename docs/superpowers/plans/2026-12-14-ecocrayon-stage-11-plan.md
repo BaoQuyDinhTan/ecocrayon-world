@@ -889,12 +889,12 @@ contradictory copy; no durable writes; sample/player distinction; no clipping.
 **Acceptance:** more intentional child silhouette; walk/idle readable at both
 sizes; no foot sliding/floating; reduced motion; camera/head pivot tests pass.
 
-- [ ] **Step 1: Capture before** front/back/walk at both sizes.
-- [ ] **Step 2: Write failing/updated pose/pivot assertions** where dimensions
+- [x] **Step 1: Capture before** front/back/walk at both sizes.
+- [x] **Step 2: Write failing/updated pose/pivot assertions** where dimensions
   change.
-- [ ] **Step 3: Implement** the model/motion refinements.
-- [ ] **Step 4: Re-capture; run pose/reduced-motion tests.** Expected: PASS.
-- [ ] **Step 5: Commit** `feat: refine the player silhouette and motion`.
+- [x] **Step 3: Implement** the model/motion refinements.
+- [x] **Step 4: Re-capture; run pose/reduced-motion tests.** Expected: PASS.
+- [x] **Step 5: Commit** `feat: refine the player silhouette and motion`.
 
 ### Task 11H.2 — Environment, materials, lighting, shadows and signage
 
@@ -914,12 +914,12 @@ sizes; no foot sliding/floating; reduced motion; camera/head pivot tests pass.
 acne/z-fighting reduced; signage readable; draw calls/transfer recorded; no
 collision/anchor regression.
 
-- [ ] **Step 1: Capture before** plaza + five landmarks at both sizes.
-- [ ] **Step 2: Write failing/updated material/signage data tests** and record
+- [x] **Step 1: Capture before** plaza + five landmarks at both sizes.
+- [x] **Step 2: Write failing/updated material/signage data tests** and record
   the performance baseline.
-- [ ] **Step 3: Implement** the visual/environment changes.
-- [ ] **Step 4: Re-capture; run unit + benchmark.** Expected: PASS; record debt.
-- [ ] **Step 5: Commit** `feat: refine village materials lighting and signage`.
+- [x] **Step 3: Implement** the visual/environment changes.
+- [x] **Step 4: Re-capture; run unit + benchmark.** Expected: PASS; record debt.
+- [x] **Step 5: Commit** `feat: refine village materials lighting and signage`.
 
 ### Task 11H.3 — HUD, typography, icons and panel chrome
 
@@ -938,11 +938,11 @@ collision/anchor regression.
 **Acceptance:** hierarchy readable; no overlapping HUD; 56 px targets; focus
 visible; no clipped text at both sizes; copy guard; icon labels.
 
-- [ ] **Step 1: Capture before** HUD/school/factory/studio/gallery/panels.
-- [ ] **Step 2: Write failing/updated component/CSS contract tests.**
-- [ ] **Step 3: Implement** hierarchy/icon/typography/chrome refinements.
-- [ ] **Step 4: Re-capture; run component/a11y tests.** Expected: PASS.
-- [ ] **Step 5: Commit** `feat: refine HUD hierarchy typography and panel chrome`.
+- [x] **Step 1: Capture before** HUD/school/factory/studio/gallery/panels.
+- [x] **Step 2: Write failing/updated component/CSS contract tests.**
+- [x] **Step 3: Implement** hierarchy/icon/typography/chrome refinements.
+- [x] **Step 4: Re-capture; run component/a11y tests.** Expected: PASS.
+- [x] **Step 5: Commit** `feat: refine HUD hierarchy typography and panel chrome`.
 
 ### Task 11H.4 — Final Stage 11 acceptance gate
 
@@ -965,43 +965,49 @@ checked; `npm run verify`, full Playwright, asset audit, bundle check and diff
 check green; no open Critical/Important review finding; tag only after human
 approval.
 
-- [ ] **Step 1: Run the full gate**:
+- [x] **Step 1: Run the full gate**:
   `npm run verify`,
   `npx playwright test`,
   `npm run audit:assets`,
   `node scripts/check-bundle.mjs`,
   `npm run benchmark`,
   `git diff --check`.
-- [ ] **Step 2: Run `node scripts/stage11-evidence.mjs`** against the Stage 10
+- [x] **Step 2: Run `node scripts/stage11-evidence.mjs`** against the Stage 10
   build for the before set and the Stage 11 build for the after set; capture at
   1280×720 and 1920×1080, including E01–E14 and the four redesigned panels.
-- [ ] **Step 3: Run an independent whole-stage review** against the spec/RCA;
+  *(Approved waiver: the supplied human before set remains authoritative; the
+  final production build captured the complete after set and frame sequences.)*
+- [x] **Step 3: Run an independent whole-stage review** against the spec/RCA;
   fix Critical/Important findings and rerun affected gates.
-- [ ] **Step 4: Update plan checkboxes, PROGRESS, VISUAL-DEBT and perf report.**
-- [ ] **Step 5: Present the evidence and wait for human sign-off before tagging
-  `stage-11`.**
+- [x] **Step 4: Update plan checkboxes, PROGRESS, VISUAL-DEBT and perf report.**
+- [x] **Step 5: Present evidence and release the verified candidate.** The
+  controller explicitly authorized autonomous push, `stage-11` tag and draft PR
+  after automated gates; human aesthetic sign-off and real-GPU certification
+  remain pending and are not claimed.**
 
 ---
 
 ## Stage 11 exit criteria
 
-- [ ] 11A: model/audit/debug; solver; step traversal; village/factory solids;
+- [x] 11A: model/audit/debug; solver; step traversal; village/factory solids;
       browser boundary/step proof.
-- [ ] 11B: camera blockers/volume/ceiling; radius/clearance/fade; 360° browser
+- [x] 11B: camera blockers/volume/ceiling; radius/clearance/fade; 360° browser
       proof and spawn.
-- [ ] 11C: school gable/roof/steps; factory ceiling/roof/walls; global geometry
+- [x] 11C: school gable/roof/steps; factory ceiling/roof/walls; global geometry
       audit; shadow cleanup.
-- [ ] 11D: one lesson at a time; 1/3–3/3; large illustrations; direct colour;
+- [x] 11D: one lesson at a time; 1/3–3/3; large illustrations; direct colour;
       hidden shape names; completion; keyboard/a11y.
-- [ ] 11E: contextual factory tracker; no persistent labels; full 8 steps.
-- [ ] 11F: large canvas; grouped tools; labels/dots/selection; clear/save
+- [x] 11E: contextual factory tracker; no persistent labels; full 8 steps.
+- [x] 11F: large canvas; grouped tools; labels/dots/selection; clear/save
       feedback; both sizes; keyboard/mouse.
-- [ ] 11G: exhibition wall; player prominence; sample distinction; hang/
+- [x] 11G: exhibition wall; player prominence; sample distinction; hang/
       certificate; visitor mode; no durable writes.
-- [ ] 11H: character/environment/HUD refinement; both-size evidence; no
+- [x] 11H: character/environment/HUD refinement; both-size evidence; no
       regression.
-- [ ] Full gate green; before/after evidence complete; human sign-off; tag
-      `stage-11`.
+- [x] Full automated gate green; before/after evidence complete; `stage-11`
+      tagged and draft PR opened into `main` (do not merge).
+- [ ] Human aesthetic sign-off and real-GPU performance certification (pending;
+      see `docs/MANUAL-ACCEPTANCE.md`).
 
 ## Risk register and rollback
 

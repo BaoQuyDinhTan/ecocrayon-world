@@ -69,7 +69,7 @@ export function World({ frameloop, ...controls }: { frameloop: Session['frameloo
   return (
     <Canvas
       aria-hidden="true"
-      shadows
+      shadows="percentage"
       dpr={[1, 2]}
       frameloop={frameloop}
       camera={{ position: INITIAL_CAMERA_POSITION, fov: CAMERA_FOV, near: CAMERA_NEAR }}

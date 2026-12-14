@@ -55,8 +55,8 @@ export function Trees() {
       </Instances>
 
       <Instances
-        limit={broadleaf.length * 3}
-        range={broadleaf.length * 3}
+        limit={broadleaf.length * 4}
+        range={broadleaf.length * 4}
         castShadow
         receiveShadow
         frustumCulled={false}
@@ -64,9 +64,10 @@ export function Trees() {
         <icosahedronGeometry args={[0.92, 1]} />
         <meshStandardMaterial color="#FFFFFF" roughness={1} metalness={0} flatShading />
         {broadleaf.flatMap((tree) => [
-          { x: 0, y: 1.55, z: 0, sx: 1, sy: 1.05, sz: 1 },
-          { x: -0.5, y: 1.28, z: 0.18, sx: 0.72, sy: 0.78, sz: 0.72 },
+          { x: 0, y: 1.55 + (tree.index % 3) * 0.07, z: 0, sx: 1.02, sy: 1.06, sz: 1.02 },
+          { x: -0.5, y: 1.27 + (tree.index % 2) * 0.05, z: 0.18, sx: 0.72, sy: 0.78, sz: 0.72 },
           { x: 0.48, y: 1.36, z: -0.12, sx: 0.68, sy: 0.74, sz: 0.68 },
+          { x: 0.08, y: 1.82, z: -0.26, sx: 0.56, sy: 0.62, sz: 0.56 },
         ].map((clump, part) => (
           <Instance
             key={`${tree.index}-${part}`}

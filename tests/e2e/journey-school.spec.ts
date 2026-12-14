@@ -36,26 +36,52 @@ test.describe('first loop', () => {
     const dialog = await openPanel(page, 'school')
     await expect(dialog).toHaveAccessibleName(COPY['school.title'])
 
-    // Lesson 1 — name, keyboard choice.
+    // Lesson 1 — name, keyboard choice; at 1280 each target is at least 64 px tall.
     const nameLesson = dialog.locator('[data-lesson="name.carrot"]')
+    for (const choice of await nameLesson.locator('.word-choice').all()) {
+      const box = await choice.boundingBox()
+      expect(box?.height ?? 0).toBeGreaterThanOrEqual(64)
+    }
     await pressEnterOn(page, nameLesson.getByRole('button', { name: COPY['lesson.name.carrot'] }))
     await expect(nameLesson).toHaveAttribute('data-done', 'true')
+    await expect(nameLesson.getByRole('button', { name: COPY['lesson.name.carrot'] })
+      .locator('[data-icon="check"]')).toHaveCount(1)
 
-    // Lesson 2 — direct colour click, keyboard choice.
+    // Lesson 2 — direct colour click, wrong-colour retry, then correct orange.
     await pressEnterOn(page, dialog.getByRole('button', { name: COPY['school.next'] }))
     const colourLesson = dialog.locator('[data-lesson="color.match"]')
+    expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('H3')
+    for (const choice of await colourLesson.locator('.colour-target').all()) {
+      const box = await choice.boundingBox()
+      expect(box?.height ?? 0).toBeGreaterThanOrEqual(64)
+    }
+    await pressEnterOn(page, colourLesson.getByRole('button', { name: COPY['lesson.color.purple'] }))
+    await expect(colourLesson).toHaveAttribute('data-done', 'false')
+    await expect(dialog.getByRole('status').filter({ hasText: COPY['school.feedback.retry'] })).toBeVisible()
+    await expect(colourLesson.getByRole('button', { name: COPY['lesson.color.purple'] }))
+      .toHaveAttribute('aria-pressed', 'false')
     await pressEnterOn(page, colourLesson.getByRole('button', { name: COPY['lesson.color.orange'] }))
     await expect(colourLesson).toHaveAttribute('data-done', 'true')
     await pressEnterOn(page, dialog.getByRole('button', { name: COPY['school.next'] }))
 
-    // Lesson 3 — silhouette, keyboard choice; accessible name only.
+    // Lesson 3 — large silhouette targets (>=160 px), keyboard choice; accessible name only.
     const shapeLesson = dialog.locator('[data-lesson="shape.carrot"]')
+    for (const choice of await shapeLesson.locator('.silhouette-choice').all()) {
+      const box = await choice.boundingBox()
+      expect(box?.width ?? 0).toBeGreaterThanOrEqual(160)
+      expect(box?.height ?? 0).toBeGreaterThanOrEqual(160)
+    }
+    await expect(shapeLesson.locator('.silhouette-choice').first()).toHaveText('')
     await pressEnterOn(page, shapeLesson.getByRole('button', { name: COPY['lesson.shape.carrot'] }))
     await expect(shapeLesson).toHaveAttribute('data-done', 'true')
+    await expect(shapeLesson.getByRole('button', { name: COPY['lesson.shape.carrot'] }))
+      .toHaveClass(/correct/)
 
     await waitForChapter(page, 'garden')
     await pressEnterOn(page, dialog.getByRole('button', { name: COPY['school.finish'] }))
-    await expect(dialog.getByText(COPY['school.complete.title'])).toBeVisible()
+    const complete = dialog.locator('.school-complete')
+    await expect(complete).toBeVisible()
+    await expect(complete).toBeFocused()
 
     // Close the panel with the keyboard.
     const close = dialog.getByRole('button', { name: COPY['panel.close'] })

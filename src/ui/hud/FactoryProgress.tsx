@@ -3,6 +3,7 @@ import { FACTORY_STEPS } from '../../game/data/factoryProcess'
 import { factoryStepStatus, nextStep } from '../../game/factory'
 import { useActiveSave, useActiveScene } from '../../game/session'
 import { NotebookIcon } from '../common/NotebookIcon'
+import { FACTORY_STATION_ICONS } from '../common/factoryIcons'
 
 /** Contextual eight-step process rail; only the current row carries the lesson. */
 export function FactoryProgress() {
@@ -46,7 +47,8 @@ export function FactoryProgress() {
               <span className="factory-rail-number">{index + 1}</span>
               <span className="factory-rail-name">{COPY[step.stationKey]}</span>
               <span className="factory-rail-icon" aria-hidden="true">
-                <NotebookIcon name={status === 'done' ? 'check' : status === 'current' ? 'gear' : 'lock'} />
+                <NotebookIcon name={FACTORY_STATION_ICONS[step.id]} />
+                {status === 'done' && <NotebookIcon name="check" className="factory-rail-check" />}
               </span>
               <span className="factory-rail-state-text">{stateLabel}</span>
               {status === 'current' && (

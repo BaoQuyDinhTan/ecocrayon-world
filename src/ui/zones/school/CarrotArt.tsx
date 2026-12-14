@@ -1,7 +1,12 @@
 import { COPY } from '../../../game/data/copy.vi'
 
 /** One recognizable carrot illustration shared by the three lessons. */
-export function CarrotArt({ variant = 'full', fill }: { variant?: 'full' | 'outline'; fill?: string }) {
+export function CarrotArt({ variant = 'full', fill, showFace = false }: {
+  variant?: 'full' | 'outline'
+  fill?: string
+  showFace?: boolean
+}) {
+  const face = variant === 'full' || showFace
   const bodyFill = variant === 'full' ? '#f58220' : (fill ?? '#f1e3c6')
   const outline = variant === 'full' ? '#b9520d' : '#b9a687'
   return (
@@ -33,7 +38,7 @@ export function CarrotArt({ variant = 'full', fill }: { variant?: 'full' | 'outl
         strokeWidth="7"
         strokeLinecap="round"
       />
-      {variant === 'full' && (
+      {face && (
         <>
           <circle cx="148" cy="107" r="7" fill="#263b2d" />
           <circle cx="177" cy="103" r="7" fill="#263b2d" />

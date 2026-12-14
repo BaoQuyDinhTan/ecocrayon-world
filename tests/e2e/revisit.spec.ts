@@ -91,7 +91,8 @@ test.describe('revisit and practice isolation', () => {
     // Garden practice.
     const gardenPose = await enterPractice(page, GARDEN_GATE, { x: 9.8, z: -3 })
     await expect(page.getByRole('button', { name: COPY['practice.exit'] })).toBeVisible()
-    await walkTo(page, { x: 13, z: -2.4 })
+    // Use the open north lane; the straight gate-to-bed line cuts the can solid.
+    await walkTo(page, { x: 16.5, z: -2.2 })
     await walkToPrompt(page, BED, COPY['prompt.garden.plant'])
     await page.keyboard.press('KeyE')
     // Finish inside the can's point-blank radius so the action cannot depend on
@@ -103,13 +104,17 @@ test.describe('revisit and practice isolation', () => {
       { stage: { x: 14.5, z: -2.4 }, press: false },
     )
     for (let i = 0; i < 3; i += 1) await page.keyboard.press('KeyE')
-    await walkTo(page, { x: 13, z: -2.4 })
+    await walkTo(page, { x: 14.5, z: -2.2 })
+    await walkTo(page, { x: 16.5, z: -2.2 })
     await walkToPrompt(page, BED, COPY['prompt.garden.harvest'])
     await page.keyboard.press('KeyE')
     await page.getByRole('button', { name: COPY['practice.exit'] }).click()
     await expectDurable(page, durable, before as string, gardenPose)
 
-    // Factory practice, full eight-station replay.
+    // Factory practice, full eight-station replay. Return to the plaza by the
+    // walkway; the straight gate-to-factory line clips the garden south fence.
+    await walkTo(page, { x: 9.8, z: -3 })
+    await walkTo(page, { x: 0, z: 0 })
     const factoryPose = await enterPractice(page, FACTORY_DOOR, FACTORY_APPROACH)
     await expect(page.getByRole('heading', { name: COPY['hud.factory'] })).toBeVisible()
     for (const [index, step] of FACTORY_STEP_ORDER.entries()) {

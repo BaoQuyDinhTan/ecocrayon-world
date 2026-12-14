@@ -36,7 +36,7 @@ export function LessonCard({ lesson, done, onAnswer }: {
             aria-label={COPY['school.speak']}
             onClick={() => speak(COPY[correctChoice.labelKey])}
           >
-            <NotebookIcon name="compass" />
+            <NotebookIcon name="speaker" />
             {COPY['school.speak']}
           </Button>
         )}
@@ -54,6 +54,9 @@ export function LessonCard({ lesson, done, onAnswer }: {
               onClick={() => onAnswer(choice.id)}
             >
               {COPY[choice.labelKey]}
+              {done && choice.id === lesson.correctChoice && (
+                <NotebookIcon name="check" className="word-choice-check" />
+              )}
             </Button>
           ))}
         </div>

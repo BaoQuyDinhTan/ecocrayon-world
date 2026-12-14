@@ -7,7 +7,7 @@ import { PAINTING_KEY } from '../../src/game/paintings'
 import type { SaveState } from '../../src/game/types'
 import { completedSave, factoryReadySave, gardenReadySave } from '../fixtures/saves'
 import { seedPaintingImages, seedSave } from './helpers/fixtures'
-import { walkAndInteract, walkToPrompt } from './helpers/walk'
+import { walkAndInteract, walkTo, walkToPrompt } from './helpers/walk'
 
 test.describe.configure({ timeout: 120_000 })
 
@@ -42,17 +42,21 @@ test('reload mid-garden keeps planted, watering and saved position', async ({ pa
   await seedSave(page, save)
   await continueFromTitle(page)
   await walkToPrompt(page, { x: 12, z: -3 }, COPY['prompt.garden'])
+  // Cross the gate and use the open north lane; the straight line to the bed
+  // cuts the watering-can solid and gets stuck on its clearance ring.
+  await walkTo(page, { x: 12, z: -2.2 })
+  await walkTo(page, { x: 16.5, z: -2.2 })
   await walkAndInteract(
     page,
     GARDEN_BED_APPROACH,
     async () => (await snapshot(page))?.inventory.planted === true,
-    { stage: { x: 13, z: -2.4 } },
+    { stage: { x: 16.5, z: -2.2 } },
   )
   await walkAndInteract(
     page,
     GARDEN_CAN_APPROACH,
     async () => ((await snapshot(page))?.inventory.waterings ?? 0) === 2,
-    { stage: { x: 14.5, z: -2.4 } },
+    { stage: { x: 14.5, z: -2.2 } },
   )
   await expect.poll(async () => (await snapshot(page))?.inventory.waterings ?? null).toBe(2)
 

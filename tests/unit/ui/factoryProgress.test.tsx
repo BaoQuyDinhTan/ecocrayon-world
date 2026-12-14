@@ -9,6 +9,7 @@ import { useSession } from '../../../src/game/session'
 import { useGame } from '../../../src/game/store'
 import type { SaveState } from '../../../src/game/types'
 import { ProgressDots } from '../../../src/ui/common/ProgressDots'
+import { FACTORY_STATION_ICONS } from '../../../src/ui/common/factoryIcons'
 import { FactoryProgress } from '../../../src/ui/hud/FactoryProgress'
 
 let container: HTMLDivElement
@@ -82,6 +83,10 @@ it('shows the eight-dot progress overlay only while the factory is active', asyn
   expect(items.filter((item) => item.dataset.state === 'current')).toHaveLength(1)
   expect(items[2]?.dataset.state).toBe('current')
   expect(items[2]?.textContent).toContain(COPY['factory.station.cut'])
+  for (const [index, step] of FACTORY_STEPS.entries()) {
+    expect(items[index]?.querySelector('svg[data-icon]')?.getAttribute('data-icon'))
+      .toBe(FACTORY_STATION_ICONS[step.id])
+  }
   expect(overlay?.getAttribute('aria-label')).toBe(COPY['factory.progress.label'])
   const list = overlay?.querySelector('ol')
   expect(list?.getAttribute('aria-label')).toBe(COPY['factory.progress.steps'])

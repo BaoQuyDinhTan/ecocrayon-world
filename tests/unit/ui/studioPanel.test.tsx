@@ -162,6 +162,8 @@ it('registers the studio panel with a labelled canvas, eight swatches and keyboa
     expect(labels).toContain(COPY[key])
   }
   expect(dialog.textContent).toContain(COPY['studio.keyboardHelp'])
+  expect(dialog.querySelector('[data-icon="eraser"]')).not.toBeNull()
+  expect(dialog.querySelector('[data-icon="bin"]')).not.toBeNull()
   expect(findButton(dialog, COPY['studio.save']).disabled).toBe(true)
   expect(dialog.textContent).toContain(COPY['studio.empty'])
 })

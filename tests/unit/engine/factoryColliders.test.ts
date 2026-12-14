@@ -2,8 +2,10 @@ import { expect, it } from 'vitest'
 import { sceneCameraBlockerBoxes } from '../../../src/engine/camera/cameraBlockers'
 import { distanceToPoint } from '../../../src/engine/collision/colliders'
 import {
+  FACTORY_DOOR_HEAD_RENDER_BOX,
   FACTORY_INTERIOR_BOUNDS,
   FACTORY_MODEL,
+  FACTORY_WALL_HEIGHT,
   FACTORY_WALL_RENDER_BOXES,
 } from '../../../src/engine/collision/worldModels'
 import { FACTORY_CAMERA_BLOCKERS } from '../../../src/engine/factory/roomColliders'
@@ -36,6 +38,17 @@ function footprintGap(a: Collider, b: Collider): number {
 
 const STATION_SOLIDS = FACTORY_MODEL.solids.filter(({ category }) => category === 'station')
 const WALL_SOLIDS = FACTORY_MODEL.solids.filter(({ category }) => category === 'wall')
+
+it('closes the interior wall above the exit door up to the ceiling', () => {
+  const [x, y, z] = FACTORY_DOOR_HEAD_RENDER_BOX.position
+  const [width, height, depth] = FACTORY_DOOR_HEAD_RENDER_BOX.size
+  expect(x).toBe(0)
+  expect(z).toBe(FACTORY_BOUNDS.maxZ)
+  expect(width).toBeGreaterThanOrEqual(2.4)
+  expect(depth).toBeGreaterThanOrEqual(0.3)
+  expect(y - height / 2).toBeLessThanOrEqual(2.45)
+  expect(y + height / 2).toBeGreaterThanOrEqual(FACTORY_WALL_HEIGHT)
+})
 
 it('pins the approved room bounds and door spawn', () => {
   expect(FACTORY_BOUNDS).toEqual({ minX: -7, maxX: 7, minZ: -5, maxZ: 5 })

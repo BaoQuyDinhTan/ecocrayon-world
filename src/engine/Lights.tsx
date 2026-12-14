@@ -11,12 +11,12 @@ export function Lights() {
   getAsset('generated.stage.lighting')
   return (
     <>
-      <hemisphereLight args={[artPalette.skyHorizon, artPalette.grassDark, 0.72]} />
-      <ambientLight intensity={0.16} />
+      <hemisphereLight args={[artPalette.skyHorizon, artPalette.grassDark, 0.76]} />
+      <ambientLight intensity={0.15} />
       <directionalLight
         castShadow
-        position={[18, 27, 14]}
-        intensity={1.55}
+        position={[16, 28, 18]}
+        intensity={1.5}
         color={artPalette.keyLight}
         shadow-mapSize={[1024, 1024]}
         shadow-camera-left={-32}
@@ -25,10 +25,10 @@ export function Lights() {
         shadow-camera-bottom={-32}
         shadow-camera-near={1}
         shadow-camera-far={78}
-        shadow-bias={-0.0008}
-        shadow-normalBias={0.025}
+        shadow-bias={-0.00045}
+        shadow-normalBias={0.035}
       />
-      <directionalLight position={[-14, 11, -13]} intensity={0.34} color={artPalette.fillLight} />
+      <directionalLight position={[-14, 15, -18]} intensity={0.46} color={artPalette.fillLight} />
     </>
   )
 }

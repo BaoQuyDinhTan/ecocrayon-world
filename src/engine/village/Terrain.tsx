@@ -24,7 +24,7 @@ function meadowPatches(): PatchSpot[] {
     const scale = 1.8 + rand() * 3.4
     if (Math.hypot(x, z) < PLAZA_RADIUS + scale + 1) continue
     if (spots.some((spot) => Math.hypot(spot.x - x, spot.z - z) < spot.scale + scale + 1)) continue
-    const color = [artPalette.meadow, artPalette.meadowWarm, artPalette.grassLight][spots.length % 3]
+    const color = [artPalette.meadow, artPalette.groundSun, artPalette.groundDeep][spots.length % 3]
     spots.push({ x, z, scale, color: color ?? artPalette.meadow })
   }
   return spots
@@ -57,7 +57,7 @@ function MeadowLayers() {
             position={[patch.x + patch.scale * 0.12, 0.0072 + index * 0.0002, patch.z - patch.scale * 0.08]}
             rotation={[-Math.PI / 2, 0, 0]}
             scale={[patch.scale * 0.62, patch.scale * 0.48, 1]}
-            color={[artPalette.meadowWarm, artPalette.grassLight, artPalette.grass][index % 3]}
+            color={[artPalette.meadowWarm, artPalette.groundSun, artPalette.meadow][index % 3]}
           />
         ))}
       </Instances>

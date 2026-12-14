@@ -351,6 +351,17 @@ export const FACTORY_WALL_RENDER_BOXES: readonly LayoutBox[] = FACTORY_WALL_SOLI
   },
 )
 
+/**
+ * Opaque wall head above the closed exit door. The south wall solids keep the
+ * full-height doorway gap so the exit trigger stays reachable, while the
+ * visible infill closes the interior from the door top (2.45 m) to the ceiling
+ * so no sky is visible from any interior camera angle.
+ */
+export const FACTORY_DOOR_HEAD_RENDER_BOX: LayoutBox = {
+  position: [0, 3.22, FACTORY_BOUNDS.maxZ],
+  size: [DOOR_OPENING_HALF * 2 + 0.06, 1.6, WALL_THICKNESS],
+}
+
 const FACTORY_STATION_SOLIDS: readonly SolidVolume[] = FACTORY_STATIONS.map(({ id, x, z }) => ({
   id: `factory.station.${id}`,
   shape: { kind: 'box', x, z, hw: FACTORY_STATION_HALF_WIDTH, hd: FACTORY_STATION_HALF_DEPTH },

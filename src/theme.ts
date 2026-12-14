@@ -15,6 +15,9 @@ export const palette = {
  */
 export const artPalette = {
   grass: palette.leaf,
+  ground: '#74A95B',
+  groundDeep: '#5E9151',
+  groundSun: '#90B96C',
   sun: palette.sun,
   sky: palette.sky,
   cream: palette.cream,
@@ -66,6 +69,11 @@ export const artPalette = {
   flowerBlue: '#7EC8E3',
   instanceTint: '#FFFFFF',
   keyLight: '#FFF1C9',
+  skin: '#F2BE91',
+  skinShade: '#D99A6C',
+  hair: '#5B3C29',
+  chalk: '#F6F0DC',
+  paperShadow: '#D9C7A2',
   fillLight: '#DCEEFF',
   lampLight: '#FFF0C4',
 } as const

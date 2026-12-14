@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { COPY } from '../../../game/data/copy.vi'
 import type { ColorLesson } from '../../../game/data/lessons'
 import { Button } from '../../common/Button'
@@ -10,18 +10,44 @@ import { CarrotArt } from './CarrotArt'
  * The approved simplification replaces drag-and-drop; keyboard users get the
  * same native colour buttons.
  */
-export function ColorMatch({ lesson, done, onAnswer }: {
+export function ColorMatch({ lesson, done, onAnswer, reducedMotion = false }: {
   lesson: ColorLesson
   done: boolean
   onAnswer: (targetId: string) => void
+  reducedMotion?: boolean
 }) {
   const [applied, setApplied] = useState<string | null>(null)
+  const retryTimer = useRef<number | null>(null)
   const appliedTarget = lesson.targets.find((target) => target.id === applied)
+  const correctApplied = applied === lesson.correctTarget
+
+  useEffect(() => () => {
+    if (retryTimer.current !== null) window.clearTimeout(retryTimer.current)
+  }, [])
+
+  function choose(targetId: string) {
+    if (done) return
+    if (retryTimer.current !== null) {
+      window.clearTimeout(retryTimer.current)
+      retryTimer.current = null
+    }
+    setApplied(targetId)
+    onAnswer(targetId)
+    if (targetId === lesson.correctTarget) return
+    if (reducedMotion) {
+      setApplied(null)
+      return
+    }
+    retryTimer.current = window.setTimeout(() => {
+      retryTimer.current = null
+      setApplied(null)
+    }, 520)
+  }
 
   return (
     <article className="lesson-card lesson-stage-card" data-lesson={lesson.id} data-done={done}>
       <div className="lesson-illustration">
-        <CarrotArt variant="outline" fill={appliedTarget?.swatch} />
+        <CarrotArt variant="outline" fill={appliedTarget?.swatch} showFace={done || correctApplied} />
       </div>
       <div className="lesson-copy">
         <p className="lesson-kicker">{COPY['school.instruction.color']}</p>
@@ -34,11 +60,7 @@ export function ColorMatch({ lesson, done, onAnswer }: {
               className="colour-target"
               aria-pressed={applied === target.id}
               disabled={done}
-              onClick={() => {
-                if (done) return
-                setApplied(target.id)
-                onAnswer(target.id)
-              }}
+              onClick={() => choose(target.id)}
             >
               <span className="colour-swatch" aria-hidden="true" style={{ background: target.swatch }} />
               {COPY[target.labelKey]}

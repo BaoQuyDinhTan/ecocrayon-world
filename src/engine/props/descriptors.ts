@@ -381,7 +381,10 @@ function doorParts(door: VillageDoorDescriptor): readonly PropPart[] {
   return [
     faceBoxPart(door.face, door.normal, along, door.height / 2, -0.01, 0.18, door.width + 0.28, door.height + 0.16, artPalette.timberDark),
     faceBoxPart(door.face, door.normal, along, door.height / 2, 0.01, 0.14, door.width, door.height, artPalette.timber),
-    faceBoxPart(door.face, door.normal, along + door.width * 0.28, door.height * 0.48, 0.06, 0.04, 0.08, 0.08, artPalette.sun),
+    faceBoxPart(door.face, door.normal, along, door.height * 0.26, 0.057, 0.02, door.width * 0.64, door.height * 0.24, artPalette.timberLight),
+    faceBoxPart(door.face, door.normal, along, door.height * 0.72, 0.057, 0.02, door.width * 0.5, door.height * 0.2, artPalette.glassDark),
+    faceBoxPart(door.face, door.normal, along, door.height * 0.72, 0.062, 0.024, door.width * 0.04, door.height * 0.2, artPalette.cream),
+    faceBoxPart(door.face, door.normal, along + door.width * 0.3, door.height * 0.48, 0.06, 0.036, 0.08, 0.08, artPalette.sun),
   ]
 }
 
@@ -394,9 +397,11 @@ function windowParts(
   width: number,
 ): readonly PropPart[] {
   return [
-    faceBoxPart(face, normal, along, y, 0, 0.16, width + 0.16, height + 0.16, artPalette.timberDark),
-    faceBoxPart(face, normal, along, y, 0.02, 0.08, width, height, artPalette.glass),
-    faceBoxPart(face, normal, along, y, 0.005, 0.06, 0.07, height, artPalette.cream),
+    faceBoxPart(face, normal, along, y, -0.04, 0.11, width + 0.16, height + 0.16, artPalette.timberDark),
+    faceBoxPart(face, normal, along, y, 0.045, 0.06, width, height, artPalette.glass),
+    faceBoxPart(face, normal, along, y, 0.067, 0.022, 0.07, height, artPalette.cream),
+    faceBoxPart(face, normal, along, y, 0.067, 0.022, width, 0.065, artPalette.cream),
+    faceBoxPart(face, normal, along, y + height / 2 + 0.02, -0.03, 0.2, width + 0.24, 0.1, artPalette.timberDark),
     faceBoxPart(face, normal, along, y - height / 2 - 0.08, -0.03, 0.22, width + 0.24, 0.1, artPalette.timber),
   ]
 }

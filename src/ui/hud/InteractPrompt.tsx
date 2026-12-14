@@ -7,6 +7,7 @@ import { useActiveSave, useSession } from '../../game/session'
 import { isCompletedZone } from '../../game/practice'
 import { isUnlocked } from '../../game/world'
 import { NotebookIcon, type NotebookIconName } from '../common/NotebookIcon'
+import { FACTORY_STATION_ICONS } from '../common/factoryIcons'
 
 const GARDEN_PROMPTS: Record<GardenAction, { key: CopyKey; icon: NotebookIconName }> = {
   plant: { key: 'prompt.garden.plant', icon: 'seed' },
@@ -61,7 +62,7 @@ export function InteractPrompt() {
       )}
       {!garden && choosingColour && (
         <p className="hud-chip hud-interact-pill hud-mix-choose" data-mix-choose="true">
-          <NotebookIcon name="gear" />
+          <NotebookIcon name={FACTORY_STATION_ICONS.mix} />
           <span>{COPY['factory.mix.choose']}</span>
           <span className="hud-mix-pots">
             {FACTORY_COLOURS.map((colour, index) => (
@@ -76,7 +77,7 @@ export function InteractPrompt() {
       {!garden && !choosingColour && factoryStep !== null && factoryStatus === 'current' && factoryActionable && factoryCanStart && !dryRunning && (
         <p className="hud-chip hud-interact-pill">
           <kbd className="hud-keycap">{COPY['controls.key.interact']}</kbd>{' '}
-          <NotebookIcon name="gear" />
+          <NotebookIcon name={FACTORY_STATION_ICONS[factoryStep.id]} />
           <span>
             <strong>{COPY[factoryStep.stationKey]}</strong>
             {' · '}
@@ -86,7 +87,7 @@ export function InteractPrompt() {
       )}
       {!garden && factoryStep !== null && dryRunning && (
         <p className="hud-chip hud-interact-pill">
-          <NotebookIcon name="gear" />
+          <NotebookIcon name={FACTORY_STATION_ICONS[factoryStep.id]} />
           <span>
             <strong>{COPY[factoryStep.stationKey]}</strong>
             {' · '}

@@ -2,10 +2,12 @@ import { Merged } from '@react-three/drei'
 import { artPalette } from '../../../theme'
 import { HERO_FOOTPRINTS } from '../../worldLayout'
 import { MERGED_MESHES } from './shared'
+import { LandmarkSign } from '../signage'
 
 export function Factory() {
   const rect = HERO_FOOTPRINTS.factory
   return (
+    <>
     <Merged meshes={MERGED_MESHES} castShadow receiveShadow>
       {(Box, Cylinder, Cone) => (
         <>
@@ -18,6 +20,19 @@ export function Factory() {
           <Box position={[0, 4.18, -rect.hd - 0.1]} scale={[rect.hw * 2 + 0.55, 0.4, 0.28]} color={artPalette.roofDark} />
           <Box position={[rect.hw + 0.1, 4.18, 0]} scale={[0.28, 0.4, rect.hd * 2]} color={artPalette.roofDark} />
           <Box position={[-rect.hw - 0.1, 4.18, 0]} scale={[0.28, 0.4, rect.hd * 2]} color={artPalette.roofDark} />
+          {/* cream string course, corner pilasters and downpipes give the shell depth */}
+          <Box position={[0, 3.52, -rect.hd - 0.04]} scale={[rect.hw * 2 + 0.08, 0.18, 0.14]} color={artPalette.plasterCool} />
+          <Box position={[0, 3.52, rect.hd + 0.04]} scale={[rect.hw * 2 + 0.08, 0.18, 0.14]} color={artPalette.plasterCool} />
+          <Box position={[rect.hw + 0.04, 3.52, 0]} scale={[0.14, 0.18, rect.hd * 2 + 0.08]} color={artPalette.plasterCool} />
+          <Box position={[-rect.hw - 0.04, 3.52, 0]} scale={[0.14, 0.18, rect.hd * 2 + 0.08]} color={artPalette.plasterCool} />
+          {[-1, 1].map((side) => (
+            <group key={side}>
+              <Box position={[side * (rect.hw - 0.13), 2.15, -rect.hd + 0.02]} scale={[0.26, 3.3, 0.12]} color={artPalette.plasterWarm} />
+              <Box position={[side * (rect.hw - 0.13), 3.84, -rect.hd - 0.06]} scale={[0.34, 0.16, 0.22]} color={artPalette.timberDark} />
+              <Cylinder position={[side * (rect.hw - 0.47), 2.1, -rect.hd + 0.005]} scale={[0.055, 3.25, 0.055]} color={artPalette.metal} />
+              <Cylinder position={[side * (rect.hw - 0.47), 3.68, -rect.hd + 0.005]} scale={[0.08, 0.14, 0.08]} color={artPalette.metalLight} />
+            </group>
+          ))}
 
           {/* tall chimney with pigment bands, no smoke plume */}
           <Cylinder position={[2.4, 4.9, 1.8]} scale={[0.62, 3.8, 0.62]} color={artPalette.plasterWarm} />
@@ -45,5 +60,7 @@ export function Factory() {
         </>
       )}
     </Merged>
+    <LandmarkSign zone="factory" position={[0, 2.75, -rect.hd - 0.145]} rotation={[0, Math.PI, 0]} width={1.86} height={0.42} />
+    </>
   )
 }

@@ -37,6 +37,7 @@ import {
   GARDEN_TRELLIS_LOCAL_X,
 } from '../gardenPoints'
 import { MERGED_MESHES, type Part } from './shared'
+import { LandmarkSign } from '../signage'
 
 const gardenRect = HERO_FOOTPRINTS.garden
 
@@ -57,6 +58,7 @@ export function Garden() {
   const beds: Array<[number, number]> = GARDEN_BED_LOCALS.map(({ x, z }) => [x, z])
 
   return (
+    <>
     <Merged meshes={MERGED_MESHES} castShadow receiveShadow>
       {(Box, Cylinder, Cone, Sphere) => (
         <>
@@ -70,6 +72,26 @@ export function Garden() {
             <GardenRail key={`cap-${index}`} Box={Box} box={box} color={artPalette.leaf} />
           ))}
           <GardenRail Box={Box} box={GARDEN_ARCH_BOX} color={artPalette.leaf} />
+          {/* shallow pitched arbor roof above the gate */}
+          <Box position={[GARDEN_ARCH_BOX.position[0] - gardenRect.x, 3.06, -0.76]} rotation={[-0.24, 0, 0]} scale={[0.5, 0.14, 1.7]} color={artPalette.leafDark} />
+          <Box position={[GARDEN_ARCH_BOX.position[0] - gardenRect.x, 3.06, 0.76]} rotation={[0.24, 0, 0]} scale={[0.5, 0.14, 1.7]} color={artPalette.leafDark} />
+          <Sphere position={[GARDEN_ARCH_BOX.position[0] - gardenRect.x, 3.44, 0]} scale={[0.2, 0.14, 0.3]} color={artPalette.leaf} />
+          {[-1.3, -0.55, 0.55, 1.3].map((z, index) => (
+            <group key={z}>
+              <Sphere
+                position={[GARDEN_ARCH_BOX.position[0] - gardenRect.x - 0.22, 2.92 - Math.abs(z) * 0.06, z]}
+                scale={[0.22, 0.16, 0.24]}
+                color={index % 2 === 0 ? artPalette.leaf : artPalette.leafLight}
+              />
+              {index % 2 === 0 && (
+                <Sphere
+                  position={[GARDEN_ARCH_BOX.position[0] - gardenRect.x - 0.34, 2.86, z + 0.12]}
+                  scale={[0.09, 0.09, 0.09]}
+                  color={artPalette.flowerPink}
+                />
+              )}
+            </group>
+          ))}
 
           {/* pickets give the collider rails a readable fence silhouette */}
           {GARDEN_FENCE.flatMap((rail, railIndex) => {
@@ -236,6 +258,21 @@ export function Garden() {
         </>
       )}
     </Merged>
+    <LandmarkSign
+      zone="garden"
+      position={[GARDEN_ARCH_BOX.position[0] - gardenRect.x - GARDEN_ARCH_BOX.size[0] / 2 - 0.015, 2.68, 0]}
+      rotation={[0, -Math.PI / 2, 0]}
+      width={2.5}
+      height={0.32}
+    />
+    <LandmarkSign
+      zone="garden"
+      position={[-4.05 - 0.085, 1.6, -3]}
+      rotation={[0, -Math.PI / 2, 0]}
+      width={0.82}
+      height={0.38}
+    />
+    </>
   )
 }
 

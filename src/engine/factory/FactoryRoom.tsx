@@ -12,6 +12,7 @@ import { artPalette } from '../../theme'
 import { MERGED_MESHES } from '../village/buildings/shared'
 import { AuthoredProps, ExteriorProps } from '../village/props/ExteriorProp'
 import {
+  FACTORY_DOOR_HEAD_RENDER_BOX,
   FACTORY_THRESHOLD_RENDER_BOX,
   FACTORY_WALL_HEIGHT,
   FACTORY_WALL_RENDER_BOXES,
@@ -83,6 +84,18 @@ export function FactoryRoom() {
                 />
               </group>
             ))}
+
+            {/* opaque wall head above the exit door; closes the doorway void to the ceiling */}
+            <Box
+              position={FACTORY_DOOR_HEAD_RENDER_BOX.position}
+              scale={FACTORY_DOOR_HEAD_RENDER_BOX.size}
+              color={artPalette.plaster}
+            />
+            <Box
+              position={[0, FACTORY_WALL_HEIGHT - 0.32, FACTORY_BOUNDS.maxZ]}
+              scale={[FACTORY_DOOR_HEAD_RENDER_BOX.size[0] + 0.04, 0.22, FACTORY_DOOR_HEAD_RENDER_BOX.size[2] + 0.08]}
+              color={artPalette.timberDark}
+            />
 
             {/* high windows and the eight-colour process band */}
             {[-4.6, -1.55, 1.55, 4.6].map((x) => (
