@@ -1004,3 +1004,11 @@ revisit 1/1. Full journey not rerun in this fix round.
 - Results: 13/13 new browser tests passed; full unit suite 71 files / 842 tests passed with `NODE_OPTIONS=--no-experimental-webstorage`; typecheck, lint and build passed.
 - Software-GL note: the collision/steps specs run with `trace: off` because trace capture races context teardown on this host. The factory file retains its evidence-based 150 s ceiling.
 - Next: independent 11A.6 review, then 11B camera.
+
+## 2026-12-14 — Stage 11A.6 follow-up hardening
+
+- Added console-error assertions to both new browser specs, split the published-route proof into school and factory route walks, and added a unit parity test for the serialized distance oracle.
+- Shared the engine's `PLAYER_RADIUS`, `PLAYER_HEIGHT`, and `BODY_FOOT_EPSILON` with the recorder; `walkTo` now clears stale movement keys and reports yaw/focus on timeout.
+- Reframed E02 and E04 after shots with a real mouse orbit; added review-scaled 1280×720 and 1920×1080 pairs for the supplied human `before` screenshots.
+- Results on HEAD: new specs 14/14 passed; unit suite 72 files / 843 tests passed with `NODE_OPTIONS=--no-experimental-webstorage`; typecheck and lint passed. Garden (2/2) and factory (4/4) passed earlier on this branch; a later combined rerun on the degraded software-GL host hit intermittent movement stalls and timeouts, and full-journey still stalls in the walk helper near the garden gate.
+- No gameplay code changed in this follow-up. Existing helper navigation flakiness remains a follow-up concern; browser specs use `trace: off` because trace capture races software-GL teardown on this host.
