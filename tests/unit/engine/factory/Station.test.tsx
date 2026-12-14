@@ -81,26 +81,20 @@ function factorySave(steps: ReturnType<typeof completedSave>['progress']['factor
   }
 }
 
-it('removes the station-label DOM when the active scene returns to the village', async () => {
+it('renders no persistent station label DOM in the factory or village', async () => {
   act(() => useGame.setState({ state: factorySave([]) }))
   await act(async () => root.render(<FactoryRoom />))
-  expect(container.querySelectorAll('.factory-station-label')).toHaveLength(8)
+  expect(container.querySelectorAll('.factory-station-label')).toHaveLength(0)
 
   act(() => useGame.setState({
     state: { ...factorySave([]), world: { ...factorySave([]).world, sceneId: 'village' } },
   }))
-
   expect(container.querySelectorAll('.factory-station-label')).toHaveLength(0)
 })
 
-it('uses the locked copy for a done station and the current status for the next one', async () => {
+it('does not expose station copy through world-space labels', async () => {
   act(() => useGame.setState({ state: factorySave(['receive']) }))
   await act(async () => root.render(<FactoryRoom />))
-
-  const done = container.querySelector('[data-station-id="receive"]')
-  const current = container.querySelector('[data-station-id="wash"]')
-  expect(done?.getAttribute('data-station-status')).toBe('done')
-  expect(done?.querySelector('span')?.textContent).toBe(COPY['factory.station.locked'])
-  expect(current?.getAttribute('data-station-status')).toBe('current')
-  expect(current?.querySelector('span')?.textContent).toBe(COPY['factory.progress.current'])
+  expect(container.querySelector('[data-station-id="receive"]')).toBeNull()
+  expect(container.querySelector('[data-station-id="wash"]')).toBeNull()
 })

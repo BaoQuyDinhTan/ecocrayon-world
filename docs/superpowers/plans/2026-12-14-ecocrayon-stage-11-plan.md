@@ -668,13 +668,13 @@ both sizes; practice school still isolated.
 dim/lock; education line only for current; fits 1280×720; no focusable controls;
 screen reader announces state; factory flow unchanged.
 
-- [ ] **Step 1: Write failing tests** for 8 rows, current/done/upcoming classes,
+- [x] **Step 1: Write failing tests** for 8 rows, current/done/upcoming classes,
   `aria-current`, education line, and no station labels in the 3D scene.
-- [ ] **Step 2: Run** focused tests. Expected: FAIL.
-- [ ] **Step 3: Implement** the rail and move it out of `hud-lower` into the free
+- [x] **Step 2: Run** focused tests. Expected: FAIL.
+- [x] **Step 3: Implement** the rail and move it out of `hud-lower` into the free
   left factory area; keep the bottom interaction prompt.
-- [ ] **Step 4: Run** focused tests. Expected: PASS.
-- [ ] **Step 5: Commit** `feat: add the factory eight-step process rail`.
+- [x] **Step 4: Run** focused tests. Expected: PASS.
+- [x] **Step 5: Commit** `feat: add the factory eight-step process rail`.
 
 ### Task 11E.2 — Remove persistent labels, add compact 3D state
 
@@ -694,12 +694,12 @@ screen reader announces state; factory flow unchanged.
 and upcoming compact; no text through walls; machinery/animations unobscured;
 existing station interaction unchanged.
 
-- [ ] **Step 1: Write failing tests** asserting no `.factory-station-label`
+- [x] **Step 1: Write failing tests** asserting no `.factory-station-label`
   elements and a beacon with the correct status.
-- [ ] **Step 2: Run** focused tests. Expected: FAIL on old Html labels.
-- [ ] **Step 3: Implement** the beacon; remove the label import/CSS.
-- [ ] **Step 4: Run** focused tests. Expected: PASS.
-- [ ] **Step 5: Commit** `feat: replace persistent factory labels with beacons`.
+- [x] **Step 2: Run** focused tests. Expected: FAIL on old Html labels.
+- [x] **Step 3: Implement** the beacon; remove the label import/CSS.
+- [x] **Step 4: Run** focused tests. Expected: PASS.
+- [x] **Step 5: Commit** `feat: replace persistent factory labels with beacons`.
 
 ### Task 11E.3 — Factory browser/full-flow evidence
 
@@ -716,13 +716,13 @@ existing station interaction unchanged.
 overlap at either size; no text through walls; dry/mix/pack prompts intact; no
 console errors.
 
-- [ ] **Step 1: Write failing E2E** for the tracker/absence of labels at both
+- [x] **Step 1: Write failing E2E** for the tracker/absence of labels at both
   sizes and full 8-step flow.
-- [ ] **Step 2: Run** `npx playwright test tests/e2e/factory-hud.spec.ts --project=chromium-hooks`.
+- [x] **Step 2: Run** `npx playwright test tests/e2e/factory-hud.spec.ts --project=chromium-hooks`.
   Expected: FAIL on old labels.
-- [ ] **Step 3: Fix** any layout/flow regression.
-- [ ] **Step 4: Run** factory specs + full journey segment. Expected: PASS.
-- [ ] **Step 5: Commit** `test: prove factory contextual guidance and flow`.
+- [x] **Step 3: Fix** any layout/flow regression.
+- [x] **Step 4: Run** factory specs + full journey segment. Expected: PASS.
+- [x] **Step 5: Commit** `test: prove factory contextual guidance and flow`.
 
 ---
 

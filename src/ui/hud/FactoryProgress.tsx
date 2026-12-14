@@ -1,10 +1,10 @@
 import { COPY } from '../../game/data/copy.vi'
 import { FACTORY_STEPS } from '../../game/data/factoryProcess'
-import { nextStep } from '../../game/factory'
+import { factoryStepStatus, nextStep } from '../../game/factory'
 import { useActiveSave, useActiveScene } from '../../game/session'
-import { ProgressDots } from '../common/ProgressDots'
+import { NotebookIcon } from '../common/NotebookIcon'
 
-/** Eight-dot factory progress, visible only while the factory is the active scene. */
+/** Contextual eight-step process rail; only the current row carries the lesson. */
 export function FactoryProgress() {
   const state = useActiveSave()
   const scene = useActiveScene()
@@ -15,7 +15,6 @@ export function FactoryProgress() {
   const currentIndex = current === null
     ? -1
     : FACTORY_STEPS.findIndex(({ id }) => id === current)
-  const currentStep = currentIndex === -1 ? null : FACTORY_STEPS[currentIndex] ?? null
 
   return (
     <section
@@ -24,21 +23,39 @@ export function FactoryProgress() {
       aria-live="polite"
       aria-atomic="true"
     >
-      <p className="hud-factory-count">
-        {`${completed}/${FACTORY_STEPS.length} ${COPY['factory.progress.unit']}`}
-      </p>
-      <ProgressDots
-        total={FACTORY_STEPS.length}
-        completed={completed}
-        currentIndex={currentIndex}
-        label={COPY['factory.progress.steps']}
-        labels={FACTORY_STEPS.map(({ stationKey }) => COPY[stationKey])}
-      />
-      {currentStep !== null && (
-        <p className="hud-factory-education">
-          {COPY[currentStep.educationKey]}
-        </p>
-      )}
+      <h2 className="hud-factory-title">
+        <span>{COPY['factory.progress.title']}</span>
+        <span className="hud-factory-count">{`${completed}/${FACTORY_STEPS.length} ${COPY['factory.progress.unit']}`}</span>
+      </h2>
+      <ol className="factory-rail-list" aria-label={COPY['factory.progress.steps']}>
+        {FACTORY_STEPS.map((step, index) => {
+          const status = factoryStepStatus(state, step.id)
+          const stateLabel = status === 'done'
+            ? COPY['factory.progress.done']
+            : status === 'current'
+              ? COPY['factory.progress.current']
+              : COPY['factory.station.locked']
+          return (
+            <li
+              key={step.id}
+              className="factory-rail-row"
+              data-state={status}
+              data-station-id={step.id}
+              aria-current={index === currentIndex ? 'step' : undefined}
+            >
+              <span className="factory-rail-number">{index + 1}</span>
+              <span className="factory-rail-name">{COPY[step.stationKey]}</span>
+              <span className="factory-rail-icon" aria-hidden="true">
+                <NotebookIcon name={status === 'done' ? 'check' : status === 'current' ? 'gear' : 'lock'} />
+              </span>
+              <span className="factory-rail-state-text">{stateLabel}</span>
+              {status === 'current' && (
+                <span className="hud-factory-education">{COPY[step.educationKey]}</span>
+              )}
+            </li>
+          )
+        })}
+      </ol>
     </section>
   )
 }

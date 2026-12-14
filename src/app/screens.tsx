@@ -130,8 +130,8 @@ function WorldScreen() {
         <HudActions mapVisible={mapVisible} onToggleMap={() => setMapVisible(!mapVisible)} />
       </div>
       <WorldMiniMap key={`map-${worldEpoch}`} visible={mapVisible && activeScene === 'village'} />
+      <FactoryProgress />
       <div className="hud-lower">
-        <FactoryProgress />
         <InteractPrompt />
         <ObjectiveBar />
         {mode === 'practice' && !panelOpen && (

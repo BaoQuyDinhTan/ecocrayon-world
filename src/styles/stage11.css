@@ -43,3 +43,22 @@
   .lesson-stage-card { grid-template-columns: minmax(0, 1fr); }
   .silhouette-choices { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Factory contextual rail */
+.world-screen > .hud-factory-progress { grid-area: 2 / 1; align-self: start; justify-self: start; z-index: 1; min-width: 0; pointer-events: none; }
+.hud-factory-progress { display: grid; gap: 6px; width: min(100%, 15rem); padding: 10px; background: var(--notebook-paper); }
+.hud-factory-title { display: flex; justify-content: space-between; gap: 8px; margin: 0; font-size: .88rem; font-weight: 850; }
+.factory-rail-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.factory-rail-row { display: grid; grid-template-columns: 22px minmax(0, 1fr) 18px; align-items: center; gap: 6px; min-height: 32px; padding: 3px 6px; border: 1px solid transparent; border-radius: 8px; font-size: .72rem; font-weight: 800; }
+.factory-rail-row[data-state='done'] { color: var(--notebook-quiet); background: color-mix(in srgb, var(--notebook-selected) 70%, transparent); }
+.factory-rail-row[data-state='current'] { border-color: var(--notebook-edge); background: var(--notebook-action); box-shadow: 0 2px 0 var(--notebook-edge); }
+.factory-rail-row[data-state='upcoming'] { color: var(--notebook-quiet); opacity: .82; }
+.factory-rail-number { text-align: center; font-variant-numeric: tabular-nums; }
+.factory-rail-name { min-width: 0; overflow-wrap: anywhere; line-height: 1.15; }
+.factory-rail-icon { display: grid; place-items: center; }
+.factory-rail-icon .notebook-icon { width: 14px; height: 14px; }
+.factory-rail-state-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.factory-rail-row .hud-factory-education { grid-column: 1 / -1; margin: 1px 0 3px 28px; font-size: .66rem; line-height: 1.2; text-align: left; }
+@media (max-width: 960px) {
+  .world-screen > .hud-factory-progress { grid-area: 3 / 1; }
+}

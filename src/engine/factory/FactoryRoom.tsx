@@ -6,7 +6,7 @@ import {
   FACTORY_STATIONS,
   factoryStepStatus,
 } from '../../game/factory'
-import { useActiveSave, useActiveScene, useSession } from '../../game/session'
+import { useActiveSave, useSession } from '../../game/session'
 import { getAsset } from '../assets/registry'
 import { artPalette } from '../../theme'
 import { MERGED_MESHES } from '../village/buildings/shared'
@@ -34,7 +34,6 @@ export function FactoryRoom() {
   getAsset('generated.stage.factory')
   const state = useActiveSave()
   const factoryColour = useSession((session) => session.factoryColour)
-  const labelsVisible = useActiveScene() === 'factory'
 
   return (
     <group>
@@ -152,7 +151,6 @@ export function FactoryRoom() {
             x={station.x}
             z={station.z}
             status={factoryStepStatus(state, station.id)}
-            showLabel={labelsVisible}
             colour={station.id === 'mix' ? factoryColour : null}
           />
         )

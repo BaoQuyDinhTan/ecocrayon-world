@@ -1,5 +1,4 @@
-import { Html, Merged } from '@react-three/drei'
-import { COPY } from '../../game/data/copy.vi'
+import { Merged } from '@react-three/drei'
 import type { FactoryStep } from '../../game/data/factoryProcess'
 import type { FactoryStepStatus } from '../../game/factory'
 import { artPalette } from '../../theme'
@@ -11,12 +10,6 @@ const STATUS_COLOR: Record<FactoryStepStatus, string> = {
   done: artPalette.leaf,
   current: artPalette.sun,
   upcoming: artPalette.sky,
-}
-
-function statusLabel(status: FactoryStepStatus): string {
-  return status === 'current'
-    ? COPY['factory.progress.current']
-    : COPY['factory.station.locked']
 }
 
 /**
@@ -31,21 +24,16 @@ export function Station({
   x,
   z,
   status,
-  showLabel,
   colour = null,
 }: {
   step: FactoryStep
   x: number
   z: number
   status: FactoryStepStatus
-  showLabel: boolean
   /** Ephemeral station-6 pot choice; null everywhere else. */
   colour?: string | null
 }) {
   const accent = STATUS_COLOR[status]
-  // Pull the outer labels inward so the HUD's top-right cluster does not cover
-  // the current station's sign at 1280.
-  const labelX = x > 4 ? -0.8 : x < -4 ? 0.8 : 0
   return (
     <group position={[x, 0, z]}>
       {/* cabinet, front panel, accent, worktop and backboard in one batch */}
@@ -73,19 +61,17 @@ export function Station({
       </mesh>
 
       <MachineFx step={step.id} done={status === 'done'} colour={colour} />
-      {showLabel && (
-        <Html center distanceFactor={8} position={[labelX, 1.46, 0]}>
-          <div
-            className={`factory-station-label factory-station-label--${status}`}
-            data-station-id={step.id}
-            data-station-status={status}
-            aria-hidden="true"
-          >
-            <strong>{COPY[step.stationKey]}</strong>
-            <span>{statusLabel(status)}</span>
-          </div>
-        </Html>
-      )}
+      {/* Compact world-space state: no text, no DOM overlay, occluded by walls. */}
+      <mesh position={[0, status === 'current' ? 1.78 : 1.54, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[status === 'current' ? 0.2 : 0.1, status === 'current' ? 0.045 : 0.035, 8, 18]} />
+        <meshStandardMaterial
+          color={accent}
+          emissive={status === 'current' ? accent : '#000000'}
+          emissiveIntensity={status === 'current' ? 0.9 : 0.1}
+          roughness={0.6}
+          metalness={0}
+        />
+      </mesh>
     </group>
   )
 }

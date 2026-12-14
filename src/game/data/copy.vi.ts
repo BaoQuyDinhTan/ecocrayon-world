@@ -96,6 +96,8 @@ export const COPY = {
   'factory.progress.step': 'Bước',
   'factory.progress.unit': 'bước',
   'factory.progress.current': 'Đang làm',
+  'factory.progress.done': 'Đã xong',
+  'factory.progress.title': 'Quy trình 8 bước',
   'factory.progress.drying': 'Đang sấy khô nguyên liệu…',
   'prompt.studio': 'Vào xưởng vẽ',
   'prompt.gallery': 'Vào phòng tranh',

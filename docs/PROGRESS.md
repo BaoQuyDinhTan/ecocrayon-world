@@ -1042,3 +1042,10 @@ revisit 1/1. Full journey not rerun in this fix round.
 - Added `CarrotArt`, new copy keys, `currentLessonIndex`, and stage11 school layout CSS.
 - Updated school shell/unit and journey E2E tests; unit suite 74 files / 847 tests passed; journey-school E2E 1/1 (21.9s); typecheck/lint pass.
 - Next: 11E factory contextual labels/tracker.
+
+## 2026-12-14 — Stage 11E Factory contextual guidance
+
+- Removed all persistent Drei Html station labels; stations now carry only a compact 3D accent ring (current larger/emissive; completed/upcoming smaller).
+- Replaced bottom dots with a left contextual eight-row process rail: number, station name, done/current/upcoming state, current education line, `x/8 bước`, `aria-current="step"` and one polite live region.
+- Updated factory progress/Station unit tests; full unit suite 74 files / 847 tests passed; typecheck/lint pass.
+- Next: 11F studio workspace.
