@@ -178,3 +178,15 @@ listed above and passed to Stage 10/manual acceptance.
 | 200% coverage | Title (Stage 9) and credits (Stage 10) have 640×360 captures; other screens remain responsive-review only. | `after-credits-640.png` |
 | Draw calls | 96 village / 86 factory are above the 80-call warning; accepted for the demo, recorded as optimization debt, never a CI failure. | `docs/perf-report.md` |
 | Main-save write failure | The persistence adapter still swallows a sustained write failure without a banner; documented as a hardening limitation. | `docs/OVERNIGHT-REPORT.md` §8 |
+
+## Stage 11 resolution (2026-12-14)
+
+- Resolved: school gable/roof holes, factory open ceiling/sky, entrance step
+  alignment, prop collider/render mismatch, factory camera escape, persistent
+  factory labels, three-column school, small studio canvas, generic gallery and
+  contradictory gallery practice.
+- Remaining human/visual items: character/animation polish beyond proportions
+  and existing motion; deeper material/lighting art direction; reference-machine
+  frame-time/FPS/heap certification; real screen-reader speech and subjective
+  child feel. Cosmetic factory storage/trim and other residual prop intersections
+  stay tracked here for Stage 12/human review.

@@ -208,3 +208,20 @@ Record the reviewer, date, machine/GPU and any new cosmetic issues in this file
 or `docs/design/VISUAL-DEBT.md`. Do not announce release certification from the
 headless sample alone. The automated gates and `stage-10` tag are a release
 candidate, not the human aesthetic or real-GPU sign-off requested here.
+
+## 8. Stage 11 human testing route (one pass)
+
+1. Open the production demo at 1280×720 and repeat at 1920×1080.
+2. Title → avatar → tutorial → walk to the School. Walk into the entrance step: the avatar should step up/over the riser without sinking; open the School.
+3. School: confirm only one lesson is visible, progress reads `Bài 1/3`, audio plays the carrot pronunciation (if available), answer the English word, click Next, fill the uncoloured carrot by clicking Cam, click Next, choose the carrot silhouette (no visible answer names), finish, see the completion stamp and close.
+4. Leave School; walk the school roof silhouette from the plaza: the front/back gables should be closed (no sky/attic hole).
+5. Enter the Garden via the gate; walk into the watering can/bed/fence: the avatar stops/slides outside them; plant, water three times, harvest using the bed/can prompts; leave via the north dogleg.
+6. Walk to the Factory; test sprinting diagonally into the exterior crate/barrel and doorway step; enter. Inside, rotate the camera 360° at the door, corners and stations: the camera must stay inside the room, below the ceiling and never show the exterior void. Confirm no floating station labels obscure the machines; the left `Quy trình 8 bước` rail highlights the current station and shows its short education line while all eight steps work.
+7. Complete the eight factory steps, return to the plaza; check the factory exterior roof/wall shell and step.
+8. Enter the Studio: canvas should be substantially larger; check the three labelled tool groups, brush dots, selected colour check, eraser active state, undo, clear confirmation and save success/failure. Draw with the mouse and with keyboard arrows + Space; save; confirm the painting appears.
+9. Walk to the Gallery; confirm the exhibition wall, prominent player painting, two clearly labelled sample frames and no duplicate “Tranh của em”; title and hang the painting, confirm the completion status and open the certificate.
+10. Revisit the completed Gallery: confirm the prompt says `Tham quan phòng tranh`, E opens a read-only visitor wall (no practice choice, no hang form, no `Luyện tập — không treo`), and the durable save/rewards do not change.
+11. Revisit another completed zone (e.g. School): practice choice, `Luyện tập`, exit pose restore and durable byte-identity still work.
+12. Pause → Settings → reset; verify fresh plaza/save; reload mid-zone and confirm saved progress; check reduced-motion path, console clean, and both desktop sizes.
+
+Record real GPU/FPS/heap numbers separately on the reference machine; automated software-GL results are not certification.
