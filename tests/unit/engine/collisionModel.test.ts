@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { cameraBlockerBoxes } from '../../../src/engine/camera/cameraBlockers'
 import { distanceToPoint } from '../../../src/engine/collision/colliders'
-import { collisionDebugEnabled } from '../../../src/engine/collision/CollisionDebug'
+import { collisionDebugEnabled } from '../../../src/engine/collision/debugFlag'
 import type { CameraVolume, Footprint, WorldModel } from '../../../src/engine/collision/modelTypes'
 import {
   FACTORY_MODEL,

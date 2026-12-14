@@ -1,8 +1,10 @@
+import { Html } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import { useRef } from 'react'
 import { DoubleSide } from 'three'
 import type { Group } from 'three'
 import { getPlayerPose } from '../player/pose'
+import { collisionDebugEnabled } from './debugFlag'
 import type { CameraVolume, Footprint, InteractionClearance, SolidVolume, WalkableSurface, WorldModel } from './modelTypes'
 
 const SOLID_COLOUR = '#d64545'
@@ -19,16 +21,6 @@ const debugMaterial = {
   depthTest: false,
   depthWrite: false,
 } as const
-
-/** The overlay is compiled into the app but only reachable in a dev/hooks build. */
-export function collisionDebugEnabled(
-  dev: boolean,
-  testHooks: string | undefined,
-  search: string,
-): boolean {
-  if (!dev && testHooks !== '1') return false
-  return new URLSearchParams(search).get('collisionDebug') === '1'
-}
 
 function FootprintMesh({
   shape,
@@ -123,10 +115,14 @@ function PlayerFootprint() {
 }
 
 /**
- * Dev/test-only wireframe overlay for the same `WorldModel` the player and
- * camera consume. It is a pure read: no collision, camera or input writes.
+ * Dev/test-only wireframe overlay for the same `WorldModel` the player
+ * consumes. Camera blockers still come from the 11B.1 projection. It is a pure
+ * read: no collision, camera or input writes.
  */
 export function CollisionDebug({ model }: { model: WorldModel }) {
+  const search = typeof window === 'undefined' ? '' : window.location.search
+  if (!collisionDebugEnabled(import.meta.env.DEV, import.meta.env.VITE_TEST_HOOKS, search)) return null
+
   return (
     <group name="collision-debug">
       {model.solids.map((solid) => <SolidDebug key={solid.id} solid={solid} />)}
@@ -136,6 +132,25 @@ export function CollisionDebug({ model }: { model: WorldModel }) {
         <ClearanceDebug key={clearance.id} clearance={clearance} />
       ))}
       <PlayerFootprint />
+      <Html position={[0, 3.4, 0]} center style={{ pointerEvents: 'none' }}>
+        <div
+          className="collision-debug-legend"
+          data-collision-debug="1"
+          style={{
+            background: 'rgba(20, 26, 20, 0.82)',
+            borderRadius: '0.25rem',
+            color: '#f8f4e6',
+            fontFamily: 'monospace',
+            fontSize: '0.7rem',
+            lineHeight: 1.4,
+            padding: '0.25rem 0.5rem',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          solids {model.solids.length} · walkable {model.surfaces.length} · camera{' '}
+          {model.cameraVolumes.length} · clearance {model.interactionClearances.length}
+        </div>
+      </Html>
     </group>
   )
 }

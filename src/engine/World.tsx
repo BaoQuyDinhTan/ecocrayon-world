@@ -1,5 +1,5 @@
 import { Canvas } from '@react-three/fiber'
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useActiveScene, type Session } from '../game/session'
 import { useGame } from '../game/store'
 import { isUnlocked } from '../game/world'
@@ -15,7 +15,6 @@ import {
 import { INITIAL_ORBIT } from './camera/orbit'
 import type { CameraInputProps } from './camera/cameraInput'
 export type { CameraInput, CameraStatus } from './camera/cameraInput'
-import { CollisionDebug, collisionDebugEnabled } from './collision/CollisionDebug'
 import { FACTORY_MODEL, modelForScene } from './collision/worldModels'
 import { FactoryRoom } from './factory/FactoryRoom'
 import { FactoryTrigger } from './factory/FactoryTrigger'
@@ -23,6 +22,13 @@ import { Lights } from './Lights'
 import { Player } from './player/Player'
 import { registerRenderer } from './rendererInfo'
 import { Village } from './village/Village'
+
+// Production builds compile the debug overlay out entirely; dev/hooks builds
+// load its chunk only when the URL opts in.
+const COLLISION_DEBUG_BUILD = import.meta.env.DEV || import.meta.env.VITE_TEST_HOOKS === '1'
+const LazyCollisionDebug = COLLISION_DEBUG_BUILD
+  ? lazy(() => import('./collision/CollisionDebug').then((module) => ({ default: module.CollisionDebug })))
+  : null
 
 /**
  * The 3D world. The phase-2 camera rig starts in a true third-person view
@@ -36,11 +42,9 @@ export function World({ frameloop, ...controls }: { frameloop: Session['frameloo
   const activeScene = useActiveScene()
   const gardenUnlocked = useGame((store) => isUnlocked(store.state, 'garden'))
   const worldModel = activeScene === 'factory' ? FACTORY_MODEL : modelForScene('village', gardenUnlocked)
-  const showCollisionDebug = collisionDebugEnabled(
-    import.meta.env.DEV,
-    import.meta.env.VITE_TEST_HOOKS,
-    typeof window === 'undefined' ? '' : window.location.search,
-  )
+  const showCollisionDebug = COLLISION_DEBUG_BUILD
+    && typeof window !== 'undefined'
+    && window.location.search.includes('collisionDebug=1')
   const orbitRef = useRef({
     ...INITIAL_ORBIT,
     yaw: activeScene === 'factory' ? Math.PI : INITIAL_ORBIT.yaw,
@@ -89,7 +93,11 @@ export function World({ frameloop, ...controls }: { frameloop: Session['frameloo
           <FactoryTrigger />
         </group>
       )}
-      {showCollisionDebug && <CollisionDebug model={worldModel} />}
+      {showCollisionDebug && LazyCollisionDebug && (
+        <Suspense fallback={null}>
+          <LazyCollisionDebug model={worldModel} />
+        </Suspense>
+      )}
       {/* Camera resolves the obstruction before Player reads hidePlayer, so the
           avatar never remains visible for a frame at the closest rung. */}
       <CameraRig reducedMotion={reducedMotion} orbitRef={orbitRef} keysRef={keysRef} {...controls} />
