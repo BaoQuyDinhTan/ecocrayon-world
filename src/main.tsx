@@ -7,6 +7,7 @@ import './styles/settings.css'
 import './styles/menus.css'
 import './styles/gallery.css'
 import './styles/polish.css'
+import './styles/stage11.css'
 
 const root = document.getElementById('root')
 if (!root) throw new Error('Missing app root')

@@ -1034,3 +1034,11 @@ revisit 1/1. Full journey not rerun in this fix round.
 - Factory: added an opaque timber ceiling with beams and frosted skylight panels (`FactoryCeiling.tsx`), raised the exterior wall/roof deck to match the 4 m interior, and moved vents/belts clear of the roof plane. Camera ceiling blocker and room volume match the visible shell.
 - Unit suite: 74 files / 847 tests passed; typecheck and lint passed. Geometry evidence capture continues with the 11H evidence pass.
 - Next: 11D School UX.
+
+## 2026-12-14 — Stage 11D School learning experience
+
+- Replaced the three-column overview with one sequential lesson at a time, 1/3–3/3 progress dots, large carrot illustration/outline, short Vietnamese instructions and a completion stamp.
+- Lesson 1 keeps pronunciation audio (hidden when unsupported); lesson 2 is direct colour-click fill (no lift/drop); lesson 3 uses unlabelled large silhouettes with accessible `aria-label`s.
+- Added `CarrotArt`, new copy keys, `currentLessonIndex`, and stage11 school layout CSS.
+- Updated school shell/unit and journey E2E tests; unit suite 74 files / 847 tests passed; journey-school E2E 1/1 (21.9s); typecheck/lint pass.
+- Next: 11E factory contextual labels/tracker.

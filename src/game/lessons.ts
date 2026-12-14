@@ -4,6 +4,11 @@ import type { LessonId, SaveState } from './types'
 
 export type AnswerFeedback = 'correct' | 'retry'
 
+/** First incomplete lesson in the approved order; -1 means all three are done. */
+export function currentLessonIndex(done: readonly LessonId[]): number {
+  return LESSONS.findIndex((lesson) => !done.includes(lesson.id))
+}
+
 export interface AnswerResult {
   state: SaveState
   feedback: AnswerFeedback

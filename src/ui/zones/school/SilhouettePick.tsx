@@ -25,30 +25,35 @@ function Silhouette({ shape }: { shape: SilhouetteChoice['shape'] }) {
   )
 }
 
-/** Silhouette lesson: three large labelled shape buttons. */
+/** Silhouette lesson: large unlabelled shapes with accessible names. */
 export function SilhouettePick({ lesson, done, onAnswer }: {
   lesson: SilhouetteLesson
   done: boolean
   onAnswer: (choiceId: string) => void
 }) {
   return (
-    <article className="lesson-card" data-lesson={lesson.id} data-done={done}>
-      <h3>{COPY[lesson.promptKey]}</h3>
-      <div className="silhouette-choices">
-        {lesson.choices.map((choice) => (
-          <Button
-            key={choice.id}
-            variant="plain"
-            className="silhouette-choice"
-            disabled={done}
-            onClick={() => onAnswer(choice.id)}
-          >
-            <Silhouette shape={choice.shape} />
-            <span>{COPY[choice.labelKey]}</span>
-          </Button>
-        ))}
+    <article className="lesson-card lesson-stage-card" data-lesson={lesson.id} data-done={done}>
+      <div className="lesson-illustration lesson-silhouette-stage">
+        <div className="silhouette-choices">
+          {lesson.choices.map((choice) => (
+            <Button
+              key={choice.id}
+              variant="plain"
+              className="silhouette-choice"
+              aria-label={COPY[choice.labelKey]}
+              disabled={done}
+              onClick={() => onAnswer(choice.id)}
+            >
+              <Silhouette shape={choice.shape} />
+            </Button>
+          ))}
+        </div>
       </div>
-      {done && <p className="lesson-done"><NotebookIcon name="check" />{COPY['school.lessonDone']}</p>}
+      <div className="lesson-copy">
+        <p className="lesson-kicker">{COPY['school.instruction.shape']}</p>
+        <h3 tabIndex={-1}>{COPY[lesson.promptKey]}</h3>
+        {done && <p className="lesson-done"><NotebookIcon name="check" />{COPY['school.lessonDone']}</p>}
+      </div>
     </article>
   )
 }

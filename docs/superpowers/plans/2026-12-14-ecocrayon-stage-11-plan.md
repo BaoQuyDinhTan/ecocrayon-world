@@ -567,14 +567,14 @@ correct answer shows feedback and `Bài tiếp theo`; wrong answer retries; all
 three still grant seed/Scholar exactly once; legacy partial saves display
 sensibly; practice clone resets to lesson 1; no save field.
 
-- [ ] **Step 1: Write failing tests** for current lesson/ordinal, one `data-lesson`
+- [x] **Step 1: Write failing tests** for current lesson/ordinal, one `data-lesson`
   at a time, correct→next, wrong→retry, completion after 3, legacy out-of-order
   save, and practice reset.
-- [ ] **Step 2: Run** focused tests. Expected: FAIL (three cards currently).
-- [ ] **Step 3: Implement** the pure current-lesson helpers and the panel’s local
+- [x] **Step 2: Run** focused tests. Expected: FAIL (three cards currently).
+- [x] **Step 3: Implement** the pure current-lesson helpers and the panel’s local
   stage/advance state; keep all rewards through `applyActiveEvent`.
-- [ ] **Step 4: Run** focused + `shell`/`advance` suites. Expected: PASS.
-- [ ] **Step 5: Commit** `feat: make the school lessons sequential`.
+- [x] **Step 4: Run** focused + `shell`/`advance` suites. Expected: PASS.
+- [x] **Step 5: Commit** `feat: make the school lessons sequential`.
 
 ### Task 11D.2 — Lesson 1 illustration and audio
 
@@ -592,13 +592,13 @@ sensibly; practice clone resets to lesson 1; no save field.
 when speech is available, hidden otherwise; four large words; correct/wrong
 feedback; keyboard works; no visible keyboard tutorial.
 
-- [ ] **Step 1: Write failing component tests** for the illustration, speaker
+- [x] **Step 1: Write failing component tests** for the illustration, speaker
   visibility/`speechSynthesis` path, 4 choices and ≥56 px class contract.
-- [ ] **Step 2: Run** focused test. Expected: FAIL on missing illustration/audio.
-- [ ] **Step 3: Implement** the SVG carrot and lesson layout; keep speech hidden
+- [x] **Step 2: Run** focused test. Expected: FAIL on missing illustration/audio.
+- [x] **Step 3: Implement** the SVG carrot and lesson layout; keep speech hidden
   if unavailable.
-- [ ] **Step 4: Run** focused test + typecheck/lint. Expected: PASS.
-- [ ] **Step 5: Commit** `feat: add the illustrated English lesson`.
+- [x] **Step 4: Run** focused test + typecheck/lint. Expected: PASS.
+- [x] **Step 5: Commit** `feat: add the illustrated English lesson`.
 
 ### Task 11D.3 — Colour and shape lessons
 
@@ -618,12 +618,12 @@ succeeds; wrong colour retries; keyboard Enter applies; lesson 3 shows three lar
 silhouettes with no visible names but accessible names; no penalty or save write
 for wrong answers.
 
-- [ ] **Step 1: Write failing tests** for direct colour apply, selected state,
+- [x] **Step 1: Write failing tests** for direct colour apply, selected state,
   retry/revert, shape `aria-label`s and absence of visible names.
-- [ ] **Step 2: Run** focused test. Expected: FAIL.
-- [ ] **Step 3: Implement** both lesson components and responsive layout.
-- [ ] **Step 4: Run** focused test + copy guard. Expected: PASS.
-- [ ] **Step 5: Commit** `feat: redesign colour and shape lessons`.
+- [x] **Step 2: Run** focused test. Expected: FAIL.
+- [x] **Step 3: Implement** both lesson components and responsive layout.
+- [x] **Step 4: Run** focused test + copy guard. Expected: PASS.
+- [x] **Step 5: Commit** `feat: redesign colour and shape lessons`.
 
 ### Task 11D.4 — Completion, accessibility and both-size evidence
 
@@ -640,12 +640,12 @@ for wrong answers.
 lesson/completion; live feedback; reduced motion; keyboard-only; no clipping at
 both sizes; practice school still isolated.
 
-- [ ] **Step 1: Write failing E2E** for keyboard-only sequential completion,
+- [x] **Step 1: Write failing E2E** for keyboard-only sequential completion,
   focus/live regions, no 3-card grid, and both-size screenshots.
-- [ ] **Step 2: Run** the E2E. Expected: FAIL on old flow.
-- [ ] **Step 3: Implement** completion/focus/motion polish.
-- [ ] **Step 4: Run** E2E + a11y + component tests. Expected: PASS.
-- [ ] **Step 5: Commit** `feat: finish the sequential school experience`.
+- [x] **Step 2: Run** the E2E. Expected: FAIL on old flow.
+- [x] **Step 3: Implement** completion/focus/motion polish.
+- [x] **Step 4: Run** E2E + a11y + component tests. Expected: PASS.
+- [x] **Step 5: Commit** `feat: finish the sequential school experience`.
 
 ---
 
