@@ -54,3 +54,88 @@ it('keeps output finite for non-finite inputs and bounds', () => {
   )
   expect(Number.isFinite(p.x) && Number.isFinite(p.z)).toBe(true)
 })
+
+// --- Stage 11A.2: sprint, thin wall, overlapping colliders, options ---
+
+const RADIUS = 0.4
+const EPSILON = 1e-6
+const thinBox: Collider = { kind: 'box', x: 0, z: 0, hw: 0.05, hd: 1 }
+
+it('cannot tunnel through a 0.10 m wall at sprint speed and diagonal contact', () => {
+  const p = resolveMove({ x: -1.2, z: 0.8 }, { x: 2.4, z: -1.6 }, [thinBox], WORLD)
+  expect(p.x).toBeLessThanOrEqual(-0.05 - RADIUS + EPSILON)
+  expect(distanceToCollider(p, thinBox)).toBeGreaterThanOrEqual(RADIUS - EPSILON)
+})
+
+it('cannot tunnel through two overlapping boxes at a seam', () => {
+  const first: Collider = { kind: 'box', x: 0, z: 0, hw: 1, hd: 1 }
+  const second: Collider = { kind: 'box', x: 0, z: 1.95, hw: 1, hd: 1 } // 0.05 m overlap
+  const solids = [first, second]
+  const p = resolveMove({ x: 0.5, z: -2 }, { x: 0, z: 4 }, solids, WORLD)
+
+  expect(p.z).toBeLessThanOrEqual(-1 - RADIUS + EPSILON)
+  for (const solid of solids) {
+    expect(distanceToCollider(p, solid)).toBeGreaterThanOrEqual(RADIUS - EPSILON)
+  }
+})
+
+it('resolves a circle and an overlapping box on the same axis', () => {
+  const boxSolid: Collider = { kind: 'box', x: 0, z: 0, hw: 1, hd: 1 }
+  const circleSolid: Collider = { kind: 'circle', x: 2.2, z: 0, r: 0.6 }
+  const solids = [boxSolid, circleSolid]
+  const p = resolveMove({ x: -2, z: 0 }, { x: 4, z: 0 }, solids, WORLD)
+
+  for (const solid of solids) {
+    expect(distanceToCollider(p, solid)).toBeGreaterThanOrEqual(RADIUS - EPSILON)
+  }
+})
+
+it('resolves a corner approached from both axes', () => {
+  for (const [from, delta] of [
+    [{ x: 1.6, z: 1.6 }, { x: -0.8, z: -0.8 }],
+    [{ x: -1.6, z: -1.6 }, { x: 0.8, z: 0.8 }],
+    [{ x: 1.6, z: -1.6 }, { x: -0.8, z: 0.8 }],
+    [{ x: -1.6, z: 1.6 }, { x: 0.8, z: -0.8 }],
+  ] as const) {
+    const p = resolveMove(from, delta, [box], WORLD)
+    expect(distanceToCollider(p, box)).toBeGreaterThanOrEqual(RADIUS - EPSILON)
+  }
+})
+
+it('does not jitter when starting exactly on the expanded boundary', () => {
+  const stationary = resolveMove({ x: 1.4, z: 0 }, { x: 0, z: 0 }, [box], WORLD)
+  expect(stationary).toEqual({ x: 1.4, z: 0 })
+
+  const inward = resolveMove({ x: 1.4, z: 0 }, { x: -0.01, z: 0 }, [box], WORLD)
+  expect(inward.x).toBeCloseTo(1.4, 5)
+  expect(distanceToCollider(inward, box)).toBeGreaterThanOrEqual(RADIUS - EPSILON)
+
+  const tangent = resolveMove({ x: 1.4, z: 0 }, { x: 0, z: 0.6 }, [box], WORLD)
+  expect(tangent.x).toBeCloseTo(1.4, 5)
+})
+
+it('survives a 2 s delta spike without crossing a thin wall', () => {
+  const p = resolveMove({ x: -3, z: 0 }, { x: 12, z: 0 }, [thinBox], WORLD)
+  expect(p.x).toBeLessThanOrEqual(-0.05 - RADIUS + EPSILON)
+  expect(distanceToCollider(p, thinBox)).toBeGreaterThanOrEqual(RADIUS - EPSILON)
+})
+
+it('honours custom radius, substep and iteration options', () => {
+  const p = resolveMove({ x: 1.4, z: 0 }, { x: -1, z: 0 }, [box], WORLD, {
+    radius: 0.2,
+    maxSubstep: 0.05,
+    iterations: 2,
+  })
+  expect(p.x).toBeCloseTo(1.2, 5)
+  expect(distanceToCollider(p, box)).toBeGreaterThanOrEqual(0.2 - EPSILON)
+})
+
+it('falls back to safe defaults for unusable options', () => {
+  const p = resolveMove({ x: 1.4, z: 0 }, { x: -1, z: 0 }, [box], WORLD, {
+    radius: Number.NaN,
+    maxSubstep: 0,
+    iterations: -3,
+  })
+  expect(Number.isFinite(p.x) && Number.isFinite(p.z)).toBe(true)
+  expect(distanceToCollider(p, box)).toBeGreaterThanOrEqual(RADIUS - EPSILON)
+})
