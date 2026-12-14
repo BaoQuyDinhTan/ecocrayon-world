@@ -51,6 +51,7 @@ export function surfaceHeightAt(
     best = surface.top
   }
 
-  if (feet - best > MAX_STEP_DOWN + EPSILON) return 0
+  // There is no fall animation: even a drop beyond MAX_STEP_DOWN snaps to the
+  // highest lower surface under the footprint, or to the ground when none is.
   return Math.max(0, best)
 }

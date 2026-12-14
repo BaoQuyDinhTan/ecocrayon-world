@@ -83,9 +83,19 @@ describe('surface sampling', () => {
     expect(surfaceHeightAt(1, 0, [stepSurface({ top: 0.4 })], 0.3)).toBeCloseTo(0.4, 6)
   })
 
-  it('settles to the ground when walking off a drop beyond MAX_STEP_DOWN', () => {
-    expect(surfaceHeightAt(1, 0, [stepSurface({ top: 0.2 })], 0.8)).toBe(0)
+  it('settles onto the highest lower surface when stepping down beyond MAX_STEP_DOWN', () => {
+    const surfaces = [
+      stepSurface({ id: 'low', top: 0.1 }),
+      stepSurface({ id: 'high', top: 0.2 }),
+    ]
+    expect(surfaceHeightAt(1, 0, surfaces, 0.8)).toBeCloseTo(0.2, 6)
     expect(surfaceHeightAt(1, 0, [stepSurface({ top: 0.2 })], 0.6)).toBeCloseTo(0.2, 6)
+    expect(surfaceHeightAt(3, 0, surfaces, 0.8)).toBe(0)
+  })
+
+  it('accepts exactly 0.30 m and rejects 0.3001 m', () => {
+    expect(surfaceHeightAt(1, 0, [stepSurface({ top: 0.3 })], 0)).toBeCloseTo(0.3, 6)
+    expect(surfaceHeightAt(1, 0, [stepSurface({ top: 0.3001 })], 0)).toBe(0)
   })
 
   it('ignores unusable surface data and non-finite samples', () => {
@@ -123,6 +133,32 @@ describe('step traversal', () => {
 
     expect(blocked.position.y).toBe(0)
     expect(blocked.position.x).toBeLessThanOrEqual(0.1 + 1e-6)
+  })
+
+  it('lifts onto an exact 0.30 m step', () => {
+    const lifted = walk(SPAWN, model([], [stepSurface({ top: 0.3 })]), 12)
+    expect(lifted.position.y).toBeCloseTo(0.3, 6)
+  })
+
+  it('keeps non-finite feet and body heights safe', () => {
+    const nonFiniteFeet = stepPlayer(
+      { ...SPAWN, position: { x: 1, y: Number.NaN, z: 0 } },
+      FORWARD,
+      0.05,
+      model([], [stepSurface()]),
+      Number.NaN,
+    )
+    expect(Number.isFinite(nonFiniteFeet.position.y)).toBe(true)
+    expect(nonFiniteFeet.position.y).toBeCloseTo(0.16, 6)
+
+    const awning = solid({
+      id: 'test.infinite-body-awning',
+      shape: { kind: 'box', x: 2, z: 0, hw: 1, hd: 2 },
+      bottom: 1.8,
+      top: 2,
+    })
+    const passed = walk(SPAWN, model([awning]), 16, FORWARD, Number.POSITIVE_INFINITY)
+    expect(passed.position.x).toBeGreaterThan(1.5)
   })
 
   it('does not block the body under an overhead volume above PLAYER_HEIGHT', () => {

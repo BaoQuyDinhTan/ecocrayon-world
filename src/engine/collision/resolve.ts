@@ -182,10 +182,17 @@ export function resolveMove(
     x: finiteOrZero(from.x),
     z: finiteOrZero(from.z),
   }
-  const movement = {
+  const requested = {
     x: finiteOrZero(delta.x),
     z: finiteOrZero(delta.z),
   }
+  const requestedLength = Math.hypot(requested.x, requested.z)
+  // A pathological finite delta is truncated to the largest distance this call
+  // can advance in legal substeps; otherwise the cap would create substeps
+  // longer than `maxSubstep` and let fast bodies tunnel.
+  const allowedLength = MAX_SUBSTEPS * maxSubstep
+  const scale = requestedLength > allowedLength ? allowedLength / requestedLength : 1
+  const movement = { x: requested.x * scale, z: requested.z * scale }
 
   const length = Math.hypot(movement.x, movement.z)
   const steps = Math.max(1, Math.min(MAX_SUBSTEPS, Math.ceil(length / maxSubstep)))

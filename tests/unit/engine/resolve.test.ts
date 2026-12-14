@@ -130,6 +130,30 @@ it('honours custom radius, substep and iteration options', () => {
   expect(distanceToCollider(p, box)).toBeGreaterThanOrEqual(0.2 - EPSILON)
 })
 
+it('caps huge finite deltas without producing oversized substeps or tunnelling', () => {
+  const p = resolveMove({ x: -1, z: 0 }, { x: 1_000_000, z: 0 }, [thinBox], WORLD)
+  expect(p.x).toBeLessThanOrEqual(-0.05 - RADIUS + EPSILON)
+  expect(distanceToCollider(p, thinBox)).toBeGreaterThanOrEqual(RADIUS - EPSILON)
+})
+
+it('resolves a two-collider concave corner without penetrating either wall', () => {
+  const horizontal: Collider = { kind: 'box', x: 0, z: 0, hw: 2, hd: 0.5 }
+  const vertical: Collider = { kind: 'box', x: 2, z: 2, hw: 0.5, hd: 2 }
+  const solids = [horizontal, vertical]
+  const p = resolveMove({ x: -2, z: -2 }, { x: 4, z: 4 }, solids, WORLD)
+  for (const solid of solids) {
+    expect(distanceToCollider(p, solid)).toBeGreaterThanOrEqual(RADIUS - EPSILON)
+  }
+})
+
+it('pushes a start inside a box or circle out to the nearest legal side', () => {
+  for (const solid of [box, circle]) {
+    const p = resolveMove({ x: 0.1, z: 0.05 }, { x: 0, z: 0 }, [solid], WORLD)
+    expect(Number.isFinite(p.x) && Number.isFinite(p.z)).toBe(true)
+    expect(distanceToCollider(p, solid)).toBeGreaterThanOrEqual(RADIUS - EPSILON)
+  }
+})
+
 it('falls back to safe defaults for unusable options', () => {
   const p = resolveMove({ x: 1.4, z: 0 }, { x: -1, z: 0 }, [box], WORLD, {
     radius: Number.NaN,
