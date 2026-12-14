@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { PLAYER_RADIUS, distanceToPoint } from '../../../src/engine/collision/colliders'
 import type { Footprint, SolidVolume } from '../../../src/engine/collision/modelTypes'
 import { resolveMove } from '../../../src/engine/collision/resolve'
-import { surfaceHeightAt } from '../../../src/engine/collision/surfaces'
+import { MAX_STEP_UP, surfaceHeightAt } from '../../../src/engine/collision/surfaces'
 import {
   FACTORY_MODEL,
   VILLAGE_MODEL,
@@ -392,15 +392,21 @@ describe('door step stacks', () => {
     }
   })
 
-  it('supports the lower riser before the upper one at every stack', () => {
+  it('chains each 0.16 m riser below MAX_STEP_UP instead of stepping 0.32 m at once', () => {
     for (const stack of DOOR_STEP_STACK_LIST) {
       const risers = doorStepRisers(stack)
       const lower = risers[0]
       const upper = risers[1]
       if (!lower || !upper) throw new Error('two risers expected')
-      expect(surfaceHeightAt(lower.shape.x, lower.shape.z, VILLAGE_MODEL.surfaces, 0.16)).toBeCloseTo(0.32, 6)
+      let previous = 0
+      for (const riser of risers) {
+        expect(riser.top - previous, `${riser.id} relative rise`).toBeLessThanOrEqual(MAX_STEP_UP + 1e-9)
+        previous = riser.top
+      }
+      expect(upper.top, `${stack.id} landing`).toBeCloseTo(0.32, 9)
+      // The 0.32 m landing is not a direct step from the ground.
       expect(surfaceHeightAt(lower.shape.x, lower.shape.z, VILLAGE_MODEL.surfaces, 0)).toBeCloseTo(0.16, 6)
-      expect(upper.top - lower.top).toBeLessThanOrEqual(0.3 + 1e-9)
+      expect(surfaceHeightAt(lower.shape.x, lower.shape.z, VILLAGE_MODEL.surfaces, 0.16)).toBeCloseTo(0.32, 6)
     }
   })
 })
