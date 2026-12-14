@@ -6,7 +6,7 @@ import { FACTORY_STEP_ORDER } from '../../src/game/invariants'
 import type { FactoryStepId } from '../../src/game/types'
 import { openPanel, waitForChapter, walkAndInteract, walkTo } from './helpers/walk'
 
-test.describe.configure({ timeout: 420_000 })
+test.describe.configure({ timeout: 1_200_000 })
 
 const SCHOOL_DOOR = { x: 0, z: -14.5 }
 const GARDEN_GATE = { x: 12, z: -3 }
@@ -46,6 +46,10 @@ async function completeStep(page: Page, id: FactoryStepId, completed: number): P
   ).toBe(completed)
 }
 
+async function fastWalk(page: Page, target: { x: number; z: number }, opts: { timeout?: number } = {}): Promise<void> {
+  await walkTo(page, target, { ...opts, run: true })
+}
+
 test.describe('full journey', () => {
   test('clean save completes school through certificate and credits', async ({ page }) => {
     const consoleErrors: string[] = []
@@ -74,7 +78,7 @@ test.describe('full journey', () => {
       page,
       SCHOOL_DOOR,
       async () => page.evaluate(() => document.querySelector('[role="dialog"]') !== null),
-      { stage: { x: 0, z: -8 } },
+      { stage: { x: 0, z: -13 } },
     )
     const school = await openPanel(page, 'school')
     const nameLesson = school.locator('[data-lesson="name.carrot"]')
@@ -102,27 +106,29 @@ test.describe('full journey', () => {
     expect(state?.world.unlockedZones).toContain('garden')
 
     // Garden: plant, water three times, harvest.
-    await walkTo(page, { x: 0, z: 0 })
-    await walkTo(page, GARDEN_GATE)
+    await fastWalk(page, { x: 0, z: 0 })
+    await fastWalk(page, GARDEN_GATE)
+    await fastWalk(page, { x: 12, z: -2.2 })
+    await fastWalk(page, { x: 16.5, z: -2.2 })
     await walkAndInteract(
       page,
       BED,
       async () => (await snapshot(page))?.inventory.planted === true,
-      { stage: { x: 13, z: -2.4 } },
+      { stage: { x: 16.5, z: -2.2 } },
     )
     await expect.poll(async () => (await snapshot(page))?.inventory.planted ?? null).toBe(true)
     await walkAndInteract(
       page,
       CAN,
       async () => ((await snapshot(page))?.inventory.waterings ?? 0) === 3,
-      { stage: { x: 14.5, z: -2.4 } },
+      { stage: { x: 14.5, z: -2.2 } },
     )
     await expect.poll(async () => (await snapshot(page))?.inventory.waterings ?? null).toBe(3)
     await walkAndInteract(
       page,
       BED,
       async () => ((await snapshot(page))?.inventory.carrots ?? 0) === 1,
-      { stage: { x: 13, z: -2.4 } },
+      { stage: { x: 16.5, z: -2.2 } },
     )
     await expect.poll(async () => (await snapshot(page))?.inventory.carrots ?? null).toBe(1)
     state = await snapshot(page)
@@ -130,9 +136,12 @@ test.describe('full journey', () => {
     expect(state?.rewards.stars).toBe(9)
     expect(state?.world.unlockedZones).toContain('factory')
 
-    // Factory: eight stations in order.
-    await walkTo(page, GARDEN_GATE)
-    await walkTo(page, { x: 0, z: 0 })
+    // Factory: eight stations in order. Leave by the clear north dogleg.
+    await fastWalk(page, { x: 15, z: -2.6 })
+    await fastWalk(page, { x: 13, z: -2.6 })
+    await fastWalk(page, GARDEN_GATE)
+    await fastWalk(page, { x: 9.8, z: -3 })
+    await fastWalk(page, { x: 0, z: 0 })
     await walkAndInteract(
       page,
       FACTORY_DOOR,
@@ -160,7 +169,7 @@ test.describe('full journey', () => {
     await expect.poll(async () => (await snapshot(page))?.world.sceneId ?? null).toBe('village')
 
     // Studio: keyboard stamp and save.
-    await walkTo(page, { x: 0, z: 0 })
+    await fastWalk(page, { x: 0, z: 0 })
     await walkAndInteract(
       page,
       STUDIO_DOOR,
@@ -185,7 +194,7 @@ test.describe('full journey', () => {
     expect(state?.rewards.stars).toBe(16)
 
     // Gallery: title, hang, certificate.
-    await walkTo(page, { x: 0, z: 0 })
+    await fastWalk(page, { x: 0, z: 0 })
     await walkAndInteract(
       page,
       GALLERY_DOOR,

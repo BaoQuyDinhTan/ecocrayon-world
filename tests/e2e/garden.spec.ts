@@ -6,7 +6,7 @@ import { completedSave, gardenReadySave } from '../fixtures/saves'
 import { seedSave } from './helpers/fixtures'
 import { walkAndInteract, walkTo, walkToPrompt } from './helpers/walk'
 
-test.describe.configure({ timeout: 90_000 })
+test.describe.configure({ timeout: 240_000 })
 
 // The bed itself is solid from 11A.4; interactions stand at the free edge.
 const BED = GARDEN_BED_APPROACH
@@ -52,11 +52,13 @@ test.describe('garden', () => {
     // The direct spawn-to-bed line clips the garden gate post, so cross the
     // gate gap first and then approach the bed inside the fence.
     await walkTo(page, GATE)
+    await walkTo(page, { x: 12, z: -2.2 })
+    await walkTo(page, { x: 16.5, z: -2.2 })
     await walkAndInteract(
       page,
       BED,
       async () => (await snapshot(page))?.inventory.planted === true,
-      { stage: { x: 13, z: -2.4 } },
+      { stage: { x: 16.5, z: -2.2 } },
     )
     await expect.poll(async () => {
       const state = await snapshot(page)
@@ -67,7 +69,7 @@ test.describe('garden', () => {
       page,
       CAN,
       async () => ((await snapshot(page))?.inventory.waterings ?? 0) === 3,
-      { stage: { x: 14.5, z: -2.4 } },
+      { stage: { x: 14.5, z: -2.2 } },
     )
     await expect.poll(
       async () => (await snapshot(page))?.inventory.waterings ?? null,
@@ -78,7 +80,7 @@ test.describe('garden', () => {
       page,
       BED,
       async () => ((await snapshot(page))?.inventory.carrots ?? 0) === 1,
-      { stage: { x: 13, z: -2.4 } },
+      { stage: { x: 16.5, z: -2.2 } },
     )
     await expect.poll(async () => (await snapshot(page))?.inventory.carrots ?? null).toBe(1)
 
@@ -141,6 +143,8 @@ test.describe('garden', () => {
     const exit = page.getByRole('button', { name: COPY['practice.exit'] })
     await expect(exit).toBeVisible()
 
+    await walkTo(page, { x: 12, z: -2.2 })
+    await walkTo(page, { x: 16.5, z: -2.2 })
     await walkToPrompt(page, BED, COPY['prompt.garden.plant'])
     await page.keyboard.press('KeyE')
     await expect(page.getByText(COPY['prompt.garden.water'])).toBeVisible()

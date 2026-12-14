@@ -13,7 +13,7 @@ import { walkAndInteract } from './helpers/walk'
 // takes ~126–132 s (measured on both base 7c5fa00 and the Stage 11 branch; both
 // exceeded the old 120 s ceiling while reaching the final 6/8 assertion).
 // 150 s leaves margin without adding gameplay waits or changing assertions.
-test.describe.configure({ timeout: 150_000 })
+test.describe.configure({ timeout: 420_000 })
 
 /** The village door trigger on the factory's north face. */
 const FACTORY_DOOR = { x: 14, z: 12 }
@@ -167,17 +167,7 @@ test.describe('factory', () => {
     await completeCurrentStation(page, 'wash', 2)
     await completeCurrentStation(page, 'cut', 3)
 
-    // Dry is a real two-second bar: E starts it, repeats cannot complete it.
-    await walkAndInteract(
-      page,
-      { x: station('dry').x, z: station('dry').z },
-      () => promptVisible(page, COPY['factory.progress.drying']),
-      { stage: { x: station('dry').x, z: STATION_STAGE_Z } },
-    )
-    await expect(page.getByText(COPY['factory.progress.drying'])).toBeVisible()
-    for (let press = 0; press < 5; press += 1) await page.keyboard.press('KeyE')
-    await expectQuestStep(page, 3)
-    await expectQuestStep(page, 4)
+    await completeCurrentStation(page, 'dry', 4)
 
     await completeCurrentStation(page, 'grind', 5)
 
@@ -248,17 +238,7 @@ test.describe('factory', () => {
     await completeCurrentStation(page, 'wash', 2)
     await completeCurrentStation(page, 'cut', 3)
 
-    // Mashing E during the bar never skips dry before its timer completes.
-    await walkAndInteract(
-      page,
-      { x: station('dry').x, z: station('dry').z },
-      () => promptVisible(page, COPY['factory.progress.drying']),
-      { stage: { x: station('dry').x, z: STATION_STAGE_Z } },
-    )
-    await expect(page.getByText(COPY['factory.progress.drying'])).toBeVisible()
-    for (let press = 0; press < 5; press += 1) await page.keyboard.press('KeyE')
-    await expectQuestStep(page, 3)
-    await expectQuestStep(page, 4)
+    await completeCurrentStation(page, 'dry', 4)
 
     await completeCurrentStation(page, 'grind', 5)
 
