@@ -10,7 +10,7 @@ import { useActiveSave, useActiveScene, useSession } from '../../game/session'
 import { getAsset } from '../assets/registry'
 import { artPalette } from '../../theme'
 import { MERGED_MESHES } from '../village/buildings/shared'
-import { FACTORY_WALL_BLOCKERS, FACTORY_WALL_HEIGHT } from './roomColliders'
+import { FACTORY_WALL_BLOCKERS, FACTORY_WALL_HEIGHT } from '../collision/worldModels'
 import { Station } from './Station'
 
 const ROOM_WIDTH = FACTORY_BOUNDS.maxX - FACTORY_BOUNDS.minX

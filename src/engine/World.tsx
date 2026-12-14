@@ -2,6 +2,7 @@ import { Canvas } from '@react-three/fiber'
 import { useEffect, useRef, useState } from 'react'
 import { useActiveScene, type Session } from '../game/session'
 import { useGame } from '../game/store'
+import { isUnlocked } from '../game/world'
 import { useReducedMotion } from '../lib/useReducedMotion'
 import { artPalette } from '../theme'
 import {
@@ -14,6 +15,8 @@ import {
 import { INITIAL_ORBIT } from './camera/orbit'
 import type { CameraInputProps } from './camera/cameraInput'
 export type { CameraInput, CameraStatus } from './camera/cameraInput'
+import { CollisionDebug, collisionDebugEnabled } from './collision/CollisionDebug'
+import { FACTORY_MODEL, modelForScene } from './collision/worldModels'
 import { FactoryRoom } from './factory/FactoryRoom'
 import { FactoryTrigger } from './factory/FactoryTrigger'
 import { Lights } from './Lights'
@@ -31,6 +34,13 @@ export function World({ frameloop, ...controls }: { frameloop: Session['frameloo
   const savedReducedMotion = useGame((store) => store.state.settings.reducedMotion)
   const reducedMotion = useReducedMotion(savedReducedMotion)
   const activeScene = useActiveScene()
+  const gardenUnlocked = useGame((store) => isUnlocked(store.state, 'garden'))
+  const worldModel = activeScene === 'factory' ? FACTORY_MODEL : modelForScene('village', gardenUnlocked)
+  const showCollisionDebug = collisionDebugEnabled(
+    import.meta.env.DEV,
+    import.meta.env.VITE_TEST_HOOKS,
+    typeof window === 'undefined' ? '' : window.location.search,
+  )
   const orbitRef = useRef({
     ...INITIAL_ORBIT,
     yaw: activeScene === 'factory' ? Math.PI : INITIAL_ORBIT.yaw,
@@ -79,6 +89,7 @@ export function World({ frameloop, ...controls }: { frameloop: Session['frameloo
           <FactoryTrigger />
         </group>
       )}
+      {showCollisionDebug && <CollisionDebug model={worldModel} />}
       {/* Camera resolves the obstruction before Player reads hidePlayer, so the
           avatar never remains visible for a frame at the closest rung. */}
       <CameraRig reducedMotion={reducedMotion} orbitRef={orbitRef} keysRef={keysRef} {...controls} />
