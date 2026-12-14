@@ -970,3 +970,25 @@ revisit 1/1. Full journey not rerun in this fix round.
 - Final test commit `600816f` pins each riser's relative rise to
   `MAX_STEP_UP`, asserts the 0.32 m landing is not a direct ground step, and
   keeps the full suite at 841 tests / 71 files.
+
+### 2026-12-14 — Stage 11A.4/5 fix round 2 (R1 + I1 open)
+
+- R1: window attachment solids now derive from authored window y/height/frame/sill
+  parts. The fixed 0.8–2.4 m slab and invisible lower lip are gone; WindowX's
+  frame was pulled in to the same 0.08 m protrusion as WindowZ. Exact WindowZ and
+  WindowX span/protrusion tests pin the result.
+- I1: authored attachment/overhead manifests now carry world-space render parts;
+  a real `AuthoredProps` consumer renders doors, windows, flower boxes, signs,
+  awnings, the gallery frame and pipes. Building components no longer hold
+  duplicate door/window/sign geometry. Solid bounds for attachments derive from
+  `partsBounds`, so render/model misalignment is testable.
+- Added/removed body-height geometry: gallery frame is a manifest solid; factory
+  west pipes, door-face sun and interior pipes are overhead render entries above
+  the capsule; school awning posts are raised; the locked garden gate sign is a
+  locked-model solid; bed solid top matches the authored post top; door visual
+  width matches its solid.
+- Verification: focused worldRoutes/collision/factory/garden suites pass; full
+  unit suite 71 files / 842 tests with `NODE_OPTIONS=--no-experimental-webstorage`;
+  typecheck, lint, build pass; garden E2E 2/2. Factory E2E was not rerun because
+  the round-2 changes do not affect factory gameplay assertions (11A.6 owns the
+  full browser gate).
