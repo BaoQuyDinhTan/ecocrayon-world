@@ -1668,7 +1668,7 @@ the approved functional journey to gain a cosmetic result.
 Run: `npm run verify && npx playwright test && npm run audit:assets && node scripts/check-bundle.mjs`
 Expected: all green; the two Playwright projects both pass; coverage ≥ 90% on the three gated globs.
 
-- [ ] **Step 9: Commit and tag**
+- [x] **Step 9: Commit and tag**
 
 ```bash
 git add -A && git commit -m "test: full journey, practice replay, a11y, prod hooks, perf gates" && git tag stage-10
