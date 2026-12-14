@@ -1,5 +1,8 @@
 import type { Collider } from '../../game/types'
 
+/** The avatar body radius; clearance audits add a further 0.25 m margin. */
+export const PLAYER_RADIUS = 0.4
+
 export interface Point2 {
   x: number
   z: number

@@ -13,7 +13,7 @@ import {
 import { enterFactoryFromVillage } from '../factory/enterFactory'
 import { consumeInteract, getPlayerPose } from '../player/pose'
 import {
-  GARDEN_BED,
+  GARDEN_BED_APPROACH,
   GARDEN_CAN,
   GARDEN_INTERACT_HALF_ANGLE,
   GARDEN_INTERACT_RANGE,
@@ -54,8 +54,11 @@ interface GardenInteractPoint {
   z: number
 }
 
+// The bed is solid, so its trigger sits at the free approach edge while the
+// growth plot stays at GARDEN_BED. The can stays the visual interact point; the
+// player stands beside it within the same 2.2 m reach.
 const GARDEN_POINTS: readonly GardenInteractPoint[] = [
-  { at: 'bed', ...GARDEN_BED },
+  { at: 'bed', ...GARDEN_BED_APPROACH },
   { at: 'can', ...GARDEN_CAN },
 ]
 

@@ -88,9 +88,9 @@ export const GARDEN_GATE_PILLARS: Rectangle[] = [
 ]
 
 /**
- * Closed bar across the garden gate while the garden is locked. It is not part
- * of `VILLAGE_COLLIDERS`: `Player` appends it only while the garden is locked,
- * so unlocking the garden opens the gate without a layout change. The bar sits
+ * Closed bar across the garden gate while the garden is locked. It is not one
+ * of the open-gate solids: `modelForScene('village', false)` appends it, so
+ * unlocking the garden opens the gate without a layout change. The bar sits
  * 0.06 inside the gate posts, leaving no gap a 0.4-radius player can pass.
  */
 export const GARDEN_GATE_BAR: Extract<Collider, { kind: 'box' }> = {
@@ -197,20 +197,3 @@ function generateTreeSpots(target: number): TreeSpot[] {
 }
 
 export const TREE_SPOTS: TreeSpot[] = generateTreeSpots(14)
-
-const toBox = ({ x, z, hw, hd }: Rectangle): Collider => ({ kind: 'box', x, z, hw, hd })
-
-/**
- * Legacy village collider list retained for layout tests and compatibility
- * until 11A.4. `VILLAGE_MODEL` is the Stage 11 movement authority and the
- * collision-model audit proves every shape here is represented there.
- */
-export const VILLAGE_COLLIDERS: Collider[] = [
-  toBox(HERO_FOOTPRINTS.school),
-  toBox(HERO_FOOTPRINTS.factory),
-  toBox(HERO_FOOTPRINTS.studio),
-  toBox(HERO_FOOTPRINTS.gallery),
-  ...GARDEN_FENCE.map(toBox),
-  ...GARDEN_GATE_PILLARS.map(toBox),
-  ...TREE_SPOTS.map<Collider>(({ x, z, s }) => ({ kind: 'circle', x, z, r: 0.5 * s })),
-]

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { cameraBlockerBoxes } from '../../../src/engine/camera/cameraBlockers'
 import { distanceToPoint } from '../../../src/engine/collision/colliders'
 import { collisionDebugEnabled } from '../../../src/engine/collision/debugFlag'
-import type { CameraVolume, Footprint, WorldModel } from '../../../src/engine/collision/modelTypes'
+import type { CameraVolume, WorldModel } from '../../../src/engine/collision/modelTypes'
 import {
   FACTORY_MODEL,
   VILLAGE_MODEL,
@@ -12,17 +12,11 @@ import { FACTORY_BOUNDS, FACTORY_STATIONS } from '../../../src/game/factory'
 import {
   GARDEN_FENCE,
   GARDEN_GATE_PILLARS,
+  HERO_FOOTPRINTS,
   TREE_SPOTS,
-  VILLAGE_COLLIDERS,
 } from '../../../src/engine/worldLayout'
 
 const HERO_SOLID_ZONES = ['school', 'factory', 'studio', 'gallery'] as const
-
-function shapeKey(shape: Footprint): string {
-  return shape.kind === 'box'
-    ? `box:${shape.x}:${shape.z}:${shape.hw}:${shape.hd}`
-    : `circle:${shape.x}:${shape.z}:${shape.r}`
-}
 
 function blockerBoxKey({ position, size }: { position: readonly number[]; size: readonly number[] }): string {
   return `${position.join(':')}|${size.join(':')}`
@@ -55,11 +49,28 @@ describe('world collision model', () => {
     }
   })
 
-  it('represents every existing village collider with solid data', () => {
-    const represented = new Set(VILLAGE_MODEL.solids.map(({ shape }) => shapeKey(shape)))
-    for (const collider of VILLAGE_COLLIDERS) {
-      expect(represented.has(shapeKey(collider))).toBe(true)
+  it('derives the structural village solids directly from the published layout', () => {
+    const byId = new Map(VILLAGE_MODEL.solids.map((solid) => [solid.id, solid]))
+    for (const zone of HERO_SOLID_ZONES) {
+      expect(byId.get(`village.building.${zone}`)?.shape)
+        .toMatchObject(HERO_FOOTPRINTS[zone])
     }
+    GARDEN_FENCE.forEach((rect, index) => {
+      expect(byId.get(`village.garden.fence.${index}`)?.shape).toMatchObject(rect)
+    })
+    GARDEN_GATE_PILLARS.forEach((rect, index) => {
+      const solid = byId.get(`village.garden.pillar.${index}`)
+      expect(solid?.shape).toMatchObject(rect)
+      expect(solid?.category).toBe('fence')
+    })
+    TREE_SPOTS.forEach((tree, index) => {
+      expect(byId.get(`village.tree.${index}`)?.shape).toEqual({
+        kind: 'circle',
+        x: tree.x,
+        z: tree.z,
+        r: 0.5 * tree.s,
+      })
+    })
   })
 
   it('classifies the four walled hero buildings, the garden fence, and every tree trunk', () => {
@@ -77,7 +88,7 @@ describe('world collision model', () => {
       .toHaveLength(GARDEN_FENCE.length)
     expect(VILLAGE_MODEL.solids.filter(({ id }) => id.startsWith('village.garden.pillar.')))
       .toHaveLength(GARDEN_GATE_PILLARS.length)
-    expect(VILLAGE_MODEL.solids.filter(({ category }) => category === 'vegetation'))
+    expect(VILLAGE_MODEL.solids.filter(({ id }) => id.startsWith('village.tree.')))
       .toHaveLength(TREE_SPOTS.length)
   })
 
@@ -97,13 +108,13 @@ describe('world collision model', () => {
     }
   })
 
-  it('keeps every walkable surface a positive half-step above its base', () => {
+  it('keeps every walkable surface a positive landing of at most 0.32 m', () => {
     for (const model of [VILLAGE_MODEL, FACTORY_MODEL]) {
       expect(model.surfaces.length).toBeGreaterThan(0)
       for (const surface of model.surfaces) {
         expect(surface.shape.kind).toBe('box')
         expect(surface.top).toBeGreaterThan(0)
-        expect(surface.top).toBeLessThanOrEqual(0.3 + 1e-9)
+        expect(surface.top).toBeLessThanOrEqual(0.32 + 1e-9)
       }
     }
   })

@@ -7,7 +7,7 @@ export function Studio() {
   const rect = HERO_FOOTPRINTS.studio
   return (
     <Merged meshes={MERGED_MESHES} castShadow receiveShadow>
-      {(Box, Cylinder, Cone, Sphere) => (
+      {(Box, Sphere) => (
         <>
           <Box position={[0, 0.16, 0]} scale={[rect.hw * 2 + 0.45, 0.32, rect.hd * 2 + 0.45]} color={artPalette.stone} />
           <Box position={[0, 1.55, 0]} scale={[rect.hw * 2, 2.8, rect.hd * 2]} color={artPalette.plasterRose} />
@@ -41,29 +41,6 @@ export function Studio() {
               color={index % 2 === 0 ? artPalette.cream : artPalette.sun}
             />
           ))}
-
-          {/* brush pot and a bench of paint pots beside the door */}
-          <Cylinder position={[2.15, 0.38, -3.4]} scale={[0.24, 0.55, 0.24]} color={artPalette.timber} />
-          {[-0.1, 0, 0.1].map((x, index) => (
-            <Cylinder
-              key={x}
-              position={[2.15 + x, 0.85, -3.4 + (index % 2) * 0.08]}
-              rotation={[0, 0, (index - 1) * 0.18]}
-              scale={[0.035, 0.75, 0.035]}
-              color={[artPalette.leaf, artPalette.carrot, artPalette.sky][index]}
-            />
-          ))}
-          <Box position={[1.9, 0.42, -3.45]} scale={[1.2, 0.18, 0.7]} color={artPalette.timberLight} />
-          {[-0.35, 0, 0.35].map((x, index) => (
-            <Cylinder
-              key={x}
-              position={[1.9 + x, 0.62, -3.45]}
-              scale={[0.12, 0.24, 0.12]}
-              color={[artPalette.waxRed, artPalette.waxGreen, artPalette.waxBlue][index]}
-            />
-          ))}
-          <Cone position={[2.95, 0.9, -3.2]} scale={[0.3, 0.7, 0.3]} color={artPalette.leaf} />
-          <Cylinder position={[2.95, 0.4, -3.2]} scale={[0.22, 0.32, 0.22]} color={artPalette.timber} />
         </>
       )}
     </Merged>

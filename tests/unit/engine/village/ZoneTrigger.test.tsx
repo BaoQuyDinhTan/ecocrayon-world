@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { consumeInteract, requestInteract, setPlayerPose } from '../../../../src/engine/player/pose'
 import {
   GARDEN_BED,
+  GARDEN_BED_APPROACH,
   GARDEN_CAN,
   GARDEN_INTERACT_HALF_ANGLE,
   GARDEN_INTERACT_RANGE,
@@ -56,11 +57,13 @@ function expectFreshSchoolPress() {
   expect(useSession.getState().panel).toBeNull()
 }
 
-const BED = { x: 18.3, z: -4.8, yaw: 0 }
+const BED = { ...GARDEN_BED_APPROACH, yaw: 0 }
 const CAN = { x: 13.6, z: -4.2, yaw: 0 }
 
 it('derives the garden interact points and cone from the shared layout', () => {
   expect(GARDEN_BED).toEqual({ x: 18.3, z: -4.8 })
+  expect(GARDEN_BED_APPROACH.x).toBeCloseTo(16.44, 9)
+  expect(GARDEN_BED_APPROACH.z).toBeCloseTo(-4.8, 9)
   expect(GARDEN_CAN).toEqual({ x: 13.6, z: -4.2 })
   expect(GARDEN_INTERACT_RANGE).toBe(2.2)
   expect(GARDEN_INTERACT_HALF_ANGLE).toBe(Math.PI / 4)

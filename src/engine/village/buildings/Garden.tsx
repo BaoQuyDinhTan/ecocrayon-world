@@ -16,7 +16,11 @@ import {
   HERO_FOOTPRINTS,
   type LayoutBox,
 } from '../../worldLayout'
-import { GARDEN_BED_LOCAL, GARDEN_CAN_LOCAL } from '../gardenPoints'
+import {
+  GARDEN_BED_LOCALS,
+  GARDEN_CAN_LOCAL,
+  GARDEN_TRELLIS_LOCAL_X,
+} from '../gardenPoints'
 import { MERGED_MESHES, type Part } from './shared'
 
 const gardenRect = HERO_FOOTPRINTS.garden
@@ -35,11 +39,7 @@ function GardenRail({ Box, box, color }: {
 
 export function Garden() {
   const gardenUnlocked = useGame((store) => isUnlocked(store.state, 'garden'))
-  const beds: Array<[number, number]> = [
-    [GARDEN_BED_LOCAL.x, GARDEN_BED_LOCAL.z],
-    [1.8, 1.8],
-    [3, 0],
-  ]
+  const beds: Array<[number, number]> = GARDEN_BED_LOCALS.map(({ x, z }) => [x, z])
 
   return (
     <Merged meshes={MERGED_MESHES} castShadow receiveShadow>
@@ -117,15 +117,16 @@ export function Garden() {
             </group>
           ))}
 
-          {/* trellis and vines behind the working bed */}
-          {[-1.5, 0, 1.5].map((offset) => (
-            <Box key={offset} position={[3.65, 1.18, offset]} scale={[0.1, 2.36, 0.1]} color={artPalette.timber} />
-          ))}
-          <Box position={[3.65, 2.3, 0]} scale={[0.1, 0.1, 3.3]} color={artPalette.timberLight} />
+          {/* trellis beam and vines; the posts are shared solid props */}
+          <Box
+            position={[GARDEN_TRELLIS_LOCAL_X, 2.3, 0]}
+            scale={[0.1, 0.1, 3.3]}
+            color={artPalette.timberLight}
+          />
           {[-1.2, -0.4, 0.4, 1.2].map((offset, index) => (
             <Sphere
               key={offset}
-              position={[3.58, 1.45 + (index % 2) * 0.55, offset]}
+              position={[GARDEN_TRELLIS_LOCAL_X - 0.07, 1.45 + (index % 2) * 0.55, offset]}
               scale={[0.13, 0.32, 0.13]}
               color={index % 2 === 0 ? artPalette.leaf : artPalette.leafLight}
             />
@@ -151,18 +152,6 @@ export function Garden() {
             <Box position={[0, 0.52, 0.3]} scale={[0.18, 0.32, 0.06]} color={artPalette.waterDeep} />
           </group>
 
-          {/* seed packets and a small garden bench */}
-          <Box position={[-2.4, 0.25, 1.9]} scale={[1.4, 0.5, 0.5]} color={artPalette.timber} />
-          {[-0.4, 0, 0.4].map((offset, index) => (
-            <Box
-              key={offset}
-              position={[-2.4 + offset, 0.58, 1.9]}
-              rotation={[0, index * 0.3, 0.1]}
-              scale={[0.28, 0.36, 0.06]}
-              color={[artPalette.flowerYellow, artPalette.leaf, artPalette.carrot][index] ?? artPalette.carrot}
-            />
-          ))}
-
           {!gardenUnlocked && (
             <>
               <Box
@@ -183,12 +172,6 @@ export function Garden() {
             </>
           )}
 
-          {/* gate sign on a post beside the open entrance */}
-          <Box position={[-4.05, 1.05, -3]} scale={[0.08, 1.4, 0.08]} color={artPalette.timberDark} />
-          <Box position={[-4.02, 1.6, -3]} scale={[0.1, 0.62, 0.95]} color={artPalette.cream} />
-          <Sphere position={[-3.95, 1.62, -3]} scale={[0.06, 0.22, 0.15]} color={artPalette.leaf} />
-          <Sphere position={[-3.95, 1.72, -3]} scale={[0.04, 0.08, 0.05]} color={artPalette.leafDark} />
-          <Cylinder position={[-3.94, 1.38, -3]} rotation={[0, 0, Math.PI / 2]} scale={[0.035, 0.16, 0.035]} color={artPalette.timberDark} />
         </>
       )}
     </Merged>

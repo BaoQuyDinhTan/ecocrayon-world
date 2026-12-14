@@ -2,10 +2,11 @@ import { expect, it } from 'vitest'
 import { sceneCameraBlockerBoxes } from '../../../src/engine/camera/cameraBlockers'
 import { distanceToPoint } from '../../../src/engine/collision/colliders'
 import {
+  FACTORY_INTERIOR_BOUNDS,
   FACTORY_MODEL,
   FACTORY_WALL_RENDER_BOXES,
 } from '../../../src/engine/collision/worldModels'
-import { FACTORY_CAMERA_BLOCKERS, FACTORY_COLLIDERS } from '../../../src/engine/factory/roomColliders'
+import { FACTORY_CAMERA_BLOCKERS } from '../../../src/engine/factory/roomColliders'
 import { stepPlayer } from '../../../src/engine/player/stepPlayer'
 import {
   FACTORY_BOUNDS,
@@ -33,20 +34,39 @@ function footprintGap(a: Collider, b: Collider): number {
   return Math.hypot(dx, dz) - circle.r
 }
 
+const STATION_SOLIDS = FACTORY_MODEL.solids.filter(({ category }) => category === 'station')
+const WALL_SOLIDS = FACTORY_MODEL.solids.filter(({ category }) => category === 'wall')
+
 it('pins the approved room bounds and door spawn', () => {
   expect(FACTORY_BOUNDS).toEqual({ minX: -7, maxX: 7, minZ: -5, maxZ: 5 })
   expect(FACTORY_SPAWN).toEqual({ x: 0, z: 4.4, yaw: Math.PI })
   expect(FACTORY_DOOR).toEqual({ x: 0, z: 5 })
 })
 
-it('keeps the spawn inside the room and clear of every station collider', () => {
-  expect(FACTORY_SPAWN.x - FACTORY_BOUNDS.minX).toBeGreaterThanOrEqual(0.6)
-  expect(FACTORY_BOUNDS.maxX - FACTORY_SPAWN.x).toBeGreaterThanOrEqual(0.6)
-  expect(FACTORY_SPAWN.z - FACTORY_BOUNDS.minZ).toBeGreaterThanOrEqual(0.6)
-  expect(FACTORY_BOUNDS.maxZ - FACTORY_SPAWN.z).toBeCloseTo(0.6)
-  for (const collider of FACTORY_COLLIDERS) {
-    expect(distanceToPoint(collider, FACTORY_SPAWN)).toBeGreaterThanOrEqual(0.6)
+it('derives the player-centre interior clamp from the wall faces and body radius', () => {
+  expect(FACTORY_INTERIOR_BOUNDS.minX).toBeCloseTo(-6.45, 10)
+  expect(FACTORY_INTERIOR_BOUNDS.maxX).toBeCloseTo(6.45, 10)
+  expect(FACTORY_INTERIOR_BOUNDS.minZ).toBeCloseTo(-4.45, 10)
+  expect(FACTORY_INTERIOR_BOUNDS.maxZ).toBeCloseTo(4.45, 10)
+  expect(FACTORY_SPAWN.x).toBeGreaterThanOrEqual(FACTORY_INTERIOR_BOUNDS.minX)
+  expect(FACTORY_SPAWN.x).toBeLessThanOrEqual(FACTORY_INTERIOR_BOUNDS.maxX)
+  expect(FACTORY_SPAWN.z).toBeGreaterThanOrEqual(FACTORY_INTERIOR_BOUNDS.minZ)
+  expect(FACTORY_SPAWN.z).toBeLessThanOrEqual(FACTORY_INTERIOR_BOUNDS.maxZ)
+  expect(FACTORY_MODEL.bounds).toBe(FACTORY_INTERIOR_BOUNDS)
+})
+
+it('keeps the spawn inside the room and clear of every station and wall', () => {
+  for (const solid of STATION_SOLIDS) {
+    expect(distanceToPoint(solid.shape, FACTORY_SPAWN), solid.id).toBeGreaterThanOrEqual(0.6)
   }
+  for (const solid of WALL_SOLIDS) {
+    expect(distanceToPoint(solid.shape, FACTORY_SPAWN), solid.id).toBeGreaterThanOrEqual(0.4 - 1e-9)
+  }
+  expect(distanceToPoint(
+    FACTORY_MODEL.solids.find(({ id }) => id === 'factory.door.stop')?.shape
+      ?? { kind: 'box', x: 0, z: 0, hw: 0, hd: 0 },
+    FACTORY_SPAWN,
+  )).toBeGreaterThanOrEqual(0.4 - 1e-9)
 })
 
 it('puts the door trigger within reach once the player turns to it', () => {
@@ -67,12 +87,22 @@ it('lists the eight ordered stations inside the room', () => {
   }
 })
 
-it('keeps station colliders pairwise disjoint for sequential resolution', () => {
-  expect(FACTORY_COLLIDERS).toHaveLength(FACTORY_STATIONS.length)
-  for (const [index, first] of FACTORY_COLLIDERS.entries()) {
-    for (const second of FACTORY_COLLIDERS.slice(index + 1)) {
-      expect(footprintGap(first, second)).toBeGreaterThan(0)
+it('keeps station solids pairwise disjoint for sequential resolution', () => {
+  expect(STATION_SOLIDS).toHaveLength(FACTORY_STATIONS.length)
+  for (const [index, first] of STATION_SOLIDS.entries()) {
+    for (const second of STATION_SOLIDS.slice(index + 1)) {
+      expect(footprintGap(first.shape, second.shape), `${first.id} vs ${second.id}`).toBeGreaterThan(0)
     }
+  }
+})
+
+it('keeps every station inside the interior faces', () => {
+  for (const solid of STATION_SOLIDS) {
+    if (solid.shape.kind !== 'box') throw new Error('station must be a box')
+    expect(solid.shape.x - solid.shape.hw).toBeGreaterThan(FACTORY_BOUNDS.minX + 0.15)
+    expect(solid.shape.x + solid.shape.hw).toBeLessThan(FACTORY_BOUNDS.maxX - 0.15)
+    expect(solid.shape.z - solid.shape.hd).toBeGreaterThan(FACTORY_BOUNDS.minZ + 0.15)
+    expect(solid.shape.z + solid.shape.hd).toBeLessThan(FACTORY_BOUNDS.maxZ - 0.15)
   }
 })
 
@@ -87,19 +117,26 @@ it('builds camera blockers from the walls and stands, never the floor', () => {
   expect(sceneCameraBlockerBoxes('village', true)).not.toEqual(FACTORY_CAMERA_BLOCKERS)
 })
 
-function walkFactory(start: PlayerState, frames: number): PlayerState {
+function walkFactory(
+  start: PlayerState,
+  moveX: number,
+  moveZ: number,
+  frames: number,
+): PlayerState {
   let player = start
   for (let frame = 0; frame < frames; frame += 1) {
-    player = stepPlayer(player, { moveX: 0, moveZ: 1, run: false }, 0.05, FACTORY_MODEL)
+    player = stepPlayer(player, { moveX, moveZ, run: false }, 0.05, FACTORY_MODEL)
   }
   return player
 }
 
+function at(x: number, z: number): PlayerState {
+  return { position: { x, y: 0, z }, velocity: { x: 0, z: 0 }, yaw: 0 }
+}
+
 it('models every factory wall exactly at the approved shell', () => {
   const walls = new Map(
-    FACTORY_MODEL.solids
-      .filter(({ category }) => category === 'wall')
-      .map(({ id, shape }) => [id, shape]),
+    WALL_SOLIDS.map(({ id, shape }) => [id, shape]),
   )
   expect(walls.size).toBe(5)
   expect(walls.get('factory.wall.north')).toEqual({ kind: 'box', x: 0, z: -5, hw: 7.2, hd: 0.15 })
@@ -117,25 +154,68 @@ it('renders the same five wall slabs that collide', () => {
     { position: [7, 2, 0], size: [0.3, 4, 10] },
     { position: [-7, 2, 0], size: [0.3, 4, 10] },
   ])
+  for (const box of FACTORY_WALL_RENDER_BOXES) {
+    const matches = WALL_SOLIDS.filter(({ shape, bottom, top }) => (
+      shape.kind === 'box'
+      && shape.x === box.position[0]
+      && shape.z === box.position[2]
+      && shape.hw * 2 === box.size[0]
+      && shape.hd * 2 === box.size[2]
+      && top - bottom === box.size[1]
+      && (top + bottom) / 2 === box.position[1]
+    ))
+    expect(matches).toHaveLength(1)
+  }
 })
 
-it('leaves the doorway centre free and blocks the wall centreline at the face', () => {
-  for (const solid of FACTORY_MODEL.solids.filter(({ category }) => category === 'wall')) {
-    expect(distanceToPoint(solid.shape, { x: 0, z: 5 })).toBeGreaterThanOrEqual(0.4)
-  }
+it('stops the avatar body at the interior face on every wall', () => {
+  expect(walkFactory(at(6, 0), 1, 0, 80).position.x).toBeCloseTo(6.45, 5)
+  expect(walkFactory(at(-6, 0), -1, 0, 80).position.x).toBeCloseTo(-6.45, 5)
+  expect(walkFactory(at(0, -4), 0, -1, 80).position.z).toBeCloseTo(-4.45, 5)
+  expect(walkFactory(at(0, 4), 0, 1, 80).position.z).toBeCloseTo(4.45, 5)
+})
 
-  const doorway = walkFactory({
-    position: { x: 0, y: 0, z: 3.5 },
-    velocity: { x: 0, z: 0 },
-    yaw: 0,
-  }, 80)
-  expect(doorway.position.z).toBeCloseTo(5, 5)
+it('closes the doorway void but keeps the threshold and door prompt working', () => {
+  const threshold = FACTORY_MODEL.surfaces.find(({ id }) => id === 'factory.threshold')
+  expect(threshold).toBeDefined()
+  expect(threshold?.category).toBe('threshold')
+  expect(threshold?.top).toBeCloseTo(0.08, 9)
+
+  const doorway = walkFactory(at(0, 3.5), 0, 1, 80)
+  expect(doorway.position.z).toBeCloseTo(4.45, 5)
+  expect(doorway.position.z).toBeLessThanOrEqual(FACTORY_BOUNDS.maxZ - 0.4)
+  expect(doorway.position.y).toBeCloseTo(0.08, 6)
   expect(nearestFactoryInteraction({ x: doorway.position.x, z: doorway.position.z }, 0)).toBe('door')
 
-  const wall = walkFactory({
-    position: { x: 4.1, y: 0, z: 3.5 },
-    velocity: { x: 0, z: 0 },
-    yaw: 0,
-  }, 80)
+  const wall = walkFactory(at(4.1, 3.5), 0, 1, 80)
   expect(wall.position.z).toBeCloseTo(4.45, 5)
+})
+
+it('models solid crates, barrels and the doorway stop inside the room', () => {
+  const byId = new Map(FACTORY_MODEL.solids.map((solid) => [solid.id, solid]))
+  for (const [id, kind] of [
+    ['factory.crate.0', 'box'],
+    ['factory.crate.1', 'box'],
+    ['factory.crate.2', 'box'],
+    ['factory.barrel.0', 'circle'],
+    ['factory.barrel.1', 'circle'],
+    ['factory.door.stop', 'box'],
+  ] as const) {
+    const solid = byId.get(id)
+    expect(solid, id).toBeDefined()
+    expect(solid?.shape.kind).toBe(kind)
+    expect(solid?.category).toBe('prop')
+    const { hw, hd } = solid?.shape.kind === 'box'
+      ? { hw: solid.shape.hw, hd: solid.shape.hd }
+      : { hw: solid?.shape.r ?? 0, hd: solid?.shape.r ?? 0 }
+    expect((solid?.shape.x ?? 0) - hw, id).toBeGreaterThanOrEqual(FACTORY_BOUNDS.minX)
+    expect((solid?.shape.x ?? 0) + hw, id).toBeLessThanOrEqual(FACTORY_BOUNDS.maxX)
+    expect((solid?.shape.z ?? 0) - hd, id).toBeGreaterThanOrEqual(FACTORY_BOUNDS.minZ)
+    expect((solid?.shape.z ?? 0) + hd, id).toBeLessThanOrEqual(FACTORY_BOUNDS.maxZ)
+  }
+
+  const stop = byId.get('factory.door.stop')
+  expect(stop?.top).toBeGreaterThan(1.7)
+  expect(distanceToPoint(stop?.shape ?? { kind: 'box', x: 0, z: 0, hw: 0, hd: 0 }, { x: 0, z: 4.2 }))
+    .toBeGreaterThanOrEqual(0.65 - 1e-9)
 })

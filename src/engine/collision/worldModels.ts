@@ -1,5 +1,19 @@
 import { FACTORY_BOUNDS, FACTORY_STATIONS } from '../../game/factory'
 import {
+  FACTORY_PROPS,
+  VILLAGE_PROPS,
+  DOOR_STEP_RISERS,
+  type WorldPropDescriptor,
+} from '../props/descriptors'
+import {
+  BUSH_SOLID_HEIGHT,
+  DECOR,
+  STONE_SOLID_HEIGHT,
+  bushSolidRadius,
+  isLargeStone,
+  stoneSolidRadius,
+} from '../village/decor'
+import {
   GARDEN_ARCH_BOX,
   GARDEN_FENCE,
   GARDEN_GATE_BAR,
@@ -14,17 +28,19 @@ import {
   HERO_FOOTPRINTS,
   TREE_SPOTS,
   WORLD_BOUNDS,
-  ZONE_ANCHORS,
   boxFromFootprint,
   type HeroZoneId,
   type LayoutBox,
   type Rectangle,
 } from '../worldLayout'
-import { GARDEN_BED, GARDEN_CAN } from '../village/gardenPoints'
+import {
+  FACTORY_CLEARANCES,
+  VILLAGE_CLEARANCES,
+} from '../worldRoutes'
+import { PLAYER_RADIUS } from './colliders'
 import type {
   CameraVolume,
   Footprint,
-  InteractionClearance,
   SolidVolume,
   WalkableSurface,
   WorldModel,
@@ -33,13 +49,11 @@ import type {
 
 /**
  * Single derived description of the village and factory physical world
- * (Stage 11 spec §2.2–2.4). Player movement, factory wall rendering and the
- * debug view read it; village props/camera blockers keep compatibility
- * projections until 11A.4/11B.1 migrate their callers.
+ * (Stage 11 spec §2.2–2.4). Village/factory props, door steps and structural
+ * shells derive from shared layout and descriptor data; player movement, the
+ * factory renderer and the debug view read this model. Camera volumes remain on
+ * the `sceneCameraBlockerBoxes` projection until 11B.1.
  */
-
-const CLEARANCE_RADIUS = 0.65
-const DOOR_STEP_HEIGHT = 0.16
 
 const ROOF_TOP: Record<Exclude<HeroZoneId, 'garden'>, number> = {
   school: 6.9,
@@ -67,24 +81,40 @@ function groundCameraVolume(id: string, rect: Rectangle, height: number): Camera
   return cameraVolume(id, boxFromFootprint(rect, height / 2, height))
 }
 
-function doorStep(
-  id: string,
-  x: number,
-  z: number,
-  hw: number,
-  hd: number,
-): WalkableSurface {
+function solidFromProp(prop: WorldPropDescriptor): SolidVolume {
   return {
-    id,
-    shape: { kind: 'box', x, z, hw, hd },
-    top: DOOR_STEP_HEIGHT,
-    category: 'step',
+    id: prop.id,
+    shape: prop.shape,
+    bottom: prop.bottom,
+    top: prop.top,
+    camera: prop.camera,
+    category: prop.category,
   }
 }
 
-function clearance(id: string, x: number, z: number): InteractionClearance {
-  return { id, x, z, radius: CLEARANCE_RADIUS }
-}
+const PROP_SOLIDS: readonly SolidVolume[] = VILLAGE_PROPS.map(solidFromProp)
+
+const BUSH_SOLIDS: readonly SolidVolume[] = DECOR.bushes.map((bush, index) => ({
+  id: `village.bush.${index}`,
+  shape: { kind: 'circle', x: bush.x, z: bush.z, r: bushSolidRadius(bush) },
+  bottom: 0,
+  top: BUSH_SOLID_HEIGHT * bush.s,
+  camera: false,
+  category: 'vegetation',
+}))
+
+const STONE_SOLIDS: readonly SolidVolume[] = DECOR.stones.flatMap((stone, index) => (
+  isLargeStone(stone)
+    ? [{
+        id: `village.stone.${index}`,
+        shape: { kind: 'circle' as const, x: stone.x, z: stone.z, r: stoneSolidRadius(stone) },
+        bottom: 0,
+        top: STONE_SOLID_HEIGHT * stone.s,
+        camera: false,
+        category: 'prop' as const,
+      }]
+    : []
+))
 
 const BUILDING_SOLIDS: readonly SolidVolume[] = VILLAGE_BUILDING_ZONES.map((zone) => ({
   id: `village.building.${zone}`,
@@ -141,28 +171,19 @@ const VILLAGE_SOLIDS: readonly SolidVolume[] = [
   ...FENCE_SOLIDS,
   ...PILLAR_SOLIDS,
   ...TREE_SOLIDS,
+  ...PROP_SOLIDS,
+  ...BUSH_SOLIDS,
+  ...STONE_SOLIDS,
 ]
 
-const VILLAGE_SURFACES: readonly WalkableSurface[] = (() => {
-  const school = HERO_FOOTPRINTS.school
-  const factory = HERO_FOOTPRINTS.factory
-  const studio = HERO_FOOTPRINTS.studio
-  const gallery = HERO_FOOTPRINTS.gallery
-  return [
-    // DoorZ/DoorX render one 0.16 m slab in front of each door; the surface is
-    // the same descriptor until 11A.4 replaces it with a riser stack.
-    doorStep('village.step.school', school.x, school.z + school.hd + 0.08 + 0.55, 0.9, 0.45),
-    doorStep('village.step.factory', factory.x, factory.z - factory.hd - 0.08 - 0.55, 1.025, 0.45),
-    doorStep('village.step.studio', studio.x, studio.z - studio.hd - 0.08 - 0.55, 0.95, 0.45),
-    doorStep('village.step.gallery', gallery.x + gallery.hw + 0.08 + 0.55, gallery.z + 1.9, 0.45, 0.975),
-  ]
-})()
-
-const VILLAGE_CLEARANCES: readonly InteractionClearance[] = [
-  ...Object.entries(ZONE_ANCHORS).map(([zone, point]) => clearance(`village.clearance.${zone}`, point.x, point.z)),
-  clearance('village.clearance.garden.bed', GARDEN_BED.x, GARDEN_BED.z),
-  clearance('village.clearance.garden.can', GARDEN_CAN.x, GARDEN_CAN.z),
-]
+// Door-step surfaces and their visible boxes come from the same riser records;
+// the growth bed stays on GARDEN_BED while its trigger uses the free approach.
+const VILLAGE_SURFACES: readonly WalkableSurface[] = DOOR_STEP_RISERS.map((riser) => ({
+  id: riser.id,
+  shape: riser.shape,
+  top: riser.top,
+  category: 'step',
+}))
 
 const OPEN_VILLAGE_CAMERA_VOLUMES: readonly CameraVolume[] = [
   ...VILLAGE_BUILDING_ZONES.map((zone) =>
@@ -210,6 +231,18 @@ const ROOM_WIDTH = FACTORY_BOUNDS.maxX - FACTORY_BOUNDS.minX
 const ROOM_DEPTH = FACTORY_BOUNDS.maxZ - FACTORY_BOUNDS.minZ
 
 const WALL_CENTER = FACTORY_WALL_HEIGHT / 2
+
+/**
+ * Player-centre safety clamp inside the wall faces. The door stop sits on the
+ * same interior face, so the threshold remains reachable without allowing the
+ * body through the doorway void.
+ */
+export const FACTORY_INTERIOR_BOUNDS = {
+  minX: FACTORY_BOUNDS.minX + WALL_THICKNESS / 2 + PLAYER_RADIUS,
+  maxX: FACTORY_BOUNDS.maxX - WALL_THICKNESS / 2 - PLAYER_RADIUS,
+  minZ: FACTORY_BOUNDS.minZ + WALL_THICKNESS / 2 + PLAYER_RADIUS,
+  maxZ: FACTORY_BOUNDS.maxZ - WALL_THICKNESS / 2 - PLAYER_RADIUS,
+} as const
 
 /** Full wall slabs used by the camera ray; the door gap is camera-opaque. */
 export const FACTORY_WALL_BLOCKERS: readonly LayoutBox[] = [
@@ -281,25 +314,29 @@ const FACTORY_STATION_SOLIDS: readonly SolidVolume[] = FACTORY_STATIONS.map(({ i
   category: 'station',
 }))
 
+const FACTORY_PROP_SOLIDS: readonly SolidVolume[] = FACTORY_PROPS.map(solidFromProp)
+
 const FACTORY_SOLIDS: readonly SolidVolume[] = [
   ...FACTORY_WALL_SOLIDS,
   ...FACTORY_STATION_SOLIDS,
+  ...FACTORY_PROP_SOLIDS,
 ]
 
-const FACTORY_SURFACES: readonly WalkableSurface[] = [{
+export const FACTORY_THRESHOLD: WalkableSurface = {
   id: 'factory.threshold',
-  // The visible threshold slab is centred at z = 4.9, next to the door frame.
+  // Centred next to the door frame; the visible slab derives from this record.
   shape: { kind: 'box', x: 0, z: 4.9, hw: 1.35, hd: 0.35 },
   top: 0.08,
   category: 'threshold',
-}]
+}
 
-const FACTORY_CLEARANCES: readonly InteractionClearance[] = [
-  clearance('factory.clearance.door', 0, FACTORY_BOUNDS.maxZ),
-  ...FACTORY_STATIONS.map(({ id, x, z }) =>
-    clearance(`factory.clearance.station.${id}`, x, z + FACTORY_STATION_HALF_DEPTH + CLEARANCE_RADIUS),
-  ),
-]
+export const FACTORY_THRESHOLD_RENDER_BOX: LayoutBox = boxFromFootprint(
+  FACTORY_THRESHOLD.shape,
+  FACTORY_THRESHOLD.top / 2,
+  FACTORY_THRESHOLD.top,
+)
+
+const FACTORY_SURFACES: readonly WalkableSurface[] = [FACTORY_THRESHOLD]
 
 const FACTORY_CAMERA_VOLUMES: readonly CameraVolume[] = [
   ...FACTORY_WALL_BLOCKERS.map((box, index) => cameraVolume(`factory.camera.wall.${index}`, box)),
@@ -325,7 +362,9 @@ export const FACTORY_MODEL: WorldModel = {
   surfaces: FACTORY_SURFACES,
   cameraVolumes: FACTORY_CAMERA_VOLUMES,
   interactionClearances: FACTORY_CLEARANCES,
-  bounds: FACTORY_BOUNDS,
+  // The safety clamp keeps the body centre inside the wall faces even before a
+  // solid is hit; wall/door solids remain the visible and camera authority.
+  bounds: FACTORY_INTERIOR_BOUNDS,
 }
 
 /** The model for the active save scene; the locked gate bar is additive. */

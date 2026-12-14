@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { App } from '../../../src/app/App'
 import { ErrorBoundary } from '../../../src/app/ErrorBoundary'
 import { consumeInteract, consumePlayerTeleport, getPlayerPose, requestInteract, setPlayerPose, type PlayerPose } from '../../../src/engine/player/pose'
+import { GARDEN_BED_APPROACH } from '../../../src/engine/village/gardenPoints'
 import { ZoneTrigger } from '../../../src/engine/village/ZoneTrigger'
 import { COPY } from '../../../src/game/data/copy.vi'
 import { initialSave } from '../../../src/game/initial'
@@ -201,7 +202,7 @@ async function enterWorld(withZoneTrigger = false) {
   return find<HTMLElement>('#world-heading')
 }
 
-const BED = { x: 18.3, z: -4.8, yaw: 0 }
+const BED = { ...GARDEN_BED_APPROACH, yaw: 0 }
 
 function gardenSave(): SaveState {
   const base = initialSave()

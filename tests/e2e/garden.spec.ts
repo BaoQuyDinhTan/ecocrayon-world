@@ -1,13 +1,15 @@
 import { expect, test, type Page } from '@playwright/test'
 import { COPY } from '../../src/game/data/copy.vi'
 import type { SaveState } from '../../src/game/types'
+import { GARDEN_BED_APPROACH } from '../../src/engine/village/gardenPoints'
 import { completedSave, gardenReadySave } from '../fixtures/saves'
 import { seedSave } from './helpers/fixtures'
 import { walkAndInteract, walkTo, walkToPrompt } from './helpers/walk'
 
 test.describe.configure({ timeout: 90_000 })
 
-const BED = { x: 18.3, z: -4.8 }
+// The bed itself is solid from 11A.4; interactions stand at the free edge.
+const BED = GARDEN_BED_APPROACH
 const CAN = { x: 13.6, z: -4.2 }
 const GATE = { x: 12, z: -3 }
 

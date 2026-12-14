@@ -79,7 +79,6 @@ export function DoorZ({ Box, x, z, facing, width = 1.1, height = 1.95, accent = 
       <Box position={[x, height / 2, z]} scale={[width + 0.28, height + 0.16, 0.18]} color={accent} />
       <Box position={[x, height / 2, z + facing * 0.07]} scale={[width, height, 0.14]} color={artPalette.timber} />
       <Box position={[x + width * 0.28, height * 0.48, z + facing * 0.15]} scale={[0.08, 0.08, 0.06]} color={artPalette.sun} />
-      <Box position={[x, 0.08, z + facing * 0.55]} scale={[width + 0.7, 0.16, 0.9]} color={artPalette.stoneLight} />
     </>
   )
 }
@@ -98,7 +97,6 @@ export function DoorX({ Box, x, z, facing, width = 1.1, height = 1.95, accent = 
       <Box position={[x, height / 2, z]} scale={[0.18, height + 0.16, width + 0.28]} color={accent} />
       <Box position={[x + facing * 0.07, height / 2, z]} scale={[0.14, height, width]} color={artPalette.timber} />
       <Box position={[x + facing * 0.15, height * 0.48, z + width * 0.28]} scale={[0.06, 0.08, 0.08]} color={artPalette.sun} />
-      <Box position={[x + facing * 0.55, 0.08, z]} scale={[0.9, 0.16, width + 0.7]} color={artPalette.stoneLight} />
     </>
   )
 }

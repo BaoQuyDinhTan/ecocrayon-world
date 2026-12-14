@@ -35,8 +35,8 @@ function foliageColour(index: number): string {
 
 /**
  * All village vegetation in a small set of instanced draw calls. Tree spots
- * still come from the collision layout; decor comes from the deterministic
- * non-solid placement that clears every route and landmark.
+ * still come from the collision layout; bushes and large stones are solid and
+ * clear every route and landmark, while flowers and grass stay decorative.
  */
 export function Trees() {
   const trees = useMemo(buildTrees, [])
