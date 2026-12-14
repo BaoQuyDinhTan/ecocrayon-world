@@ -165,3 +165,16 @@ by Stage 9/10.
 No functional contract was reopened. The remaining accepted items are explicitly
 listed above and passed to Stage 10/manual acceptance.
 
+
+## Stage 10 hardening (2026-12-14)
+
+| Item | Disposition | Evidence |
+|---|---|---|
+| Credits screen | Added from pause, registry-backed, responsive; first view records `creditsSeen` once. | `evidence/stage10/after-credits-1280.png`, `after-credits-1920.png`, `after-credits-640.png` |
+| Pause action hierarchy after adding Credits | Three equal secondary rows; resume remains the single accent. | `after-pause-1280.png`, `after-pause-1920.png` |
+| Approved badge names | Restored `Nhà thông thái`, `Nhà nông nhí`, `Nhà sáng tạo màu sắc`, `Họa sĩ nhí`, `Bậc thầy ECOCRAYON`; copy regression test added. | `after-achievements-1280/1920.png` |
+| Certificate name | Restored `Nhà sáng tạo ECOCRAYON` above the child name; mutable painting title remains absent. | `after-certificate-1280/1920.png` |
+| Studio target size | Palette/tools raised to the 56 px minimum. | CSS + studio E2E |
+| 200% coverage | Title (Stage 9) and credits (Stage 10) have 640×360 captures; other screens remain responsive-review only. | `after-credits-640.png` |
+| Draw calls | 96 village / 86 factory are above the 80-call warning; accepted for the demo, recorded as optimization debt, never a CI failure. | `docs/perf-report.md` |
+| Main-save write failure | The persistence adapter still swallows a sustained write failure without a banner; documented as a hardening limitation. | `docs/OVERNIGHT-REPORT.md` §8 |

@@ -78,11 +78,34 @@ contracts. Only the credits screen and test/hardening infrastructure are new UI.
 
 ## 3. Acceptance checklist
 
-- [ ] Credits renders registry/licence data and sets `creditsSeen` once.
-- [ ] Full clean journey passes without shortcuts or fixed waits.
-- [ ] Revisit/persistence/a11y/prod-hooks specs pass in the correct projects.
-- [ ] Advance matrix covers every event variant and illegal chapter.
-- [ ] Bundle/perf report and CI job exist; budgets pass; limitations explicit.
-- [ ] `npm run verify`, both Playwright projects, audit, bundle, diff check green.
-- [ ] Independent project audit clean (Critical/Important resolved).
-- [ ] Morning handoff distinguishes verified results from unverified claims.
+- [x] Credits renders registry/licence data and sets `creditsSeen` once.
+- [x] Full clean journey passes without shortcuts or fixed waits.
+- [x] Revisit/persistence/a11y/prod-hooks specs pass in the correct projects.
+- [x] Advance matrix covers every event variant and illegal chapter.
+- [x] Bundle/perf report and CI job exist; budgets pass; limitations explicit.
+- [x] `npm run verify`, both Playwright projects, audit, bundle, diff check green.
+- [x] Independent project audit clean (Critical/Important resolved).
+- [x] Morning handoff distinguishes verified results from unverified claims.
+
+## 4. Final gate evidence (2026-12-14)
+
+- `npm run verify`: exit 0. Typecheck, lint, **757 tests / 66 files**, coverage
+  **99.12% statements / 97.5% branches / 100% functions / 99.82% lines**;
+  production build CSS **8.02 kB gzip**, JS **377.71 kB gzip**.
+- `npx playwright test`: **29/29 passed in 22.4 min** (28 `chromium-hooks`,
+  1 `production`). Clean-save full journey **4.5 min**; factory file **7.2 min**
+  on the software-GL host.
+- `npm run audit:assets`: **0 errors**. `npm run check:bundle`: **377.0 kB gzip
+  total**, no GLB. `git diff --check`: clean.
+- `npm run benchmark`: **96 village / 86 factory calls**, 36,818 / 4,934
+  triangles, 8.7 / 9.9 software-GL FPS. This is budget evidence, **not**
+  reference-machine certification; see `docs/perf-report.md`.
+- Evidence: 9 captures in `docs/design/evidence/stage10/` (pause, credits
+  1280/1920/640, achievements, certificate).
+- Independent final audit: no Critical; all three Important findings resolved
+  (CI bundle gate, approved reward/certificate copy, painting-reload proof).
+- First full-suite run exposed software-GL harness timeouts in the
+  gallery/garden/studio segment files; the fix wave used real-input door
+  helpers, closed-loop garden actions, a final prompt check and larger per-file
+  ceilings. No assertion was weakened and no gameplay was bypassed.
+- Tag: `stage-10` on the final documentation commit.

@@ -830,3 +830,68 @@
   audit 0, diff check clean.
 - Next: scoped re-review of the fix wave, final debt/plan correction, then
   `stage-9` tag.
+
+## 2026-12-14 — Stage 10 demo & hardening
+
+- Added the registry-backed **Ghi công** credits screen from pause; the first
+  view sets `flags.creditsSeen` through `applyActive`, later views are inert.
+- Added `tests/unit/game/advanceMatrix.test.ts` (every `GameEvent` variant at a
+  legal chapter and an out-of-chapter state, with an exhaustive name function).
+- Added clean-save `full-journey`, `revisit`, `persistence`, `a11y-keyboard` and
+  `prod-hooks` E2E specs; the new specs use closed-loop keyboard input, no
+  seeded full journey, no hook mutation and no fixed gameplay waits.
+- Added `scripts/check-bundle.mjs` (6 MB gzip total / 1.5 MB GLB), wired it into
+  CI after the build, added the CI `e2e` job (Chromium, both projects, retries
+  in CI, retained traces, report/screenshot upload), and updated README.
+- Added `scripts/benchmark.mjs` and `docs/perf-report.md`; the report separates
+  headless software-GL samples from the unverified reference-machine targets
+  and records the 96/86 draw-call warning as accepted demo debt.
+- Restored the approved badge names and the certificate name
+  `Nhà sáng tạo ECOCRAYON`; added a copy regression test. Added the
+  painting-metadata reload proof (images remain in `ecocrayon-paintings-v1`).
+  Raised studio targets to 56 px and excluded explicit settings edits from the
+  DEV practice byte-identity assertion.
+- Hardened the factory E2E for the software-GL host: the door/stations use a
+  real-input walk-and-press helper, the dry step waits for its timed bar, the
+  factory describe timeout is 120 s, and the full journey timeout is 420 s.
+- Targeted gates passed: full journey 4.0 min; factory file 4/4 in 6.9 min;
+  revisit + persistence 5/5 in 3.8 min; a11y 4/4; production hooks 1/1.
+  Full both-project suite, final verify, evidence, audit and tag are in progress.
+
+### 2026-12-14 — Stage 10 full-suite fix wave
+
+The first combined both-project run (29 tests) passed the full journey, factory,
+revisit, persistence, a11y, production hooks and school specs, but the gallery,
+garden and studio segment files hit their 30–60 s ceilings under the
+software-GL host. The failures were harness timing, not gameplay: the gallery
+door prompt was visible at the final diagnostic without a final check, and the
+garden/studio helpers spent the test budget in the old prompt/tap loop.
+
+Fix wave (no assertions weakened, no gameplay bypassed):
+- `walkToPrompt` now rechecks the prompt after the final nudge and after each
+  step, and returns as soon as it appears.
+- Gallery and studio door entry use the real-input `walkAndInteract` helper
+  already proven by the full journey and a11y specs.
+- Garden quest actions use closed-loop `walkAndInteract` predicates for plant,
+  three waterings and harvest; the practice path keeps prompt checks.
+- Per-file ceilings: gallery 120 s, studio 120 s, garden 90 s, matching the
+  software-GL host guidance used by the factory/full-journey specs.
+The final both-project run is the release gate; results are appended below.
+
+### 2026-12-14 — Stage 10 final gate
+
+- `npm run verify`: exit 0; typecheck, lint, 757 tests in 66 files, coverage
+  99.12% statements / 97.5% branches / 100% functions / 99.82% lines; production
+  build CSS 8.02 kB gzip, JS 377.71 kB gzip.
+- `npx playwright test`: 29/29 passed in 22.4 min across both projects
+  (28 `chromium-hooks`, 1 `production`). Clean-save full journey 4.5 min;
+  factory file 7.2 min on the software-GL host.
+- `npm run audit:assets`: 0 errors. `npm run check:bundle`: 377.0 kB gzip total,
+  no GLB. `git diff --check`: clean.
+- `npm run benchmark`: 96 village / 86 factory calls, 36,818 / 4,934 triangles,
+  8.7 / 9.9 software-GL FPS; explicitly not real-GPU certification.
+- Stage 10 evidence: 9 captures in `docs/design/evidence/stage10/` (pause,
+  credits 1280/1920/640, achievements, certificate).
+- Approved copy restored; painting reload proof; studio 56 px; settings-vs-
+  practice comparison; manual acceptance guide added.
+- Next: final documentation commit and `stage-10` tag.
