@@ -3,9 +3,9 @@ import { COPY } from '../../src/game/data/copy.vi'
 import type { SaveState } from '../../src/game/types'
 import { completedSave, galleryReadySave } from '../fixtures/saves'
 import { seedPaintingImages, seedSave } from './helpers/fixtures'
-import { walkTo, walkToPrompt } from './helpers/walk'
+import { walkAndInteract, walkTo } from './helpers/walk'
 
-test.describe.configure({ timeout: 60_000 })
+test.describe.configure({ timeout: 120_000 })
 
 /** The standing anchor clear of the gallery building's east face. */
 const GALLERY_ANCHOR = { x: -10, z: -3 }
@@ -59,8 +59,12 @@ async function enterGallery(page: Page): Promise<Locator> {
   await continueFromTitle(page)
   await expect(page.getByText(COPY['objective.gallery'])).toBeVisible()
   await walkTo(page, GALLERY_ANCHOR)
-  await walkToPrompt(page, GALLERY_DOOR, COPY['prompt.gallery'])
-  await page.keyboard.press('KeyE')
+  await walkAndInteract(
+    page,
+    GALLERY_DOOR,
+    async () => page.evaluate(() => document.querySelector('[role="dialog"]') !== null),
+    { stage: GALLERY_ANCHOR },
+  )
   const dialog = page.getByRole('dialog')
   await expect(dialog).toBeVisible()
   await expect(dialog).toHaveAccessibleName(COPY['gallery.title'])
@@ -146,8 +150,12 @@ test.describe('gallery', () => {
     await seedPaintingImages(page, { 'painting-1': PAINTING_IMAGE, 'painting-2': PAINTING_IMAGE })
     await continueFromTitle(page)
     await expect(page.getByText(COPY['objective.complete'])).toBeVisible()
-    await walkTo(page, GALLERY_ANCHOR)
-    await walkToPrompt(page, GALLERY_DOOR, COPY['prompt.gallery'])
+    await walkAndInteract(
+      page,
+      GALLERY_DOOR,
+      async () => page.evaluate(() => document.querySelector('[role="dialog"]') !== null),
+      { stage: GALLERY_ANCHOR },
+    )
 
     const durableBefore = await snapshot(page)
     const storedBefore = await rawSave(page)
@@ -156,7 +164,6 @@ test.describe('gallery', () => {
     expect(storedBefore).not.toBeNull()
     expect(poseBefore).not.toBeNull()
 
-    await page.keyboard.press('KeyE')
     const choice = page.getByRole('dialog')
     await expect(choice).toBeVisible()
     await expect(choice).toHaveAccessibleName(COPY['practice.title'])

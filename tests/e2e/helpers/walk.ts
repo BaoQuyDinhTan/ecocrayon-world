@@ -84,8 +84,12 @@ export async function walkToPrompt(
     const text = await page.evaluate(() => document.querySelector('.hud-interact')?.textContent ?? '')
     if (text.includes(prompt)) return
     await stepToward(page, target)
+    const stepped = await page.evaluate(() => document.querySelector('.hud-interact')?.textContent ?? '')
+    if (stepped.includes(prompt)) return
     await settlePlayer(page)
   }
+  const finalText = await page.evaluate(() => document.querySelector('.hud-interact')?.textContent ?? '')
+  if (finalText.includes(prompt)) return
   const diagnostic = await page.evaluate(() => {
     const api = window.__ECOCRAYON__
     if (!api) return null
@@ -197,4 +201,114 @@ export async function openPanel(page: Page, panel: PanelId): Promise<Locator> {
   const titleKey = PANEL_TITLES[panel]
   if (titleKey !== undefined) await expect(dialog).toHaveAccessibleName(COPY[titleKey])
   return dialog
+}
+
+/**
+ * Walk toward an interaction target while pressing E, then stop when the
+ * caller's predicate observes the outcome. Real play holds a movement key and
+ * presses E when the prompt appears; on a software-GL runner the prompt can be
+ * visible for only a few frames, so the test repeats the input instead of
+ * depending on a single frame-exact press. No state is written by the test.
+ */
+export async function walkAndInteract(
+  page: Page,
+  target: { x: number; z: number },
+  done: () => Promise<boolean>,
+  opts: { timeout?: number; stage?: { x: number; z: number }; extraKeys?: readonly string[]; press?: boolean } = {},
+): Promise<void> {
+  await walkTo(page, opts.stage ?? target, opts)
+  await settlePlayer(page)
+  const deadline = Date.now() + (opts.timeout ?? 15_000)
+  const held = new Set<string>()
+  try {
+    for (let cycle = 0; cycle < 4 && Date.now() <= deadline; cycle += 1) {
+      if (await done()) return
+      const state = await page.evaluate(([tx, tz]: [number, number]) => {
+        const api = window.__ECOCRAYON__
+        if (!api) return null
+        const p = api.playerPosition()
+        return { dx: tx - p.x, dz: tz - p.z, yaw: api.cameraYaw() }
+      }, [target.x, target.z] as [number, number])
+      if (state === null) break
+      const keys = directionKeysToward(state.dx, state.dz, state.yaw)
+      for (const key of held) if (!keys.includes(key)) await page.keyboard.up(key)
+      held.clear()
+      for (const key of keys) {
+        await page.keyboard.down(key)
+        held.add(key)
+      }
+      if (opts.press === false) {
+        for (let frame = 0; frame < 40; frame += 1) {
+          if (await done()) break
+          await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())))
+        }
+      } else {
+        for (let press = 0; press < 3; press += 1) {
+          for (const key of opts.extraKeys ?? []) await page.keyboard.press(key)
+          await page.keyboard.press('KeyE')
+          if (await done()) return
+        }
+      }
+      for (const key of held) await page.keyboard.up(key)
+      held.clear()
+      await settlePlayer(page)
+      if (await done()) return
+
+      // Some stations complete on a timer after the press (the factory dry
+      // bar). Stay put and poll before backing out; leaving would reset it.
+      const waitDeadline = Date.now() + 3_500
+      while (Date.now() <= waitDeadline) {
+        await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())))
+        if (await done()) return
+      }
+
+      // Back out along the approach line and try the pass again. This gives the
+      // prompt another window instead of leaving the avatar pinned at a wall
+      // where the facing cone has narrowed past the target.
+      const backKeys = directionKeysToward(-state.dx, -state.dz, state.yaw)
+      for (const key of backKeys) {
+        await page.keyboard.down(key)
+        held.add(key)
+      }
+      await page.evaluate(() => new Promise<void>((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+      }))
+      for (const key of held) await page.keyboard.up(key)
+      held.clear()
+      await settlePlayer(page)
+    }
+  } finally {
+    for (const key of held) await page.keyboard.up(key)
+  }
+  if (await done()) return
+  const diagnostic = await page.evaluate(() => {
+    const api = window.__ECOCRAYON__
+    if (!api) return null
+    const p = api.playerPosition()
+    return {
+      x: p.x,
+      z: p.z,
+      yaw: api.playerYaw(),
+      prompt: document.querySelector('.hud-interact')?.textContent ?? '',
+    }
+  })
+  throw new Error(
+    `walkAndInteract did not complete near (${target.x}, ${target.z}); ` +
+    `last position (${diagnostic?.x.toFixed(2)}, ${diagnostic?.z.toFixed(2)}), ` +
+    `yaw ${diagnostic?.yaw.toFixed(2)}, prompt "${diagnostic?.prompt}"`,
+  )
+}
+
+/** Camera-relative movement keys toward a world-space delta. */
+function directionKeysToward(dx: number, dz: number, yaw: number): string[] {
+  if (Math.hypot(dx, dz) < 1e-6) return []
+  const desired = Math.atan2(dx, dz)
+  const rel = Math.atan2(Math.sin(desired - yaw), Math.cos(desired - yaw))
+  const sector = Math.round(rel / (Math.PI / 4))
+  return [
+    Math.abs(sector) <= 1 ? 'KeyW' : '',
+    Math.abs(sector) >= 3 ? 'KeyS' : '',
+    sector === 1 || sector === 2 || sector === 3 ? 'KeyA' : '',
+    sector === -1 || sector === -2 || sector === -3 ? 'KeyD' : '',
+  ].filter(Boolean)
 }

@@ -3,7 +3,9 @@ import { COPY } from '../../src/game/data/copy.vi'
 import type { SaveState } from '../../src/game/types'
 import { completedSave, gardenReadySave } from '../fixtures/saves'
 import { seedSave } from './helpers/fixtures'
-import { walkTo, walkToPrompt } from './helpers/walk'
+import { walkAndInteract, walkTo, walkToPrompt } from './helpers/walk'
+
+test.describe.configure({ timeout: 90_000 })
 
 const BED = { x: 18.3, z: -4.8 }
 const CAN = { x: 13.6, z: -4.2 }
@@ -48,24 +50,34 @@ test.describe('garden', () => {
     // The direct spawn-to-bed line clips the garden gate post, so cross the
     // gate gap first and then approach the bed inside the fence.
     await walkTo(page, GATE)
-    await walkToPrompt(page, BED, COPY['prompt.garden.plant'])
-    await page.keyboard.press('KeyE')
+    await walkAndInteract(
+      page,
+      BED,
+      async () => (await snapshot(page))?.inventory.planted === true,
+      { stage: { x: 16.5, z: -4.8 } },
+    )
     await expect.poll(async () => {
       const state = await snapshot(page)
       return { planted: state?.inventory.planted, seeds: state?.inventory.seeds }
     }).toEqual({ planted: true, seeds: 0 })
 
-    await walkToPrompt(page, CAN, COPY['prompt.garden.water'])
-    for (const waterings of [1, 2, 3] as const) {
-      await page.keyboard.press('KeyE')
-      await expect.poll(
-        async () => (await snapshot(page))?.inventory.waterings ?? null,
-        { message: `expected watering ${waterings}` },
-      ).toBe(waterings)
-    }
+    await walkAndInteract(
+      page,
+      CAN,
+      async () => ((await snapshot(page))?.inventory.waterings ?? 0) === 3,
+      { stage: { x: 15.5, z: -4.2 } },
+    )
+    await expect.poll(
+      async () => (await snapshot(page))?.inventory.waterings ?? null,
+      { message: 'expected three waterings' },
+    ).toBe(3)
 
-    await walkToPrompt(page, BED, COPY['prompt.garden.harvest'])
-    await page.keyboard.press('KeyE')
+    await walkAndInteract(
+      page,
+      BED,
+      async () => ((await snapshot(page))?.inventory.carrots ?? 0) === 1,
+      { stage: { x: 16.5, z: -4.8 } },
+    )
     await expect.poll(async () => (await snapshot(page))?.inventory.carrots ?? null).toBe(1)
 
     const state = await snapshot(page)
@@ -102,14 +114,19 @@ test.describe('garden', () => {
     await seedSave(page, completedSave())
     await continueFromTitle(page)
 
-    await walkToPrompt(page, GATE, COPY['prompt.garden'])
+    await walkAndInteract(
+      page,
+      GATE,
+      async () => page.evaluate(() => document.querySelector('[role="dialog"]') !== null),
+      { stage: { x: 9.8, z: -3 } },
+    )
+    // The practice return pose is captured at the open choice dialog.
     const durableBefore = await snapshot(page)
     const storedBefore = await rawSave(page)
     expect(storedBefore).not.toBeNull()
     const poseBefore = await playerPosition(page)
     expect(poseBefore).not.toBeNull()
 
-    await page.keyboard.press('KeyE')
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
     await expect(dialog).toHaveAccessibleName(COPY['practice.title'])

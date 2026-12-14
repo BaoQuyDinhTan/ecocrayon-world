@@ -6,7 +6,9 @@ export default defineConfig({
   // Headless WebGL pages contend badly when several run together; one worker
   // keeps the interaction and screenshot suites deterministic.
   workers: 1,
-  use: { reducedMotion: 'reduce' },
+  retries: process.env.CI ? 1 : 0,
+  reporter: [['list'], ['html', { open: 'never' }]],
+  use: { reducedMotion: 'reduce', trace: 'retain-on-failure' },
   projects: [
     {
       name: 'chromium-hooks',

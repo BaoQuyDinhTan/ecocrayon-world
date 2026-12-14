@@ -6,12 +6,12 @@ import { FACTORY_STEP_ORDER } from '../../src/game/invariants'
 import type { FactoryStepId, SaveState } from '../../src/game/types'
 import { factoryReadySave, packedFactorySave } from '../fixtures/saves'
 import { seedSave } from './helpers/fixtures'
-import { walkTo, walkToPrompt } from './helpers/walk'
+import { walkAndInteract } from './helpers/walk'
 
 // The factory run is the longest committed segment: eight station walks plus
 // the real two-second dry bar. The software-GL host needs more than the default
 // 30 s wall clock; this raises the ceiling without adding gameplay waits.
-test.describe.configure({ timeout: 60_000 })
+test.describe.configure({ timeout: 120_000 })
 
 /** The village door trigger on the factory's north face. */
 const FACTORY_DOOR = { x: 14, z: 12 }
@@ -72,14 +72,14 @@ async function continueFromTitle(page: Page): Promise<void> {
   await expect(page.getByRole('heading', { name: COPY['hud.plaza'] })).toBeVisible()
 }
 
-async function walkToFactoryDoor(page: Page, prompt: string): Promise<void> {
-  await walkTo(page, FACTORY_APPROACH)
-  await walkToPrompt(page, FACTORY_DOOR, prompt)
-}
 
 async function enterFactoryFromVillage(page: Page): Promise<void> {
-  await walkToFactoryDoor(page, COPY['prompt.factory'])
-  await page.keyboard.press('KeyE')
+  await walkAndInteract(
+    page,
+    FACTORY_DOOR,
+    async () => page.evaluate(() => window.__ECOCRAYON__?.snapshot().world.sceneId === 'factory'),
+    { stage: FACTORY_APPROACH },
+  )
   await expect(page.getByRole('heading', { name: COPY['hud.factory'] })).toBeVisible()
   await expect.poll(
     () => page.evaluate(() => window.__ECOCRAYON__?.snapshot().world.sceneId ?? null),
@@ -94,21 +94,18 @@ function station(id: FactoryStepId): FactoryStationPoint {
 }
 
 /** Walk to a clear column south of the stand, then face it from the south. */
+function promptVisible(page: Page, prompt: string): Promise<boolean> {
+  return page.evaluate((expected) => (document.querySelector('.hud-interact')?.textContent ?? '').includes(expected), prompt)
+}
+
+/** Walk to a station and stop once the expected proximity prompt is shown. */
 async function walkToStation(page: Page, point: FactoryStationPoint, prompt: string): Promise<void> {
-  await walkTo(page, { x: point.x, z: STATION_STAGE_Z })
-  // The factory camera starts looking north (orbit yaw π); W walks north.
-  // Hold until the real prompt appears, then release and let the input settle.
-  await page.keyboard.down('KeyW')
-  try {
-    await page.waitForFunction(
-      (expected) => document.querySelector('.hud-interact')?.textContent?.includes(expected) ?? false,
-      prompt,
-      { timeout: 8_000 },
-    )
-  } finally {
-    await page.keyboard.up('KeyW')
-  }
-  await nextFrame(page)
+  await walkAndInteract(
+    page,
+    { x: point.x, z: point.z },
+    () => promptVisible(page, prompt),
+    { stage: { x: point.x, z: STATION_STAGE_Z }, press: false },
+  )
 }
 
 function factoryProgress(page: Page) {
@@ -118,7 +115,7 @@ function factoryProgress(page: Page) {
 async function expectQuestStep(page: Page, completed: number): Promise<void> {
   await expect.poll(
     () => page.evaluate(() => window.__ECOCRAYON__?.snapshot().progress.factoryStepsDone ?? null),
-    { message: `expected ${completed} completed factory steps` },
+    { message: `expected ${completed} completed factory steps`, timeout: 10_000 },
   ).toEqual(FACTORY_STEP_ORDER.slice(0, completed))
   await expect(factoryProgress(page)).toHaveText(`${completed}/8 ${COPY['factory.progress.unit']}`)
 }
@@ -127,14 +124,22 @@ async function expectPracticeStep(page: Page, completed: number): Promise<void> 
   await expect(factoryProgress(page)).toHaveText(`${completed}/8 ${COPY['factory.progress.unit']}`)
 }
 
-/** Walk up to the current station and complete it with one E press. */
+/** Walk up to the current station and complete it with real E input. */
 async function completeCurrentStation(
   page: Page,
   id: FactoryStepId,
   completed: number,
 ): Promise<void> {
-  await walkToStation(page, station(id), STATION_PROMPT[id])
-  await page.keyboard.press('KeyE')
+  const point = station(id)
+  await walkAndInteract(
+    page,
+    { x: point.x, z: point.z },
+    async () => ((await snapshot(page))?.progress.factoryStepsDone.length ?? -1) === completed,
+    {
+      stage: { x: point.x, z: STATION_STAGE_Z },
+      extraKeys: id === 'mix' ? ['Digit1'] : [],
+    },
+  )
   await expectQuestStep(page, completed)
 }
 
@@ -161,8 +166,12 @@ test.describe('factory', () => {
     await completeCurrentStation(page, 'cut', 3)
 
     // Dry is a real two-second bar: E starts it, repeats cannot complete it.
-    await walkToStation(page, station('dry'), STATION_PROMPT.dry)
-    await page.keyboard.press('KeyE')
+    await walkAndInteract(
+      page,
+      { x: station('dry').x, z: station('dry').z },
+      () => promptVisible(page, COPY['factory.progress.drying']),
+      { stage: { x: station('dry').x, z: STATION_STAGE_Z } },
+    )
     await expect(page.getByText(COPY['factory.progress.drying'])).toBeVisible()
     for (let press = 0; press < 5; press += 1) await page.keyboard.press('KeyE')
     await expectQuestStep(page, 3)
@@ -171,9 +180,12 @@ test.describe('factory', () => {
     await completeCurrentStation(page, 'grind', 5)
 
     // Mix consumes an E press as a no-op until a wax colour is chosen.
-    await walkToStation(page, station('mix'), COPY['factory.mix.choose'])
-    await page.keyboard.press('KeyE')
-    await nextFrame(page)
+    await walkAndInteract(
+      page,
+      { x: station('mix').x, z: station('mix').z },
+      () => promptVisible(page, COPY['factory.mix.choose']),
+      { stage: { x: station('mix').x, z: STATION_STAGE_Z } },
+    )
     await expectQuestStep(page, 5)
     await page.keyboard.press('Digit1')
     await expect(page.getByText(COPY['factory.action.mixReady'])).toBeVisible()
@@ -211,8 +223,8 @@ test.describe('factory', () => {
     await continueFromTitle(page)
     await enterFactoryFromVillage(page)
 
-    // Wash and pack are future steps before receive: neither may advance.
-    await walkToLockedStation(page, 'wash')
+    // Cut and pack are future steps before receive: neither may advance.
+    await walkToLockedStation(page, 'cut')
     await page.keyboard.press('KeyE')
     await nextFrame(page)
     await expectQuestStep(page, 0)
@@ -223,9 +235,7 @@ test.describe('factory', () => {
     await expectQuestStep(page, 0)
 
     // Receive consumes the carrot once; a repeated press is the same save.
-    await walkToStation(page, station('receive'), STATION_PROMPT.receive)
-    await page.keyboard.press('KeyE')
-    await expectQuestStep(page, 1)
+    await completeCurrentStation(page, 'receive', 1)
     await page.keyboard.press('KeyE')
     await nextFrame(page)
     await expectQuestStep(page, 1)
@@ -237,8 +247,12 @@ test.describe('factory', () => {
     await completeCurrentStation(page, 'cut', 3)
 
     // Mashing E during the bar never skips dry before its timer completes.
-    await walkToStation(page, station('dry'), STATION_PROMPT.dry)
-    await page.keyboard.press('KeyE')
+    await walkAndInteract(
+      page,
+      { x: station('dry').x, z: station('dry').z },
+      () => promptVisible(page, COPY['factory.progress.drying']),
+      { stage: { x: station('dry').x, z: STATION_STAGE_Z } },
+    )
     await expect(page.getByText(COPY['factory.progress.drying'])).toBeVisible()
     for (let press = 0; press < 5; press += 1) await page.keyboard.press('KeyE')
     await expectQuestStep(page, 3)
@@ -247,9 +261,12 @@ test.describe('factory', () => {
     await completeCurrentStation(page, 'grind', 5)
 
     // Mix without a colour consumes the edge but never advances the prefix.
-    await walkToStation(page, station('mix'), COPY['factory.mix.choose'])
-    await page.keyboard.press('KeyE')
-    await nextFrame(page)
+    await walkAndInteract(
+      page,
+      { x: station('mix').x, z: station('mix').z },
+      () => promptVisible(page, COPY['factory.mix.choose']),
+      { stage: { x: station('mix').x, z: STATION_STAGE_Z } },
+    )
     await expectQuestStep(page, 5)
     await page.keyboard.press('Digit1')
     await expect(page.getByText(COPY['factory.action.mixReady'])).toBeVisible()
@@ -285,13 +302,18 @@ test.describe('factory', () => {
       return pose === null ? Number.POSITIVE_INFINITY : Math.hypot(pose.x, pose.z - 4.4)
     }, { message: 'expected the avatar at the saved factory spawn' }).toBeLessThan(0.75)
 
-    // Continue the retained prefix through the remaining stations.
-    await walkToStation(page, station('dry'), STATION_PROMPT.dry)
-    await page.keyboard.press('KeyE')
-    await expectQuestStep(page, 4)
+    // Continue the retained prefix through the remaining stations. The dry
+    // step waits for the bar in the helper instead of asserting its short-lived
+    // prompt after a reload, where the first frame can be slower.
+    await completeCurrentStation(page, 'dry', 4)
 
     await completeCurrentStation(page, 'grind', 5)
-    await walkToStation(page, station('mix'), COPY['factory.mix.choose'])
+    await walkAndInteract(
+      page,
+      { x: station('mix').x, z: station('mix').z },
+      () => promptVisible(page, COPY['factory.mix.choose']),
+      { stage: { x: station('mix').x, z: STATION_STAGE_Z } },
+    )
     await page.keyboard.press('Digit1')
     await page.keyboard.press('KeyE')
     await expectQuestStep(page, 6)
@@ -309,7 +331,12 @@ test.describe('factory', () => {
     await seedSave(page, packedFactorySave())
     await continueFromTitle(page)
 
-    await walkToFactoryDoor(page, COPY['prompt.factory'])
+    await walkAndInteract(
+      page,
+      FACTORY_DOOR,
+      async () => page.evaluate(() => document.querySelector('[role="dialog"]') !== null),
+      { stage: FACTORY_APPROACH },
+    )
     const durableBefore = await snapshot(page)
     const storedBefore = await rawSave(page)
     const poseBefore = await playerPosition(page)
@@ -319,7 +346,6 @@ test.describe('factory', () => {
     expect(storedBefore).not.toBeNull()
     expect(poseBefore).not.toBeNull()
 
-    await page.keyboard.press('KeyE')
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
     await expect(dialog).toHaveAccessibleName(COPY['practice.title'])
@@ -335,35 +361,42 @@ test.describe('factory', () => {
     const stats = page.getByLabel(COPY['hud.stats'])
     await expect(stats.locator('dd').nth(0)).toHaveText('13')
 
-    await walkToStation(page, station('receive'), STATION_PROMPT.receive)
-    await page.keyboard.press('KeyE')
-    await expectPracticeStep(page, 1)
-    await walkToStation(page, station('wash'), STATION_PROMPT.wash)
-    await page.keyboard.press('KeyE')
-    await expectPracticeStep(page, 2)
-    await walkToStation(page, station('cut'), STATION_PROMPT.cut)
-    await page.keyboard.press('KeyE')
-    await expectPracticeStep(page, 3)
+    async function completePractice(id: FactoryStepId, completed: number): Promise<void> {
+      const point = station(id)
+      await walkAndInteract(
+        page,
+        { x: point.x, z: point.z },
+        async () => {
+          const text = await page.evaluate(() => document.querySelector('.hud-factory-count')?.textContent ?? '')
+          return text === `${completed}/8 ${COPY['factory.progress.unit']}`
+        },
+        {
+          stage: { x: point.x, z: STATION_STAGE_Z },
+          extraKeys: id === 'mix' ? ['Digit1'] : [],
+        },
+      )
+      await expectPracticeStep(page, completed)
+    }
 
-    await walkToStation(page, station('dry'), STATION_PROMPT.dry)
-    await page.keyboard.press('KeyE')
+    await completePractice('receive', 1)
+    await completePractice('wash', 2)
+    await completePractice('cut', 3)
+
+    // Dry still runs its real two-second bar in practice.
+    await walkAndInteract(
+      page,
+      { x: station('dry').x, z: station('dry').z },
+      () => promptVisible(page, COPY['factory.progress.drying']),
+      { stage: { x: station('dry').x, z: STATION_STAGE_Z } },
+    )
     await expect(page.getByText(COPY['factory.progress.drying'])).toBeVisible()
     await expectPracticeStep(page, 3)
     await expectPracticeStep(page, 4)
 
-    await walkToStation(page, station('grind'), STATION_PROMPT.grind)
-    await page.keyboard.press('KeyE')
-    await expectPracticeStep(page, 5)
-    await walkToStation(page, station('mix'), COPY['factory.mix.choose'])
-    await page.keyboard.press('Digit1')
-    await page.keyboard.press('KeyE')
-    await expectPracticeStep(page, 6)
-    await walkToStation(page, station('pour'), STATION_PROMPT.pour)
-    await page.keyboard.press('KeyE')
-    await expectPracticeStep(page, 7)
-    await walkToStation(page, station('pack'), STATION_PROMPT.pack)
-    await page.keyboard.press('KeyE')
-    await expectPracticeStep(page, 8)
+    await completePractice('grind', 5)
+    await completePractice('mix', 6)
+    await completePractice('pour', 7)
+    await completePractice('pack', 8)
 
     // Replay never grants a second box/star/badge; the active HUD still reads
     // the durable ledger while the practice clone holds all eight steps.

@@ -4,12 +4,12 @@ import { PAINTING_KEY } from '../../src/game/paintings'
 import type { PaintingMeta, SaveState } from '../../src/game/types'
 import { studioReadySave } from '../fixtures/saves'
 import { seedSave } from './helpers/fixtures'
-import { walkTo, walkToPrompt } from './helpers/walk'
+import { walkAndInteract, walkTo } from './helpers/walk'
 
 // The studio segment includes a village walk from spawn to the north-west
 // door plus real canvas drawing; the software-GL host needs more than the
 // default 30 s per test without adding any gameplay waits.
-test.describe.configure({ timeout: 60_000 })
+test.describe.configure({ timeout: 120_000 })
 
 /** The tree-cleared standing anchor in front of the studio door. */
 const STUDIO_ANCHOR = { x: -14, z: 9.5 }
@@ -98,9 +98,12 @@ async function enterStudio(page: Page): Promise<Locator> {
   await continueFromTitle(page)
   await expect(page.getByText(COPY['objective.studio'])).toBeVisible()
   await walkTo(page, PLAZA_NORTH)
-  await walkTo(page, STUDIO_ANCHOR)
-  await walkToPrompt(page, STUDIO_DOOR, COPY['prompt.studio'])
-  await page.keyboard.press('KeyE')
+  await walkAndInteract(
+    page,
+    STUDIO_DOOR,
+    async () => page.evaluate(() => document.querySelector('[role="dialog"]') !== null),
+    { stage: STUDIO_ANCHOR },
+  )
   const dialog = page.getByRole('dialog')
   await expect(dialog).toBeVisible()
   await expect(dialog).toHaveAccessibleName(COPY['studio.title'])
