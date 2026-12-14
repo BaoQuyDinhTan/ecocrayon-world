@@ -18,7 +18,9 @@
     "test:coverage": "vitest run --coverage",
     "e2e": "playwright test",
     "verify": "npm run typecheck && npm run lint && npm run test:coverage && npm run build",
-    "audit:assets": "node scripts/audit-assets.mjs"
+    "audit:assets": "node scripts/audit-assets.mjs",
+    "check:bundle": "node scripts/check-bundle.mjs",
+    "benchmark": "node scripts/benchmark.mjs"
   },
   "dependencies": {
     "@react-three/drei": "~10.4.4",
