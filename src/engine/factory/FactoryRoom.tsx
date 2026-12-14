@@ -10,7 +10,12 @@ import { useActiveSave, useActiveScene, useSession } from '../../game/session'
 import { getAsset } from '../assets/registry'
 import { artPalette } from '../../theme'
 import { MERGED_MESHES } from '../village/buildings/shared'
-import { FACTORY_WALL_HEIGHT, FACTORY_WALL_RENDER_BOXES } from '../collision/worldModels'
+import { ExteriorProps } from '../village/props/ExteriorProp'
+import {
+  FACTORY_THRESHOLD_RENDER_BOX,
+  FACTORY_WALL_HEIGHT,
+  FACTORY_WALL_RENDER_BOXES,
+} from '../collision/worldModels'
 import { Station } from './Station'
 
 const ROOM_WIDTH = FACTORY_BOUNDS.maxX - FACTORY_BOUNDS.minX
@@ -117,7 +122,6 @@ export function FactoryRoom() {
               <Box position={[-1.48, 1.28, 0.32]} rotation={[0, Math.PI / 2.4, 0]} scale={[0.08, 2.45, 1.05]} color={artPalette.timberLight} />
               <Box position={[-1.2, 1.25, 0.24]} scale={[0.12, 0.18, 0.12]} color={artPalette.sun} />
               <Box position={[0, FACTORY_WALL_HEIGHT - 0.35, -0.15]} scale={[3.0, 0.3, 0.4]} color={artPalette.roofWarm} />
-              <Box position={[0, 0.04, 0.1]} scale={[2.7, 0.08, 0.7]} color={artPalette.stoneLight} />
               <Box position={[0, FACTORY_WALL_HEIGHT - 0.72, -0.16]} scale={[1.7, 0.5, 0.1]} color={artPalette.cream} />
               {[-0.5, 0, 0.5].map((x, index) => (
                 <Box
@@ -129,19 +133,16 @@ export function FactoryRoom() {
               ))}
             </group>
 
-            {/* storage props */}
-            {[[-5.9, 3.4], [-5.1, 3.9], [5.7, 3.6]].map(([x, z], index) => (
-              <group key={index} position={[x ?? 0, 0, z ?? 0]}>
-                <Box position={[0, 0.42, 0]} scale={[0.8, 0.84, 0.8]} color={artPalette.timber} />
-                <Box position={[0, 0.88, 0]} scale={[0.86, 0.12, 0.86]} color={artPalette.timberLight} />
-              </group>
-            ))}
-            {[[-6.25, 3.6], [6.25, 3.6]].map(([x, z]) => (
-              <Cylinder key={`barrel-${x}`} position={[x ?? 0, 0.46, z ?? 0]} scale={[0.36, 0.92, 0.36]} color={artPalette.waxBlue} />
-            ))}
           </>
         )}
       </Merged>
+
+      {/* Visible threshold slab and storage props derive from the world model. */}
+      <mesh position={FACTORY_THRESHOLD_RENDER_BOX.position} receiveShadow>
+        <boxGeometry args={FACTORY_THRESHOLD_RENDER_BOX.size} />
+        <meshStandardMaterial color={artPalette.stoneLight} roughness={0.95} metalness={0} />
+      </mesh>
+      <ExteriorProps scene="factory" />
 
       {[-2.1, 2.5].map((z) => (
         <pointLight key={z} position={[0, 3.05, z]} intensity={0.55} distance={8} color={artPalette.lampLight} />

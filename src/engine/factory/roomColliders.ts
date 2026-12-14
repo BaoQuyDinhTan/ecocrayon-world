@@ -1,4 +1,3 @@
-import type { Collider } from '../../game/types'
 import type { LayoutBox } from '../worldLayout'
 import {
   FACTORY_MODEL,
@@ -23,16 +22,10 @@ export {
 } from '../collision/worldModels'
 
 /**
- * Compatibility projections of `FACTORY_MODEL` while downstream tasks migrate
- * to the world model directly. The factory model is the single authority for
- * station and wall classification; these exports keep the current player,
- * camera and renderer contracts stable.
+ * Camera-blocker projections of `FACTORY_MODEL` until 11B.1 derives the camera
+ * rig directly from the model. `FACTORY_MODEL.solids` is the movement authority;
+ * the legacy station-only `FACTORY_COLLIDERS` list is gone.
  */
-
-/** Station stand footprints, in the approved station order. */
-export const FACTORY_COLLIDERS: Collider[] = FACTORY_MODEL.solids
-  .filter(({ category }) => category === 'station')
-  .map(({ shape }) => shape)
 
 /** Camera obstruction for the station stands, matching their render boxes. */
 export const FACTORY_STATION_BLOCKERS: LayoutBox[] = FACTORY_MODEL.solids
