@@ -1027,3 +1027,10 @@ revisit 1/1. Full journey not rerun in this fix round.
 - Added `cameraVolume.ts`, unit enclosure grid (`cameraEnclosure.test.ts`, `cameraVolume.test.ts`), and `tests/e2e/camera.spec.ts` (continuous 360° orbit + representative positions/pitch extremes).
 - Unit suite: 74 files / 847 tests (in progress); camera E2E 2/2 passed in 1.9 min; typecheck/lint pass.
 - Next: commit 11B and proceed to 11C geometry.
+
+## 2026-12-14 — Stage 11C geometry corrections
+
+- School: added closed triangular gable ends (`Gable.tsx`), plaster soffit under the eaves, and kept the ridge/fascia; the attic no longer shows sky.
+- Factory: added an opaque timber ceiling with beams and frosted skylight panels (`FactoryCeiling.tsx`), raised the exterior wall/roof deck to match the 4 m interior, and moved vents/belts clear of the roof plane. Camera ceiling blocker and room volume match the visible shell.
+- Unit suite: 74 files / 847 tests passed; typecheck and lint passed. Geometry evidence capture continues with the 11H evidence pass.
+- Next: 11D School UX.

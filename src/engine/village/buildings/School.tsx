@@ -2,10 +2,12 @@ import { Merged } from '@react-three/drei'
 import { artPalette } from '../../../theme'
 import { HERO_FOOTPRINTS } from '../../worldLayout'
 import { MERGED_MESHES } from './shared'
+import { Gable } from './Gable'
 
 export function School() {
   const rect = HERO_FOOTPRINTS.school
   return (
+    <>
     <Merged meshes={MERGED_MESHES} castShadow receiveShadow>
       {(Box, Cylinder, Cone, Sphere) => (
         <>
@@ -19,6 +21,8 @@ export function School() {
           <Box position={[0, 4.51, 0]} scale={[7.8, 0.16, 0.26]} color={artPalette.roofDark} />
           <Box position={[0, 3.02, 2.52]} scale={[7.9, 0.12, 0.24]} color={artPalette.timberDark} />
           <Box position={[0, 3.02, -2.52]} scale={[7.9, 0.12, 0.24]} color={artPalette.timberDark} />
+          {/* closed attic: soffit under the eaves and plaster gable ends */}
+          <Box position={[0, 3.02, 0]} scale={[7.0, 0.1, 4.9]} color={artPalette.plasterWarm} />
 
           <Box position={[0, 4.3, -1]} scale={[1.55, 2.1, 1.55]} color={artPalette.plasterWarm} />
           <Box position={[0, 4.7, -0.2]} scale={[0.72, 1.05, 0.12]} color={artPalette.ink} />
@@ -32,5 +36,7 @@ export function School() {
         </>
       )}
     </Merged>
+    <Gable halfWidth={3.5} wallTop={3.05} ridgeY={4.51} halfDepth={2.5} />
+    </>
   )
 }

@@ -17,6 +17,7 @@ import {
   FACTORY_WALL_RENDER_BOXES,
 } from '../collision/worldModels'
 import { Station } from './Station'
+import { FactoryCeiling } from './FactoryCeiling'
 
 const ROOM_WIDTH = FACTORY_BOUNDS.maxX - FACTORY_BOUNDS.minX
 const ROOM_DEPTH = FACTORY_BOUNDS.maxZ - FACTORY_BOUNDS.minZ
@@ -133,6 +134,7 @@ export function FactoryRoom() {
         <boxGeometry args={FACTORY_THRESHOLD_RENDER_BOX.size} />
         <meshStandardMaterial color={artPalette.stoneLight} roughness={0.95} metalness={0} />
       </mesh>
+      <FactoryCeiling width={ROOM_WIDTH} depth={ROOM_DEPTH} />
       <AuthoredProps scene="factory" />
       <ExteriorProps scene="factory" />
 

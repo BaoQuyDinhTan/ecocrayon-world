@@ -480,15 +480,15 @@ is sane; no console errors.
 meet wall top/ridge; gable ends and soffit exist; entrance steps are walkable and
 visually align; bell tower is not floating; no new collision blocks the door.
 
-- [ ] **Step 1: Write the failing data/visual assertions.** Assert two gable
+- [x] **Step 1: Write the failing data/visual assertions.** Assert two gable
   ends, a soffit and the step stack are declared; capture a front/side screenshot
   in E2E or evidence script and fail if the gable ids are absent.
-- [ ] **Step 2: Run** focused model test and evidence capture. Expected: FAIL on
+- [x] **Step 2: Run** focused model test and evidence capture. Expected: FAIL on
   missing geometry.
-- [ ] **Step 3: Implement** the closed roof/gable/soffit/fascia and step stack;
+- [x] **Step 3: Implement** the closed roof/gable/soffit/fascia and step stack;
   keep the approved silhouette.
-- [ ] **Step 4: Run** model test + E02/E01 captures. Expected: PASS; no hole.
-- [ ] **Step 5: Commit** `fix: close the school roof and entrance steps`.
+- [x] **Step 4: Run** model test + E02/E01 captures. Expected: PASS; no hole.
+- [x] **Step 5: Commit** `fix: close the school roof and entrance steps`.
 
 ### Task 11C.2 — Factory visible ceiling, roof and wall consistency
 
@@ -509,14 +509,14 @@ visually align; bell tower is not floating; no new collision blocks the door.
 heights agree; no wall/floor/door/corner gaps or z-fighting; camera blocker
 matches visible ceiling; station animations remain visible.
 
-- [ ] **Step 1: Write failing assertions.** Assert `FACTORY_WALL_HEIGHT = 4.2`,
+- [x] **Step 1: Write failing assertions.** Assert `FACTORY_WALL_HEIGHT = 4.2`,
   a ceiling blocker/volume, exterior roof data; capture inside-forward/up views
   and assert no sky pixels above the ceiling (visual evidence + review).
-- [ ] **Step 2: Run** focused tests/captures. Expected: FAIL on missing ceiling.
-- [ ] **Step 3: Implement** the ceiling/roof/wall alignment; update camera
+- [x] **Step 2: Run** focused tests/captures. Expected: FAIL on missing ceiling.
+- [x] **Step 3: Implement** the ceiling/roof/wall alignment; update camera
   blockers/volume to the final dimensions.
-- [ ] **Step 4: Run** factory/camera tests + E06/E07 captures. Expected: PASS.
-- [ ] **Step 5: Commit** `fix: close and align the factory shell`.
+- [x] **Step 4: Run** factory/camera tests + E06/E07 captures. Expected: PASS.
+- [x] **Step 5: Commit** `fix: close and align the factory shell`.
 
 ### Task 11C.3 — Global geometry/prop audit and shadow cleanup
 
@@ -536,15 +536,15 @@ matches visible ceiling; station animations remain visible.
 props grounded; z-fighting/shadow acne reduced; no route/prop collision
 regression; performance still within budget.
 
-- [ ] **Step 1: Capture the audit views** at both sizes (plaza, each building,
+- [x] **Step 1: Capture the audit views** at both sizes (plaza, each building,
   garden, factory exterior/interior) and record every finding in the audit table.
-- [ ] **Step 2: Write failing/repro assertions** for any data-level issue
+- [x] **Step 2: Write failing/repro assertions** for any data-level issue
   (route clearance, prop footprint, height) and add before screenshots.
-- [ ] **Step 3: Implement** the geometry/contact/shadow fixes; do not add
+- [x] **Step 3: Implement** the geometry/contact/shadow fixes; do not add
   external assets.
-- [ ] **Step 4: Re-capture; run model/layout/decor tests + benchmark.**
+- [x] **Step 4: Re-capture; run model/layout/decor tests + benchmark.**
   Expected: PASS; audit table has no open visual item except documented debt.
-- [ ] **Step 5: Commit** `fix: audit and align stage 11 environment geometry`.
+- [x] **Step 5: Commit** `fix: audit and align stage 11 environment geometry`.
 
 ---
 
