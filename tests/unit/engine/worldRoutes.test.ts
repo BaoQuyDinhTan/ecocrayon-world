@@ -10,6 +10,7 @@ import {
 import { stepPlayer } from '../../../src/engine/player/stepPlayer'
 import {
   AUTHORED_ATTACHMENTS,
+  AUTHORED_OVERHEAD,
   AUTHORED_RENDER_CONSUMERS,
   DOOR_STEP_STACKS,
   DOOR_STEP_STACK_LIST,
@@ -167,6 +168,20 @@ describe('solid village and factory props', () => {
       } else {
         expect(prop.render.visual, prop.id).toBeDefined()
       }
+    }
+    expect(AUTHORED_OVERHEAD.map(({ id }) => id)).toEqual([
+      'village.school.sign',
+      'village.school.awning',
+      'village.factory.sign',
+      'village.factory.awning',
+      'village.studio.sign',
+      'village.studio.awning',
+      'village.gallery.plaque',
+    ])
+    for (const overhead of AUTHORED_OVERHEAD) {
+      expect(AUTHORED_RENDER_CONSUMERS, overhead.id).toContain(overhead.renderConsumer)
+      expect(overhead.bottom, overhead.id).toBeGreaterThanOrEqual(1.7)
+      expect(overhead.top, overhead.id).toBeGreaterThan(overhead.bottom)
     }
   })
 

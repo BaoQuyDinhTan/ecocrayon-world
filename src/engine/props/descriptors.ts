@@ -80,6 +80,14 @@ export interface AuthoredAttachment {
   renderConsumer: AuthoredRenderConsumer
 }
 
+/** A visible authored group that is above the player capsule (no solid). */
+export interface AuthoredOverhead {
+  id: string
+  bottom: number
+  top: number
+  renderConsumer: AuthoredRenderConsumer
+}
+
 export const AUTHORED_RENDER_CONSUMERS: readonly AuthoredRenderConsumer[] = [
   'village.garden',
   'village.school',
@@ -452,6 +460,17 @@ export const AUTHORED_ATTACHMENTS: readonly AuthoredAttachment[] = [
     1.1,
   ),
   flowerBoxAttachment('gallery', 'village.gallery.flowerbox.0', GALLERY_SOUTH_FACE, GALLERY_NORMAL, gallery.x - 1.8),
+]
+
+/** Overhead signs/awnings: visible authored groups above the player capsule. */
+export const AUTHORED_OVERHEAD: readonly AuthoredOverhead[] = [
+  { id: 'village.school.sign', bottom: 2.29, top: 2.81, renderConsumer: 'village.school' },
+  { id: 'village.school.awning', bottom: 2.04, top: 2.36, renderConsumer: 'village.school' },
+  { id: 'village.factory.sign', bottom: 2.49, top: 3.01, renderConsumer: 'village.factory' },
+  { id: 'village.factory.awning', bottom: 2.26, top: 2.58, renderConsumer: 'village.factory' },
+  { id: 'village.studio.sign', bottom: 1.94, top: 2.46, renderConsumer: 'village.studio' },
+  { id: 'village.studio.awning', bottom: 2.38, top: 2.72, renderConsumer: 'village.studio' },
+  { id: 'village.gallery.plaque', bottom: 2.27, top: 2.89, renderConsumer: 'village.gallery' },
 ]
 
 // --- Door step stacks ------------------------------------------------------
