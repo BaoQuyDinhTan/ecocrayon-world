@@ -90,7 +90,8 @@ export function Player({ reducedMotion, orbitRef, keysRef }: {
   const gardenUnlocked = useGame((store) => isUnlocked(store.state, 'garden'))
   // The closed garden gate is a physical barrier only while the garden is
   // locked; unlocking adds no write and removes the collider on the next render.
-  // Player and camera both read the same derived world model.
+  // Player movement reads the derived model; the camera still consumes
+  // `sceneCameraBlockerBoxes` until 11B.1 moves it onto the same model.
   const worldModel = useMemo(
     () => modelForScene(activeScene, gardenUnlocked),
     [activeScene, gardenUnlocked],

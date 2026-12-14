@@ -2,8 +2,9 @@ import type { Bounds } from './colliders'
 
 /**
  * Engine-only classification of the physical world (Stage 11 spec §2.1–2.2).
- * Every rendered solid/walkable/camera object is described here once; the
- * player, camera and collision debug view read the same model.
+ * Every rendered solid/walkable/camera object is described here once; player
+ * movement and the collision debug view read it. Camera blockers still use the
+ * `sceneCameraBlockerBoxes` projection until 11B.1 migrates them.
  *
  * None of these types are persisted or part of `SaveState`.
  */

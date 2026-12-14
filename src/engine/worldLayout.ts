@@ -201,9 +201,9 @@ export const TREE_SPOTS: TreeSpot[] = generateTreeSpots(14)
 const toBox = ({ x, z, hw, hd }: Rectangle): Collider => ({ kind: 'box', x, z, hw, hd })
 
 /**
- * Every solid thing in the village: four hero buildings, the garden fence and
- * gate posts, and tree trunks. Footprints are pairwise disjoint (layout test),
- * which is what makes the sequential push-out in `resolveMove` sound.
+ * Legacy village collider list retained for layout tests and compatibility
+ * until 11A.4. `VILLAGE_MODEL` is the Stage 11 movement authority and the
+ * collision-model audit proves every shape here is represented there.
  */
 export const VILLAGE_COLLIDERS: Collider[] = [
   toBox(HERO_FOOTPRINTS.school),

@@ -33,9 +33,9 @@ import type {
 
 /**
  * Single derived description of the village and factory physical world
- * (Stage 11 spec §2.2–2.4). Renderers and movement both read this model; the
- * legacy collider/blocker exports remain projections of the same data while
- * downstream tasks migrate their callers.
+ * (Stage 11 spec §2.2–2.4). Player movement, factory wall rendering and the
+ * debug view read it; village props/camera blockers keep compatibility
+ * projections until 11A.4/11B.1 migrate their callers.
  */
 
 const CLEARANCE_RADIUS = 0.65
