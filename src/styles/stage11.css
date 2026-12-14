@@ -99,3 +99,27 @@
 @media (max-width: 900px) {
   .studio-body.studio-workspace { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Gallery exhibition wall */
+.gallery-card {
+  width: min(100%, 72rem);
+  background:
+    radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--sun) 22%, transparent), transparent 55%),
+    repeating-linear-gradient(90deg, transparent 0 34px, color-mix(in srgb, var(--notebook-seam) 18%, transparent) 34px 35px),
+    var(--notebook-inset);
+}
+.gallery-wall-header h3 { font-size: 1.05rem; letter-spacing: .08em; text-transform: uppercase; color: var(--notebook-quiet); }
+.gallery-wall { grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr) minmax(0, 1fr); align-items: center; gap: 16px; padding: 14px 10px 8px; border-radius: 18px; background: radial-gradient(ellipse at 50% 12%, color-mix(in srgb, var(--notebook-paper) 60%, transparent), transparent 68%); }
+.gallery-frame { position: relative; gap: 5px; padding: 9px; border: 8px solid var(--timber, #8b5a3c); border-radius: 4px; background: var(--notebook-paper); box-shadow: 0 5px 0 #5c3e2b, 0 12px 18px color-mix(in srgb, var(--notebook-ink) 22%, transparent); }
+.gallery-frame-player { max-width: none; border-width: 12px; transform: translateY(-3px); z-index: 1; }
+.gallery-frame-player .gallery-player-art, .gallery-frame-player .gallery-placeholder { aspect-ratio: 3 / 2; box-shadow: 0 0 0 5px var(--notebook-paper), 0 0 0 6px var(--notebook-seam); }
+.gallery-frame-side { opacity: .92; }
+.gallery-ribbon { position: absolute; top: -15px; left: 50%; transform: translateX(-50%); padding: 2px 9px; border: 1px solid var(--notebook-edge); border-radius: 999px; background: var(--notebook-paper); color: var(--notebook-quiet); font-size: .62rem; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+.gallery-ribbon-player { background: var(--notebook-action); color: var(--notebook-ink); border-color: var(--notebook-ink); }
+.gallery-frame figcaption { padding: 4px 6px; border: 1px solid var(--notebook-seam); border-radius: 3px; background: color-mix(in srgb, var(--sun) 35%, var(--notebook-paper)); color: #4b3a1f; font-size: .78rem; font-weight: 900; }
+.gallery-frame-side figcaption { background: var(--notebook-paper); color: var(--notebook-quiet); }
+.gallery-form { grid-template-columns: minmax(0, 1fr) auto; }
+.gallery-status { font-weight: 850; }
+.gallery-actions .gallery-close { margin-left: auto; }
+@media (max-width: 760px) { .gallery-wall { grid-template-columns: minmax(0, 1fr); } }
+.gallery-wall-header p { margin: 0; color: var(--notebook-quiet); font-size: .85rem; font-weight: 800; }

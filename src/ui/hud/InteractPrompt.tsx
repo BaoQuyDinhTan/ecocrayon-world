@@ -4,6 +4,7 @@ import { ZONES } from '../../game/data/zones'
 import { canStartStation, factoryStepStatus, isFactoryStepInteractive } from '../../game/factory'
 import type { GardenAction } from '../../game/garden'
 import { useActiveSave, useSession } from '../../game/session'
+import { isCompletedZone } from '../../game/practice'
 import { isUnlocked } from '../../game/world'
 import { NotebookIcon, type NotebookIconName } from '../common/NotebookIcon'
 
@@ -28,6 +29,7 @@ export function InteractPrompt() {
   const activeSave = useActiveSave()
   const unlocked = nearbyZone !== null && isUnlocked(activeSave, nearbyZone)
   const zone = nearbyZone !== null && panel === null ? ZONES[nearbyZone] : null
+  const galleryVisit = nearbyZone === 'gallery' && unlocked && isCompletedZone(activeSave, 'gallery')
   const garden = nearbyGarden !== null && panel === null ? GARDEN_PROMPTS[nearbyGarden] : null
   const factory = nearbyFactory !== null && panel === null ? nearbyFactory : null
   const factoryStep = factory !== null && factory !== 'door'
@@ -105,7 +107,7 @@ export function InteractPrompt() {
           )}
           {!unlocked && <NotebookIcon name="lock" />}
           {unlocked && zone.entry === 'walk' && <NotebookIcon name="arrow" />}
-          <span>{COPY[unlocked ? zone.promptKey : zone.lockedKey]}</span>
+          <span>{COPY[galleryVisit ? 'prompt.gallery.visit' : unlocked ? zone.promptKey : zone.lockedKey]}</span>
         </p>
       )}
     </div>

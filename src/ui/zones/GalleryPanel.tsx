@@ -10,11 +10,7 @@ import { SampleArt } from './gallery/SampleArt'
 
 const MAX_TITLE_LENGTH = 24
 
-/**
- * Gallery wall and hang action. The panel reads the active save and routes the
- * hang through the shared event router; it never applies the reducer or awards
- * directly. Practice keeps the control visible but inert.
- */
+/** Exhibition wall with a prominent player work and clearly secondary samples. */
 export function GalleryPanel({ onClose, getReturnFocus }: {
   onClose: () => void
   getReturnFocus?: () => HTMLElement | null
@@ -45,8 +41,6 @@ export function GalleryPanel({ onClose, getReturnFocus }: {
     ? COPY['gallery.hung']
     : newest === undefined ? COPY['gallery.empty'] : ''
 
-  // Only the resulting save can declare success. A router no-op leaves the
-  // form (and no status or burst) in place.
   useEffect(() => {
     if (alreadyHung && !previousHung.current) {
       setBurst((count) => count + 1)
@@ -67,7 +61,7 @@ export function GalleryPanel({ onClose, getReturnFocus }: {
 
   return (
     <PanelShell
-      title={COPY['gallery.title']}
+      title={alreadyHung ? COPY['gallery.visitTitle'] : COPY['gallery.title']}
       className="gallery-card"
       icon="frame"
       getReturnFocus={getReturnFocus}
@@ -75,33 +69,28 @@ export function GalleryPanel({ onClose, getReturnFocus }: {
     >
       <div className="gallery-wall-header">
         <h3>{COPY['gallery.wall']}</h3>
+        <p className="gallery-exhibition-title">{COPY['gallery.exhibitionTitle']}</p>
       </div>
 
       <div className="gallery-wall">
         <figure className="gallery-frame gallery-frame-side">
+          <span className="gallery-ribbon">{COPY['gallery.samples']}</span>
           <SampleArt name="sun" />
-          <figcaption>
-            <span className="gallery-sample-label">{COPY['gallery.samples']}</span>
-            <span>{COPY['gallery.sample.sun']}</span>
-          </figcaption>
+          <figcaption>{COPY['gallery.sample.sun']}</figcaption>
         </figure>
 
         <figure className="gallery-frame gallery-frame-player">
+          <span className="gallery-ribbon gallery-ribbon-player">{COPY['gallery.playerLabel']}</span>
           {image !== null
             ? <img className="gallery-player-art" src={image} alt={newest?.title ?? ''} />
             : <div className="gallery-placeholder" aria-hidden="true"><NotebookIcon name="crayon" /></div>}
-          <figcaption>
-            <span>{COPY['gallery.yourPainting']}</span>
-            {newest !== undefined && <strong>{newest.title}</strong>}
-          </figcaption>
+          <figcaption>{newest !== undefined && <strong>{newest.title}</strong>}</figcaption>
         </figure>
 
         <figure className="gallery-frame gallery-frame-side">
+          <span className="gallery-ribbon">{COPY['gallery.samples']}</span>
           <SampleArt name="leaf" />
-          <figcaption>
-            <span className="gallery-sample-label">{COPY['gallery.samples']}</span>
-            <span>{COPY['gallery.sample.leaf']}</span>
-          </figcaption>
+          <figcaption>{COPY['gallery.sample.leaf']}</figcaption>
         </figure>
       </div>
 
@@ -123,11 +112,7 @@ export function GalleryPanel({ onClose, getReturnFocus }: {
           {trimmedTitle.length === 0 && (
             <p id={emptyId} className="gallery-hint">{COPY['gallery.titleEmpty']}</p>
           )}
-          <Button
-            className="gallery-hang"
-            type="submit"
-            disabled={!canHang}
-          >
+          <Button className="gallery-hang" type="submit" disabled={!canHang}>
             <NotebookIcon name={practice ? 'lock' : 'frame'} />
             {practice ? COPY['gallery.practiceHang'] : COPY['gallery.hang']}
           </Button>
@@ -146,7 +131,7 @@ export function GalleryPanel({ onClose, getReturnFocus }: {
           <NotebookIcon name="palette" />{COPY['gallery.viewAchievements']}
         </Button>
         {save.flags.certificateAt !== null && (
-          <Button variant="plain" onClick={() => openPanel('certificate')}>
+          <Button variant={alreadyHung ? 'accent' : 'plain'} onClick={() => openPanel('certificate')}>
             <NotebookIcon name="star" />{COPY['gallery.viewCertificate']}
           </Button>
         )}

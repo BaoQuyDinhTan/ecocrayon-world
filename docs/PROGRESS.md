@@ -1057,3 +1057,10 @@ revisit 1/1. Full journey not rerun in this fix round.
 - Logical 900×600 canvas, stroke model, undo, WebP/duplicate/blank protection and practice isolation untouched.
 - Studio unit tests 10/10; typecheck/lint pass.
 - Next: 11G gallery.
+
+## 2026-12-14 — Stage 11G Art Gallery exhibition and visitor mode
+
+- Rebuilt the gallery panel as a warm exhibition wall: dominant player frame with ribbon/plaque, smaller framed samples, compact form/actions, completion status.
+- Completed gallery revisits now open the normal read-only gallery directly with `Tham quan phòng tranh`; no gallery practice clone or hang form. Other zones keep practice semantics.
+- Updated gallery/interact/ZoneTrigger copy paths and unit tests; full unit suite 74 files / 847 tests passed; typecheck/lint pass.
+- Next: 11H overall visual refinement and final evidence/verification.

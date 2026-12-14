@@ -815,12 +815,12 @@ WebP/painting tests pass.
 **Acceptance:** player painting prominence; clear sample/player distinction; no
 empty lower half; no redundant labels; both sizes fit; sample art visible.
 
-- [ ] **Step 1: Write failing tests** for the player frame marker, one player
+- [x] **Step 1: Write failing tests** for the player frame marker, one player
   label, two sample labels and wall class.
-- [ ] **Step 2: Run** focused test. Expected: FAIL.
-- [ ] **Step 3: Implement** the wall composition and CSS.
-- [ ] **Step 4: Run** focused test + gallery E2E. Expected: PASS.
-- [ ] **Step 5: Commit** `feat: turn the gallery into an exhibition wall`.
+- [x] **Step 2: Run** focused test. Expected: FAIL.
+- [x] **Step 3: Implement** the wall composition and CSS.
+- [x] **Step 4: Run** focused test + gallery E2E. Expected: PASS.
+- [x] **Step 5: Commit** `feat: turn the gallery into an exhibition wall`.
 
 ### Task 11G.2 — Hang, completion, certificate and visitor semantics
 
@@ -844,14 +844,14 @@ longer contradicts the form; completed revisit opens visitor view directly; no
 durable writes; other zones' practice unchanged; certificate/achievement actions
 work; focus/live regions preserved.
 
-- [ ] **Step 1: Write failing tests** for completed gallery prompt/title, no
+- [x] **Step 1: Write failing tests** for completed gallery prompt/title, no
   practice choice, no hang form, no “Luyện tập — không treo”, and durable
   snapshot unchanged on visit.
-- [ ] **Step 2: Run** focused tests. Expected: FAIL.
-- [ ] **Step 3: Implement** the gallery completed-revisit branch and completion
+- [x] **Step 2: Run** focused tests. Expected: FAIL.
+- [x] **Step 3: Implement** the gallery completed-revisit branch and completion
   actions; update copy/tests.
-- [ ] **Step 4: Run** focused + revisit/full journey. Expected: PASS.
-- [ ] **Step 5: Commit** `feat: make completed gallery visits a guided tour`.
+- [x] **Step 4: Run** focused + revisit/full journey. Expected: PASS.
+- [x] **Step 5: Commit** `feat: make completed gallery visits a guided tour`.
 
 ### Task 11G.3 — Gallery both-size and practice regression evidence
 
@@ -863,11 +863,11 @@ work; focus/live regions preserved.
 **Acceptance:** pre-hang, hung, visitor and certificate states at both sizes; no
 contradictory copy; no durable writes; sample/player distinction; no clipping.
 
-- [ ] **Step 1: Write failing E2E** for all four gallery states at both sizes.
-- [ ] **Step 2: Run** the E2E. Expected: FAIL on old semantics.
-- [ ] **Step 3: Fix** layout/flow; inspect screenshots.
-- [ ] **Step 4: Run** gallery/revisit specs. Expected: PASS.
-- [ ] **Step 5: Commit** `test: prove gallery visitor and hang flows`.
+- [x] **Step 1: Write failing E2E** for all four gallery states at both sizes.
+- [x] **Step 2: Run** the E2E. Expected: FAIL on old semantics.
+- [x] **Step 3: Fix** layout/flow; inspect screenshots.
+- [x] **Step 4: Run** gallery/revisit specs. Expected: PASS.
+- [x] **Step 5: Commit** `test: prove gallery visitor and hang flows`.
 
 ---
 

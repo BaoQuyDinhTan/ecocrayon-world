@@ -161,7 +161,13 @@ export function ZoneTrigger() {
       return
     }
 
-    // A completed zone offers the normal entry or an isolated practice replay.
+    // The completed gallery is a read-only visitor tour, not a practice clone.
+    if (nearby === 'gallery' && isCompletedZone(save, nearby)) {
+      session.openPanel('gallery')
+      return
+    }
+
+    // Other completed zones offer the normal entry or an isolated practice replay.
     if (isCompletedZone(save, nearby)) {
       session.offerPractice(nearby)
       return
