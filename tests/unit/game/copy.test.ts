@@ -4,6 +4,15 @@ import ts from 'typescript'
 import { expect, it } from 'vitest'
 import { COPY } from '../../../src/game/data/copy.vi'
 
+it('keeps the approved reward and certificate names', () => {
+  expect(COPY['badge.scholar']).toBe('Nhà thông thái')
+  expect(COPY['badge.gardener']).toBe('Nhà nông nhí')
+  expect(COPY['badge.maker']).toBe('Nhà sáng tạo màu sắc')
+  expect(COPY['badge.artist']).toBe('Họa sĩ nhí')
+  expect(COPY['badge.master']).toBe('Bậc thầy ECOCRAYON')
+  expect(COPY['certificate.name']).toBe('Nhà sáng tạo ECOCRAYON')
+})
+
 it('has no empty copy entries', () => {
   for (const [key, text] of Object.entries(COPY)) expect(text.trim(), key).not.toBe('')
 })

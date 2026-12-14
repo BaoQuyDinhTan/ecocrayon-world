@@ -47,6 +47,7 @@ export function Certificate({ onClose, getReturnFocus }: {
       ) : (
         <>
           <article className="certificate-paper">
+            <p className="certificate-awarded">{COPY['certificate.name']}</p>
             <p className="certificate-awarded">{COPY['certificate.awardedTo']}</p>
             <p className="certificate-name">{playerName}</p>
             <p className="certificate-body">{COPY['certificate.body']}</p>

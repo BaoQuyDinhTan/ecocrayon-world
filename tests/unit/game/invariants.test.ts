@@ -208,6 +208,10 @@ it('INV10 compares durable snapshots and detects a changed durable save', () => 
   expect(() => assertPracticeUntouched(before, after)).not.toThrow()
   after.world.positions.village.x = 1
   expect(() => assertPracticeUntouched(before, after)).toThrow(/INV10/)
+
+  const preferred = structuredClone(before)
+  preferred.settings.muted = !preferred.settings.muted
+  expect(() => assertPracticeUntouched(before, preferred)).not.toThrow()
 })
 
 it('accepts a standalone practice-shaped snapshot with a previously earned carrot restored', () => {

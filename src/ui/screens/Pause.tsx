@@ -23,6 +23,9 @@ export function Pause() {
             <NotebookIcon name="star" />{COPY['pause.certificate']}
           </Button>
         )}
+        <Button className="menu-arrow-action" variant="plain" onClick={() => openPanel('credits')}>
+          <NotebookIcon name="book" />{COPY['pause.credits']}
+        </Button>
       </div>
     </PanelShell>
   )

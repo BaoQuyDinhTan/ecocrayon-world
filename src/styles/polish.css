@@ -236,7 +236,7 @@ button[data-variant]:active:not(:disabled) {
 }
 
 .studio-swatch {
-  min-width: 48px;
+  min-width: 56px;
   padding: 4px;
 }
 
@@ -246,7 +246,7 @@ button[data-variant]:active:not(:disabled) {
 }
 
 .studio-tools button {
-  min-height: 48px;
+  min-height: 56px;
   padding: 6px 12px;
 }
 
@@ -415,7 +415,7 @@ button[data-variant]:active:not(:disabled) {
   }
 
   .studio-canvas {
-    width: min(100%, 54vh) !important;
+    width: min(100%, 50vh) !important;
   }
 
   .studio-hint {
@@ -540,4 +540,42 @@ button[data-variant]:active:not(:disabled) {
   .school-footer {
     align-items: flex-start;
   }
+}
+
+.credits-card {
+  width: min(100%, 54rem);
+}
+
+.credits-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.credits-list li {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--notebook-seam);
+  border-radius: var(--notebook-radius-slot);
+  background: var(--notebook-inset);
+}
+
+.credits-list span,
+.credits-list small {
+  color: var(--notebook-quiet);
+  overflow-wrap: anywhere;
+}
+
+.credits-close {
+  justify-self: end;
+}
+
+.certificate-paper .certificate-awarded:first-child {
+  margin-bottom: 4px;
+  font-size: 0.82rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }

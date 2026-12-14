@@ -131,7 +131,11 @@ export function assertSaveTransition(before: SaveState, after: SaveState): void 
 }
 
 export function assertPracticeUntouched(before: SaveState, after: SaveState): void {
-  if (JSON.stringify(before) !== JSON.stringify(after)) {
+  // Settings are explicit user preferences, not practice progress: a child may
+  // change volume or motion while a settings panel is open during practice.
+  // Every gameplay field is still compared byte-for-byte.
+  const gameplay = ({ settings: _settings, ...rest }: SaveState): Omit<SaveState, 'settings'> => rest
+  if (JSON.stringify(gameplay(before)) !== JSON.stringify(gameplay(after))) {
     throw new InvariantError('INV10: practice must leave the durable save byte-identical')
   }
 }

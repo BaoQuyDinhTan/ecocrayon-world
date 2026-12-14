@@ -13,6 +13,7 @@ import { PanelShell } from '../ui/common/PanelShell'
 import { Achievements } from '../ui/screens/Achievements'
 import { BagPanel } from '../ui/screens/BagPanel'
 import { Certificate } from '../ui/screens/Certificate'
+import { Credits } from '../ui/screens/Credits'
 import { Pause } from '../ui/screens/Pause'
 import { PracticeChoice } from '../ui/screens/PracticeChoice'
 import { Settings } from '../ui/screens/Settings'
@@ -49,6 +50,7 @@ const panels: Partial<Record<PanelId, () => ReactNode>> = {
   gallery: () => <GalleryPanel onClose={closeZonePanel} getReturnFocus={getWorldFocus} />,
   achievements: () => <Achievements onClose={closeScreenPanel} getReturnFocus={getWorldFocus} />,
   certificate: () => <Certificate onClose={closeScreenPanel} getReturnFocus={getWorldFocus} />,
+  credits: () => <Credits onClose={closeScreenPanel} getReturnFocus={getWorldFocus} />,
 }
 
 /** Non-walk panel zones open a dialog; scene zones never do. */
