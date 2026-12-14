@@ -43,7 +43,7 @@ it('hits the part of the gate post cap overhanging the pillar', () => {
 })
 
 it.each([
-  { y: 0.2, hit: Infinity },
+  { y: 0.2, hit: 1.264 },
   { y: 0.8, hit: 1.264 },
   { y: 1.4, hit: Infinity },
 ])('matches the west rail’s vertical span at y=$y', ({ y, hit }) => {

@@ -1019,3 +1019,11 @@ revisit 1/1. Full journey not rerun in this fix round.
 - Added the north-side garden dogleg to `VILLAGE_ROUTE_PATHS` and staged older E2E approach points around the new solid props/steps. `walkTo` timeout raised to 60 s for software-GL simulation headroom; factory/full-journey ceilings are evidence-based. No assertions weakened.
 - Final 11A results: collision+steps 14/14 (6.2 min); factory 4/4, garden 2/2, full journey 1/1 (12.9 min combined); unit 72 files / 843 tests; `NODE_OPTIONS=--no-experimental-webstorage npm run verify` (coverage 99.09% statements, build); asset audit 0; typecheck/lint pass.
 - Stage 11A verified. Next: 11B camera.
+
+## 2026-12-14 — Stage 11B camera overhaul
+
+- Camera blockers now project `WorldModel.cameraVolumes` plus camera-flagged solids; factory ceiling and keep-inside room volume are included.
+- `CameraRig` uses a 3-ray finite-radius sweep (0.20 radius + 0.10 clearance), keeps the factory camera inside the room volume, hides the avatar below 1.8 m, and publishes read-only camera position/distance/mode for tests.
+- Added `cameraVolume.ts`, unit enclosure grid (`cameraEnclosure.test.ts`, `cameraVolume.test.ts`), and `tests/e2e/camera.spec.ts` (continuous 360° orbit + representative positions/pitch extremes).
+- Unit suite: 74 files / 847 tests (in progress); camera E2E 2/2 passed in 1.9 min; typecheck/lint pass.
+- Next: commit 11B and proceed to 11C geometry.

@@ -113,7 +113,9 @@ it('builds camera blockers from the walls and stands, never the floor', () => {
     expect(box.position[1]).toBeGreaterThan(0.5)
     expect(box.size[1]).toBeGreaterThan(0)
   }
-  expect(sceneCameraBlockerBoxes('factory', true)).toEqual(FACTORY_CAMERA_BLOCKERS)
+  const blockers = sceneCameraBlockerBoxes('factory', true)
+  expect(blockers.slice(0, FACTORY_CAMERA_BLOCKERS.length)).toEqual(FACTORY_CAMERA_BLOCKERS)
+  expect(blockers.length).toBeGreaterThanOrEqual(FACTORY_CAMERA_BLOCKERS.length)
   expect(sceneCameraBlockerBoxes('village', true)).not.toEqual(FACTORY_CAMERA_BLOCKERS)
 })
 

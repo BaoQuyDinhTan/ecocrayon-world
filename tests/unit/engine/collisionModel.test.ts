@@ -28,11 +28,23 @@ function cameraVolumeKey({ position, size }: CameraVolume): string {
 }
 
 function expectCameraBlockersCovered(model: WorldModel, boxes: readonly { position: readonly number[]; size: readonly number[] }[]) {
-  const represented = new Set(
-    model.cameraVolumes
+  const represented = new Set([
+    ...model.cameraVolumes
       .filter((volume) => volume.mode === 'blocker')
       .map((volume) => cameraVolumeKey(volume)),
-  )
+    ...model.solids
+      .filter((solid) => solid.camera)
+      .map((solid) => {
+        const height = Math.max(0.02, solid.top - solid.bottom)
+        const y = solid.bottom + height / 2
+        const halfX = solid.shape.kind === 'box' ? solid.shape.hw : solid.shape.r
+        const halfZ = solid.shape.kind === 'box' ? solid.shape.hd : solid.shape.r
+        return blockerBoxKey({
+          position: [solid.shape.x, y, solid.shape.z],
+          size: [halfX * 2, height, halfZ * 2],
+        })
+      }),
+  ])
   for (const box of boxes) {
     expect(represented.has(blockerBoxKey(box))).toBe(true)
   }

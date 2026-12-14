@@ -8,6 +8,9 @@ export interface TestHooksApi {
   /** The avatar's displayed heading; the interact cone uses this value. */
   playerYaw(): number
   cameraYaw(): number
+  cameraPosition(): Vec3
+  cameraDistance(): number
+  cameraMode(): 'third' | 'close' | 'first'
   /** The garden action currently offered, if any; ephemeral UI state only. */
   gardenAction(): GardenAction | null
   snapshot(): SaveState

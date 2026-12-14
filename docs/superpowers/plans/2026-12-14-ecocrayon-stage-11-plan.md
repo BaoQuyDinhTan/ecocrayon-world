@@ -387,18 +387,18 @@ viewport sizes captured; no console errors; no hook mutation.
 closed for the camera; 360° rays at a representative grid never leave the room;
 village blockers include props but exclude foliage.
 
-- [ ] **Step 1: Write failing enclosure tests.** Build meshes from the camera
+- [x] **Step 1: Write failing enclosure tests.** Build meshes from the camera
   volumes; from positions `[(-6,-4),(-6,4),(0,0),(6,-4),(6,4)]` × 24 yaws ×
   pitches `[-10°,0°,22°,40°,55°]`, cast from y=1.4+step to desired 6 m; assert
   every final point is inside the room box and below the ceiling; assert a
   high-pitch ray hits the ceiling, not the sky.
-- [ ] **Step 2: Run** `npm run test -- tests/unit/engine/cameraEnclosure.test.ts tests/unit/engine/cameraVolume.test.ts -v`.
+- [x] **Step 2: Run** `npm run test -- tests/unit/engine/cameraEnclosure.test.ts tests/unit/engine/cameraVolume.test.ts -v`.
   Expected: FAIL on missing ceiling/volume.
-- [ ] **Step 3: Implement** model-derived blocker boxes, ceiling blocker and
+- [x] **Step 3: Implement** model-derived blocker boxes, ceiling blocker and
   volume clamp. Do not add a ceiling mesh yet (11C owns the visible ceiling).
-- [ ] **Step 4: Run** focused tests + existing `cameraBlockers`.
+- [x] **Step 4: Run** focused tests + existing `cameraBlockers`.
   Expected: PASS.
-- [ ] **Step 5: Commit** `fix: enclose the factory camera volume`.
+- [x] **Step 5: Commit** `fix: enclose the factory camera volume`.
 
 ### Task 11B.2 — Camera radius, clearance, avatar fade and recovery
 
@@ -419,16 +419,16 @@ village blockers include props but exclude foliage.
 camera stays inside the volume; avatar fades/hides before near-plane clipping;
 no jitter at rung boundaries; pointer-lock/drag/wheel/keyboard zoom unchanged.
 
-- [ ] **Step 1: Write failing tests.** Assert `clampCamera`/distance behavior
+- [x] **Step 1: Write failing tests.** Assert `clampCamera`/distance behavior
   with effective hit; simulate hit oscillation around 0.4/0.9/1.5 and assert
   distance changes monotonically/damped, not oscillating; assert visibility/mode
   at 1.2, 1.8, 2.2, 3.5.
-- [ ] **Step 2: Run** focused tests. Expected: FAIL on missing clearance/fade.
-- [ ] **Step 3: Implement** three-ray sweep, radius/clearance, volume clamp and
+- [x] **Step 2: Run** focused tests. Expected: FAIL on missing clearance/fade.
+- [x] **Step 3: Implement** three-ray sweep, radius/clearance, volume clamp and
   avatar fade. Keep the approved pitch/yaw/zoom ranges; do not change
   `FACTORY_SPAWN`.
-- [ ] **Step 4: Run** focused + camera input/component tests. Expected: PASS.
-- [ ] **Step 5: Commit** `fix: add camera clearance and avatar fade`.
+- [x] **Step 4: Run** focused + camera input/component tests. Expected: PASS.
+- [x] **Step 5: Commit** `fix: add camera clearance and avatar fade`.
 
 ### Task 11B.3 — Camera browser rotation, spawn and evidence
 
@@ -448,16 +448,16 @@ no jitter at rung boundaries; pointer-lock/drag/wheel/keyboard zoom unchanged.
 of walls; no avatar clipping at min distance; spawn is valid; village exit pose
 is sane; no console errors.
 
-- [ ] **Step 1: Write failing E2E.** Seed a factory save; use real drag/pointer
+- [x] **Step 1: Write failing E2E.** Seed a factory save; use real drag/pointer
   input to rotate 360° in 24 steps; assert the hook position inside
   `FACTORY_CAMERA_VOLUME` and no mode/distance NaN; screenshot key angles.
-- [ ] **Step 2: Run** `npx playwright test tests/e2e/camera.spec.ts --project=chromium-hooks`.
+- [x] **Step 2: Run** `npx playwright test tests/e2e/camera.spec.ts --project=chromium-hooks`.
   Expected: fail on old camera.
-- [ ] **Step 3: Implement/verify**; fix any spawn/transition issue within the
+- [x] **Step 3: Implement/verify**; fix any spawn/transition issue within the
   approved design; do not move the spawn silently.
-- [ ] **Step 4: Run** the spec at both sizes; inspect screenshots; capture
+- [x] **Step 4: Run** the spec at both sizes; inspect screenshots; capture
   before/after. Expected: PASS.
-- [ ] **Step 5: Commit** `test: prove factory camera enclosure at 360 degrees`.
+- [x] **Step 5: Commit** `test: prove factory camera enclosure at 360 degrees`.
 
 ---
 

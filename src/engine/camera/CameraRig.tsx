@@ -11,7 +11,8 @@ import { CAMERA_PIVOT_HEIGHT, cameraPivotY, getPlayerPose } from '../player/pose
 import { clampCameraHeight } from './clampCamera'
 import { stepCameraDistance } from './distanceStep'
 import { cameraState } from './cameraState'
-import { sceneCameraBlockerBoxes } from './cameraBlockers'
+import { sceneCameraBlockerBoxes, sceneCameraKeepInside } from './cameraBlockers'
+import { AVATAR_HIDE_DISTANCE, CAMERA_CLEARANCE, CAMERA_RADIUS, clampPointToVolume } from './cameraVolume'
 import { INITIAL_ORBIT, type Orbit } from './orbit'
 import { bindCameraInput, type CameraInputProps } from './cameraInput'
 
@@ -64,12 +65,15 @@ export function CameraRig({ reducedMotion, orbitRef, keysRef, cameraInputRef, on
   const activeScene = useActiveScene()
   const gardenUnlocked = useGame((store) => isUnlocked(store.state, 'garden'))
   const blockers = sceneCameraBlockerBoxes(activeScene, gardenUnlocked)
+  const keepInside = sceneCameraKeepInside(activeScene)
 
   const blockersRef = useRef<Group>(null)
   const raycaster = useMemo(() => new Raycaster(), [])
   const intersectionsRef = useRef<Intersection[]>([])
   const pivot = useMemo(() => new Vector3(), [])
   const direction = useMemo(() => new Vector3(), [])
+  const right = useMemo(() => new Vector3(), [])
+  const rayDirection = useMemo(() => new Vector3(), [])
   const lookTarget = useMemo(() => new Vector3(), [])
 
   const desiredRef = useRef(DEFAULT_DISTANCE)
@@ -147,6 +151,8 @@ export function CameraRig({ reducedMotion, orbitRef, keysRef, cameraInputRef, on
     cameraState.hidePlayer = false
     cameraState.mode = 'third'
     cameraState.yaw = 0
+    cameraState.distance = 0
+    cameraState.position = { x: 0, y: 0, z: 0 }
   }, [])
 
   useFrame((_, delta) => {
@@ -165,34 +171,57 @@ export function CameraRig({ reducedMotion, orbitRef, keysRef, cameraInputRef, on
     )
     pivot.set(pose.x, cameraPivotY(pose.y ?? 0), pose.z)
 
-    // Exactly one raycast per frame against the invisible blocker meshes.
-    intersectionsRef.current.length = 0
+    // Three rays approximate a finite camera radius: the centre line plus two
+    // horizontal shoulders. The nearest hit governs the arm.
     let hit = Infinity
     if (blockersRef.current) {
-      raycaster.set(pivot, direction)
-      raycaster.intersectObjects(blockersRef.current.children, false, intersectionsRef.current)
-      const nearest = intersectionsRef.current[0]
-      if (nearest) hit = nearest.distance
+      right.set(direction.z, 0, -direction.x)
+      if (right.lengthSq() < 1e-8) right.set(1, 0, 0)
+      right.normalize()
+      const targets = [
+        { x: pivot.x + direction.x * desiredRef.current, y: pivot.y + direction.y * desiredRef.current, z: pivot.z + direction.z * desiredRef.current },
+        { x: pivot.x + direction.x * desiredRef.current + right.x * 0.22, y: pivot.y + direction.y * desiredRef.current, z: pivot.z + direction.z * desiredRef.current + right.z * 0.22 },
+        { x: pivot.x + direction.x * desiredRef.current - right.x * 0.22, y: pivot.y + direction.y * desiredRef.current, z: pivot.z + direction.z * desiredRef.current - right.z * 0.22 },
+      ]
+      for (const target of targets) {
+        rayDirection.set(target.x - pivot.x, target.y - pivot.y, target.z - pivot.z)
+        if (rayDirection.lengthSq() < 1e-8) continue
+        rayDirection.normalize()
+        intersectionsRef.current.length = 0
+        raycaster.set(pivot, rayDirection)
+        raycaster.intersectObjects(blockersRef.current.children, false, intersectionsRef.current)
+        const nearest = intersectionsRef.current[0]
+        if (nearest && nearest.distance < hit) hit = nearest.distance
+      }
     }
+    const effectiveHit = hit === Infinity
+      ? Infinity
+      : Math.max(0, hit - CAMERA_RADIUS - CAMERA_CLEARANCE)
 
     const distanceStep = stepCameraDistance(
       distanceRef.current,
       desiredRef.current,
-      hit,
+      effectiveHit,
       dt,
       reducedMotion,
     )
     distanceRef.current = distanceStep.distance
-    cameraState.hidePlayer = distanceStep.ladder.hidePlayer
-    cameraState.mode = distanceStep.ladder.mode
 
-    const distance = distanceStep.distance
-    camera.position.set(
-      pivot.x + direction.x * distance,
-      pivot.y + direction.y * distance,
-      pivot.z + direction.z * distance,
-    )
-    camera.position.y = clampCameraHeight(camera.position.y)
+    let distance = distanceStep.distance
+    let point = {
+      x: pivot.x + direction.x * distance,
+      y: clampCameraHeight(pivot.y + direction.y * distance),
+      z: pivot.z + direction.z * distance,
+    }
+    if (keepInside !== null) {
+      point = clampPointToVolume(point, keepInside, CAMERA_RADIUS)
+      distance = Math.hypot(point.x - pivot.x, point.y - pivot.y, point.z - pivot.z)
+    }
+    cameraState.hidePlayer = distanceStep.ladder.hidePlayer || distance < AVATAR_HIDE_DISTANCE
+    cameraState.mode = distanceStep.ladder.mode
+    cameraState.distance = distance
+    cameraState.position = { x: point.x, y: point.y, z: point.z }
+    camera.position.set(point.x, point.y, point.z)
 
     if (distance > 0.0001) {
       camera.lookAt(pivot)
