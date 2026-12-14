@@ -1,0 +1,692 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ECOCRAYON WORLD — Stage 11 UI prototypes</title>
+<style>
+  :root {
+    --paper: #fff8e7;
+    --inset: #f1e3c6;
+    --ink: #263b2d;
+    --quiet: #4e6248;
+    --sun: #ffc93c;
+    --sun-soft: #ffe6a1;
+    --leaf: #4caf50;
+    --leaf-dark: #365f43;
+    --leaf-pale: #e1ebcf;
+    --sky: #4fb3e8;
+    --sky-pale: #dceef0;
+    --carrot: #f58220;
+    --red: #e5484d;
+    --edge: #806548;
+    --seam: #d1bd96;
+    --focus: #215988;
+    --timber: #8b5a3c;
+    --timber-dark: #603d2a;
+    --plaster: #f4e2ba;
+    --radius-card: 24px;
+    --radius-slot: 10px;
+    --radius-button: 14px;
+    --shadow: 0 4px 0 #806548, 0 18px 42px #263b2d33;
+    font-family: "Nunito", "Trebuchet MS", system-ui, sans-serif;
+    color: var(--ink);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background:
+      radial-gradient(ellipse at 20% 0%, #fff8e7 0, #f1e3c6 45%, #e5d5b7 100%);
+    min-height: 100vh;
+  }
+  .prototype-bar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 18px;
+    border-bottom: 2px solid var(--edge);
+    background: #fff8e7f2;
+    backdrop-filter: blur(8px);
+  }
+  .prototype-bar strong { font-size: 1rem; letter-spacing: .02em; }
+  .prototype-bar span { color: var(--quiet); font-size: .8rem; }
+  .prototype-bar nav { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+  .prototype-bar button {
+    min-height: 40px;
+    padding: 6px 14px;
+    border: 2px solid var(--ink);
+    border-radius: 999px;
+    background: var(--paper);
+    box-shadow: 0 2px 0 var(--ink);
+    color: var(--ink);
+    font: inherit;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .prototype-bar button[aria-pressed="true"] {
+    background: var(--sun);
+  }
+  .prototype-bar button:focus-visible,
+  .mock button:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+  main { padding: 22px; }
+  .screen { display: none; }
+  .screen.active { display: block; }
+  .stage {
+    max-width: 1320px;
+    margin: 0 auto 28px;
+    padding: 18px;
+    border: 2px solid var(--edge);
+    border-radius: 28px;
+    background: #e8d8b9;
+    box-shadow: var(--shadow);
+  }
+  .stage > header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .stage > header h2 { margin: 0; font-size: 1.35rem; }
+  .stage > header p { margin: 0; color: var(--quiet); font-size: .85rem; font-weight: 700; }
+  .viewport {
+    position: relative;
+    overflow: hidden;
+    border: 2px solid var(--ink);
+    border-radius: 18px;
+    background: var(--sky-pale);
+    box-shadow: 0 3px 0 var(--ink);
+    aspect-ratio: 16 / 9;
+  }
+  .mock { position: absolute; inset: 0; }
+  .notes {
+    display: grid;
+    gap: 4px;
+    margin: 10px 2px 0;
+    color: var(--quiet);
+    font-size: .82rem;
+    font-weight: 700;
+  }
+  .notes strong { color: var(--ink); }
+  .paper {
+    border: 2px solid var(--edge);
+    border-radius: var(--radius-card);
+    background:
+      repeating-linear-gradient(112deg, transparent 0 3px, #8065480d 3px 4px, transparent 4px 9px),
+      var(--paper);
+    box-shadow: 0 4px 0 var(--edge);
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 56px;
+    min-height: 56px;
+    padding: 8px 18px;
+    border: 2px solid var(--ink);
+    border-radius: var(--radius-button);
+    background: var(--paper);
+    box-shadow: 0 3px 0 var(--ink);
+    color: var(--ink);
+    font: inherit;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .btn.primary { background: var(--sun); }
+  .btn.quiet { background: transparent; box-shadow: none; border-color: var(--seam); }
+  .btn.selected {
+    background: var(--leaf-pale);
+    border-color: var(--leaf-dark);
+    box-shadow: 0 0 0 3px var(--paper), 0 0 0 5px var(--leaf-dark);
+  }
+  .btn .ico { width: 22px; height: 22px; flex: none; }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border: 2px solid var(--edge);
+    border-radius: 999px;
+    background: var(--paper);
+    font-weight: 800;
+    font-size: .9rem;
+  }
+  .kbd {
+    display: inline-block;
+    min-width: 1.5em;
+    padding: 0 .35em;
+    border: 1px solid var(--edge);
+    border-bottom-width: 2px;
+    border-radius: 6px;
+    background: var(--inset);
+    font-weight: 900;
+    text-align: center;
+  }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+  }
+
+  /* ---------- shared HUD for factory mock ---------- */
+  .hud-top { position: absolute; inset: 16px 16px auto; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; pointer-events: none; }
+  .hud-chip { padding: 7px 12px; border: 2px solid var(--edge); border-radius: 16px; background: var(--paper); box-shadow: 0 3px 0 #80654866; font-size: .78rem; font-weight: 800; }
+  .hud-right { display: grid; gap: 6px; justify-items: end; }
+  .hud-actions { display: flex; gap: 6px; }
+  .hud-actions .mini { min-height: 42px; padding: 4px 9px; border: 2px solid var(--edge); border-radius: 12px; background: var(--paper); box-shadow: 0 2px 0 var(--edge); font: inherit; font-size: .72rem; font-weight: 800; }
+  .hud-bottom { position: absolute; left: 50%; bottom: 14px; width: min(64%, 640px); transform: translateX(-50%); display: grid; gap: 7px; justify-items: center; }
+  .hud-objective { padding: 6px 14px; border: 2px solid var(--edge); border-left: 5px solid var(--leaf-dark); border-radius: 12px; background: var(--paper); font-size: .9rem; font-weight: 800; }
+  .hud-prompt { padding: 6px 12px; border: 2px solid var(--edge); border-radius: 12px; background: var(--sun); font-size: .86rem; font-weight: 800; }
+  .hud-controls { padding: 4px 10px; border: 2px solid var(--edge); border-radius: 12px; background: var(--paper); color: var(--quiet); font-size: .68rem; font-weight: 700; }
+
+  /* ---------- School ---------- */
+  .school-scene {
+    background:
+      radial-gradient(ellipse at 80% 24%, #fff8e7aa 0 28%, transparent 60%),
+      linear-gradient(#86cff0 0 43%, #7fbf62 43% 100%);
+  }
+  .school-panel {
+    position: absolute;
+    inset: 7% 7%;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    gap: 12px;
+    padding: 20px 24px;
+  }
+  .school-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .school-head h3 { margin: 0; font-size: 1.35rem; }
+  .progress { display: flex; align-items: center; gap: 8px; }
+  .progress-dots { display: flex; gap: 5px; }
+  .dot { width: 12px; height: 12px; border: 2px solid var(--edge); border-radius: 50%; background: var(--paper); }
+  .dot.done { background: var(--leaf-dark); }
+  .dot.current { background: var(--sun); box-shadow: 0 0 0 3px var(--paper), 0 0 0 4px var(--edge); }
+  .lesson {
+    display: grid;
+    grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+    gap: 22px;
+    min-height: 0;
+  }
+  .illustration-card {
+    display: grid;
+    place-items: center;
+    gap: 12px;
+    padding: 16px;
+    border: 2px solid var(--seam);
+    border-radius: 16px;
+    background: var(--inset);
+    min-height: 0;
+  }
+  .carrot-art { width: min(72%, 240px); height: auto; filter: drop-shadow(0 8px 0 #00000012); }
+  .carrot-outline { fill: #e9dcc5; stroke: #b9a687; stroke-width: 2.5; }
+  .lesson-copy { display: grid; align-content: center; gap: 12px; }
+  .lesson-copy h4 { margin: 0; font-size: clamp(1.15rem, 1.7vw, 1.55rem); line-height: 1.25; }
+  .lesson-copy p { margin: 0; color: var(--quiet); font-weight: 700; }
+  .word-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .word { min-height: 64px; font-size: 1.2rem; letter-spacing: .01em; }
+  .word.correct { background: var(--leaf-pale); border-color: var(--leaf-dark); box-shadow: 0 0 0 3px var(--paper), 0 0 0 5px var(--leaf-dark); }
+  .colour-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .colour-choice { display: flex; align-items: center; gap: 10px; justify-content: flex-start; }
+  .swatch { width: 30px; height: 30px; border: 2px solid var(--edge); border-radius: 50%; flex: none; }
+  .shape-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .shape-choice { display: grid; justify-items: center; gap: 4px; min-height: 150px; padding: 8px; }
+  .shape-choice svg { width: 92px; height: 92px; color: var(--ink); }
+  .school-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .feedback { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--leaf-dark); font-weight: 800; }
+  .feedback .stamp { display: grid; place-items: center; width: 34px; height: 34px; border: 2px solid currentColor; border-radius: 50%; }
+  .completion {
+    position: absolute; inset: 7%; display: grid; place-items: center; text-align: center; padding: 24px;
+  }
+  .completion .burst { width: 140px; height: 140px; color: var(--sun); }
+  .completion h3 { margin: 0; font-size: 2rem; }
+  .completion p { max-width: 34ch; margin: 0 auto; color: var(--quiet); font-weight: 750; }
+
+  /* ---------- Factory ---------- */
+  .factory-scene {
+    background:
+      linear-gradient(#d8cbb1 0 56%, #efe4c8 56% 57%, #d8cbb1 57% 100%);
+  }
+  .factory-scene::before {
+    content: "";
+    position: absolute; inset: auto 0 0; height: 22%;
+    background: linear-gradient(#cbb892, #b8a47e);
+    border-top: 3px solid #8d7957;
+  }
+  .factory-wall-line { position: absolute; left: 0; right: 0; top: 56%; height: 5px; background: var(--leaf-dark); opacity: .75; }
+  .process {
+    position: absolute; left: 18px; top: 96px; width: 224px; padding: 10px; z-index: 2;
+  }
+  .process h3 { margin: 0 0 6px; font-size: .92rem; display: flex; justify-content: space-between; }
+  .process ol { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+  .process li { display: grid; grid-template-columns: 22px 1fr 18px; align-items: center; gap: 6px; min-height: 34px; padding: 3px 6px; border: 1px solid transparent; border-radius: 8px; font-size: .72rem; font-weight: 800; }
+  .process li.done { color: var(--quiet); background: #e1ebcf88; }
+  .process li.current { border-color: var(--edge); background: var(--sun); box-shadow: 0 2px 0 var(--edge); }
+  .process li.upcoming { color: #6b7468; }
+  .process .state { text-align: center; }
+  .process .edu { grid-column: 1 / -1; margin: 2px 0 3px 28px; color: var(--ink); font-size: .66rem; font-weight: 700; line-height: 1.2; }
+  .machines { position: absolute; left: 300px; right: 30px; top: 42%; display: flex; justify-content: space-between; align-items: end; }
+  .machine { width: 9%; min-width: 54px; display: grid; gap: 4px; justify-items: center; }
+  .machine .body { width: 100%; height: 72px; border: 2px solid var(--timber-dark); border-radius: 8px 8px 3px 3px; background: linear-gradient(#6c4a35, #4b3426); box-shadow: 4px 4px 0 #00000012; }
+  .machine .lamp { width: 12px; height: 12px; border: 2px solid var(--edge); border-radius: 50%; background: var(--sky-pale); }
+  .machine.current .lamp { background: var(--sun); box-shadow: 0 0 0 5px #ffc93c55; }
+  .machine.done .lamp { background: var(--leaf); }
+  .machine .num { font-size: .62rem; font-weight: 900; color: var(--quiet); }
+  .factory-avatar { position: absolute; left: 52%; bottom: 17%; width: 70px; height: 116px; }
+  .factory-avatar .head { width: 46px; height: 46px; margin: 0 auto; border-radius: 50%; background: #f1e3c6; border: 2px solid var(--timber-dark); }
+  .factory-avatar .hat { width: 60px; height: 12px; margin: -4px auto 0; border-radius: 50%; background: var(--sun); border: 2px solid #b07b14; }
+  .factory-avatar .body { width: 44px; height: 50px; margin: 4px auto 0; border-radius: 14px; background: var(--sun); border: 2px solid #b07b14; }
+  .factory-avatar .feet { display: flex; justify-content: space-between; width: 40px; margin: 2px auto 0; }
+  .factory-avatar .feet i { display: block; width: 14px; height: 14px; border-radius: 4px; background: var(--timber-dark); }
+
+  /* ---------- Studio ---------- */
+  .studio-scene { background: linear-gradient(#b9a47c 0 48%, #806548 48% 100%); }
+  .studio-panel {
+    position: absolute; inset: 5% 6%; display: flex; flex-direction: column; gap: 10px; padding: 16px 18px;
+  }
+  .studio-head { display: flex; flex: none; align-items: center; justify-content: space-between; }
+  .studio-head h3 { margin: 0; font-size: 1.25rem; }
+  .workspace { flex: 1 1 auto; display: grid; grid-template-columns: minmax(0, 1fr) 288px; gap: 16px; min-height: 0; }
+  .canvas-wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 0; min-width: 0; }
+  .easel {
+    position: relative; display: grid; place-items: center; aspect-ratio: 3 / 2; height: 100%; max-height: 480px; width: auto; max-width: 100%; margin-inline: auto; border: 12px solid var(--timber); border-radius: 8px;
+    background: #fffdf4; box-shadow: inset 0 0 0 2px #d8c8a8, 0 8px 0 #00000018;
+  }
+  .easel::before, .easel::after { content: ""; position: absolute; top: 12%; bottom: -12%; width: 10px; background: var(--timber); border-radius: 4px; }
+  .easel::before { left: -22px; transform: rotate(2deg); }
+  .easel::after { right: -22px; transform: rotate(-2deg); }
+  .sketch { width: 82%; height: 72%; }
+  .studio-hint { color: var(--quiet); font-size: .72rem; font-weight: 700; text-align: center; }
+  .tool-rail { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 10px; min-height: 0; min-width: 0; overflow-y: auto; overflow-x: hidden; padding-right: 2px; }
+  .tool-group { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; padding: 8px; border: 1px solid var(--seam); border-radius: 12px; background: #fff8e7a8; }
+  .tool-group h4 { margin: 0; font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: var(--quiet); }
+  .swatch-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+  .swatch-btn { display: grid; justify-items: center; align-items: center; gap: 2px; min-width: 0; min-height: 56px; padding: 3px 2px; border: 2px solid var(--edge); border-radius: 10px; background: var(--paper); font: inherit; font-size: .5rem; font-weight: 800; text-align: center; line-height: 1.05; cursor: pointer; }
+  .swatch-btn .chip { width: 22px; height: 22px; border: 1px solid var(--edge); border-radius: 50%; }
+  .swatch-btn.selected { border-color: var(--leaf-dark); box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--leaf-dark); background: var(--leaf-pale); }
+  .brush-row { display: flex; gap: 6px; }
+  .brush-btn { flex: 1; display: grid; justify-items: center; gap: 2px; min-height: 56px; padding: 4px; border: 2px solid var(--edge); border-radius: 10px; background: var(--paper); font: inherit; font-size: .58rem; font-weight: 800; cursor: pointer; }
+  .brush-btn i { display: block; border-radius: 50%; background: var(--ink); }
+  .brush-btn.selected { border-color: var(--leaf-dark); background: var(--leaf-pale); box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--leaf-dark); }
+  .action-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; min-width: 0; width: 100%; max-width: 100%; }
+  .action-grid .btn { min-width: 0; width: 100%; max-width: 100%; min-height: 44px; padding: 4px; font-size: .6rem; line-height: 1.1; white-space: normal; }
+  .action-grid .btn.wide { grid-column: 1 / -1; }
+  .save-note { display: flex; align-items: center; gap: 6px; min-height: 30px; padding: 4px 8px; border-radius: 8px; background: var(--leaf-pale); color: var(--leaf-dark); font-size: .68rem; font-weight: 800; }
+  .studio-foot { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
+  .studio-foot .save-note { flex: 1 1 auto; min-width: 0; height: 48px; box-sizing: border-box; }
+  .studio-foot > div:last-child { display: flex; flex-wrap: wrap; align-items: center; justify-content: end; gap: 8px; }
+
+  /* ---------- Gallery ---------- */
+  .gallery-scene {
+    background:
+      radial-gradient(ellipse at 50% 15%, #fff8e7 0 12%, transparent 55%),
+      linear-gradient(#e7d7ba 0 72%, #c4a77f 72% 74%, #a9855d 74% 100%);
+  }
+  .gallery-scene::before {
+    content: ""; position: absolute; left: 0; right: 0; top: 14%; height: 5px;
+    background: linear-gradient(90deg, transparent, #80654855 12%, #80654855 88%, transparent);
+  }
+  .gallery-scene::after {
+    content: ""; position: absolute; left: 6%; right: 6%; bottom: 8%; height: 10px;
+    border-radius: 8px; background: #80654844;
+  }
+  .gallery-panel { position: absolute; inset: 5% 6%; display: grid; grid-template-rows: auto 1fr auto; gap: 8px; padding: 16px 18px; }
+  .gallery-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .gallery-head h3 { margin: 0; font-size: 1.3rem; }
+  .gallery-head p { margin: 0; color: var(--quiet); font-size: .8rem; font-weight: 800; }
+  .exhibition { display: grid; grid-template-columns: 1fr 1.6fr 1fr; align-items: center; gap: 18px; min-height: 0; position: relative; }
+  .exhibition::before { content: ""; position: absolute; inset: 4% -2% -2%; border-radius: 18px; background: radial-gradient(ellipse at 50% 18%, #fff8e766, transparent 62%); pointer-events: none; }
+  .frame { position: relative; display: grid; gap: 4px; padding: 9px; border: 8px solid var(--timber); border-radius: 4px; background: #f9efd8; box-shadow: 0 6px 0 #5c3e2b, 0 14px 22px #263b2d33; }
+  .frame.player { z-index: 2; border-width: 12px; transform: translateY(-4px); }
+  .frame .mat { display: grid; place-items: center; background: #fffdf4; border: 1px solid #d8c8a8; aspect-ratio: 3 / 2; overflow: hidden; }
+  .frame.player .mat { box-shadow: 0 0 0 5px #fffdf4, 0 0 0 6px #d8c8a8; }
+  .frame .plaque { padding: 4px 6px; border: 1px solid #c9a24a; border-radius: 3px; background: #f8e6b3; color: #4b3a1f; text-align: center; font-size: .62rem; font-weight: 900; letter-spacing: .02em; }
+  .frame .tag { position: absolute; top: -13px; left: 50%; transform: translateX(-50%); padding: 2px 8px; border: 1px solid var(--edge); border-radius: 999px; background: var(--paper); font-size: .55rem; font-weight: 900; text-transform: uppercase; letter-spacing: .06em; white-space: nowrap; }
+  .frame.sample { opacity: .92; }
+  .frame.sample .plaque { background: var(--paper); border-color: var(--seam); color: var(--quiet); }
+  .gallery-foot { display: flex; align-items: end; justify-content: space-between; gap: 12px; }
+  .plaque-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; width: min(66%, 620px); align-items: end; }
+  .plaque-form label { grid-column: 1 / -1; font-size: .7rem; font-weight: 800; color: var(--quiet); }
+  .plaque-form input { min-height: 46px; padding: 6px 10px; border: 2px solid var(--edge); border-radius: 10px; background: var(--paper); font: inherit; font-weight: 800; }
+  .gallery-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: end; }
+  .gallery-actions .btn { min-height: 48px; padding: 6px 12px; font-size: .72rem; }
+  .art-sun, .art-leaf { width: 86%; height: 86%; }
+  .player-art { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+  @media (max-width: 1000px) {
+    main { padding: 12px; }
+    .stage { padding: 10px; }
+    .school-panel, .studio-panel, .gallery-panel { inset: 4%; padding: 12px; }
+    .process { width: 185px; left: 10px; top: 82px; }
+    .machines { left: 218px; }
+    .workspace { grid-template-columns: minmax(0, 1fr) 260px; }
+    .exhibition { gap: 10px; }
+  }
+  @media (max-width: 720px) {
+    .stage { overflow-x: auto; }
+    .viewport { min-width: 900px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { scroll-behavior: auto !important; }
+  }
+</style>
+</head>
+<body>
+<header class="prototype-bar">
+  <strong>ECOCRAYON WORLD · Stage 11 UI prototypes</strong>
+  <span>Proposal only — not shipped</span>
+  <nav aria-label="Prototype screens">
+    <button type="button" data-screen="school" aria-pressed="true">School</button>
+    <button type="button" data-screen="factory" aria-pressed="false">Factory</button>
+    <button type="button" data-screen="studio" aria-pressed="false">Studio</button>
+    <button type="button" data-screen="gallery" aria-pressed="false">Gallery</button>
+  </nav>
+</header>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10H4Zm12-2c2 2 2 6 0 8m2-10c4 3 4 9 0 12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+    <symbol id="i-frame" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="1" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M7 7h10v10H7zM12 17v4m-3 0h6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.3.9-4.6 4.4 1.1 6-5.5-3-5.5 3 1.1-6L3 9.5l6.3-.9z" fill="currentColor"/></symbol>
+    <symbol id="i-eraser" viewBox="0 0 24 24"><path d="m5 15 9-10 5 4-7 8H7l-2-2Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="m10 8 5 4M4 21h16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M4 9h10a5 5 0 0 1 0 10H9M4 9l4-4M4 9l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14m-9-3h4m-6 3 1 13h8l1-13M10 11v6m4-6v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 3h12l2 2v16H5V3Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M8 3v6h8V3M8 21v-7h8v7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></symbol>
+    <symbol id="i-crayon" viewBox="0 0 24 24"><path d="m5 16 11-12 4 4L9 20l-5 1zM12 8l4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
+<main>
+  <!-- ================= SCHOOL ================= -->
+  <section class="screen active" id="screen-school" aria-labelledby="school-title">
+    <div class="stage">
+      <header>
+        <h2 id="school-title">School — one lesson at a time</h2>
+        <p>Target: 1280×720 and 1920×1080 · large illustration, short instruction, 56 px+ answers</p>
+      </header>
+      <div class="viewport school-scene">
+        <div class="mock">
+          <div class="paper school-panel">
+            <div class="school-head">
+              <h3>Lớp học</h3>
+              <div class="progress">
+                <span class="pill">Bài 1/3</span>
+                <span class="progress-dots" aria-hidden="true"><span class="dot done"></span><span class="dot current"></span><span class="dot"></span></span>
+              </div>
+            </div>
+            <div class="lesson">
+              <div class="illustration-card">
+                <svg class="carrot-art" viewBox="0 0 260 220" role="img" aria-label="Củ cà rốt">
+                  <path d="M111 76c19-8 45-2 58 16 12 17 8 42-6 68-19 35-52 52-88 43-10-3-13-11-9-22 10-29 28-79 45-105Z" fill="#f58220" stroke="#b9520d" stroke-width="4"/>
+                  <path d="M100 96c14 2 25 9 33 20M92 122c16 1 30 8 40 20M84 148c14 0 27 5 37 14" fill="none" stroke="#d96b14" stroke-width="4" stroke-linecap="round"/>
+                  <path d="M113 76c5-18 20-30 40-32 3 16-3 31-19 42M120 70c-2-18-12-31-28-38-7 14-5 30 8 43M112 78c-12-10-16-24-12-39 15 2 26 11 32 26" fill="none" stroke="#2f7d3a" stroke-width="7" stroke-linecap="round"/>
+                  <circle cx="148" cy="107" r="7" fill="#263b2d"/>
+                  <circle cx="177" cy="103" r="7" fill="#263b2d"/>
+                  <path d="M148 128c9 7 19 7 27-1" fill="none" stroke="#263b2d" stroke-width="4" stroke-linecap="round"/>
+                  <circle cx="134" cy="124" r="7" fill="#f29bb5" opacity=".75"/>
+                  <circle cx="186" cy="120" r="7" fill="#f29bb5" opacity=".75"/>
+                </svg>
+                <button class="btn primary" type="button"><svg class="ico" aria-hidden="true"><use href="#i-speaker"/></svg>Nghe tên tiếng Anh</button>
+              </div>
+              <div class="lesson-copy">
+                <p>Bài 1 · Tên tiếng Anh</p>
+                <h4>Tên tiếng Anh của củ cà rốt là gì?</h4>
+                <p>Nghe và chọn từ đúng.</p>
+                <div class="word-grid">
+                  <button class="btn word" type="button">beet</button>
+                  <button class="btn word correct" type="button"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>carrot</button>
+                  <button class="btn word" type="button">potato</button>
+                  <button class="btn word" type="button">cabbage</button>
+                </div>
+                <div class="feedback" role="status"><span class="stamp"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg></span>Đúng rồi! Giỏi lắm!</div>
+              </div>
+            </div>
+            <div class="school-foot">
+              <span class="pill">+2 sao</span>
+              <button class="btn primary" type="button">Bài tiếp theo <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="notes">
+        <span><strong>School notes:</strong> only one lesson exists in the DOM; the illustration is the visual anchor. Words are 64 px high at 720p. The colour lesson uses the same stage with a large uncoloured carrot and labelled colour targets; the shape lesson uses three large silhouettes with no visible names and an <code>aria-label</code> per button.</span>
+        <span><strong>Completion:</strong> final step becomes “Hoàn thành”, then a full-stage stamp with seed + Scholar hand-off. No new rewards.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= FACTORY ================= -->
+  <section class="screen" id="screen-factory" aria-labelledby="factory-title">
+    <div class="stage">
+      <header>
+        <h2 id="factory-title">Factory — contextual guidance, not eight floating labels</h2>
+        <p>Target: 1280×720 and 1920×1080 · left process rail, one current station, compact 3D state</p>
+      </header>
+      <div class="viewport factory-scene">
+        <div class="mock">
+          <div class="hud-top">
+            <div class="hud-chip">a · Cấp 3</div>
+            <div class="hud-right">
+              <div class="hud-chip">★ 9 · Điểm xanh 3 · Hạt giống 0 · Cà rốt 1</div>
+              <div class="hud-actions"><button class="mini" type="button">Bản đồ</button><button class="mini" type="button">Túi đồ</button><button class="mini" type="button">Cài đặt</button><button class="mini" type="button">Tạm dừng</button></div>
+            </div>
+          </div>
+          <div class="hud-chip" style="position:absolute;left:50%;top:18px;transform:translateX(-50%)">Xưởng bút màu</div>
+
+          <div class="paper process" aria-label="Quy trình xưởng">
+            <h3><span>Quy trình 8 bước</span><span>3/8</span></h3>
+            <ol>
+              <li class="done"><span>1</span><span>Nhận nguyên liệu</span><span class="state">✓</span></li>
+              <li class="done"><span>2</span><span>Rửa</span><span class="state">✓</span></li>
+              <li class="current"><span>3</span><span>Cắt</span><span class="state">▶</span><span class="edu">Cắt nhỏ giúp sấy đều</span></li>
+              <li class="upcoming"><span>4</span><span>Sấy</span><span class="state">🔒</span></li>
+              <li class="upcoming"><span>5</span><span>Xay &amp; lọc</span><span class="state">🔒</span></li>
+              <li class="upcoming"><span>6</span><span>Trộn sáp</span><span class="state">🔒</span></li>
+              <li class="upcoming"><span>7</span><span>Đổ khuôn &amp; nguội</span><span class="state">🔒</span></li>
+              <li class="upcoming"><span>8</span><span>Đóng gói</span><span class="state">🔒</span></li>
+            </ol>
+          </div>
+
+          <div class="factory-wall-line"></div>
+          <div class="machines" aria-hidden="true">
+            <div class="machine done"><div class="lamp"></div><div class="body"></div><div class="num">1</div></div>
+            <div class="machine done"><div class="lamp"></div><div class="body"></div><div class="num">2</div></div>
+            <div class="machine current"><div class="lamp"></div><div class="body"></div><div class="num">3</div></div>
+            <div class="machine"><div class="lamp"></div><div class="body"></div><div class="num">4</div></div>
+            <div class="machine"><div class="lamp"></div><div class="body"></div><div class="num">5</div></div>
+            <div class="machine"><div class="lamp"></div><div class="body"></div><div class="num">6</div></div>
+            <div class="machine"><div class="lamp"></div><div class="body"></div><div class="num">7</div></div>
+            <div class="machine"><div class="lamp"></div><div class="body"></div><div class="num">8</div></div>
+          </div>
+          <div class="factory-avatar" aria-hidden="true"><div class="head"></div><div class="hat"></div><div class="body"></div><div class="feet"><i></i><i></i></div></div>
+
+          <div class="hud-bottom">
+            <div class="hud-prompt"><span class="kbd">E</span> Cắt · Cắt nguyên liệu thành lát</div>
+            <div class="hud-objective">Mục tiêu: Làm bút màu ở xưởng</div>
+            <div class="hud-controls">Đi: WASD / phím mũi tên · Chạy: Shift · Tương tác: E · Kéo chuột để nhìn quanh</div>
+          </div>
+        </div>
+      </div>
+      <div class="notes">
+        <span><strong>Factory notes:</strong> the rail replaces all persistent 3D labels. Only the current row carries the education line; done/upcoming rows are compact. 3D current ring/check lamps are occluded by walls, so no text or marker shows through the room shell.</span>
+        <span><strong>Layout:</strong> the rail sits in the left column; the minimap is village-only. At 720p the current row stays visible if the rail scrolls; the bottom prompt/objective/controls stack is unchanged.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= STUDIO ================= -->
+  <section class="screen" id="screen-studio" aria-labelledby="studio-title">
+    <div class="stage">
+      <header>
+        <h2 id="studio-title">Studio — a generous canvas with grouped tools</h2>
+        <p>Target: 1280×720 (canvas ≥ 640×427) and 1920×1080 (900×600)</p>
+      </header>
+      <div class="viewport studio-scene">
+        <div class="mock">
+          <div class="paper studio-panel">
+            <div class="studio-head">
+              <h3>Xưởng vẽ</h3>
+              <span class="pill">Bảng vẽ của em</span>
+            </div>
+            <div class="workspace">
+              <div class="canvas-wrap">
+                <div class="easel" role="img" aria-label="Bảng vẽ tranh">
+                  <svg class="sketch" viewBox="0 0 300 200" aria-hidden="true">
+                    <rect width="300" height="200" fill="#fffdf4"/>
+                    <circle cx="220" cy="54" r="28" fill="#ffc93c"/>
+                    <path d="M0 156 66 90l40 44 38-38 56 60 50-30 50 30v44H0Z" fill="#6fbf58"/>
+                    <path d="M0 171 78 116l42 36 49-30 62 40 69-18v56H0Z" fill="#3f8f47"/>
+                    <path d="M64 160c9-20 19-36 29-48m-14 4 13-4-4 14" fill="none" stroke="#263b2d" stroke-width="4" stroke-linecap="round"/>
+                    <circle cx="86" cy="110" r="7" fill="#f58220"/>
+                  </svg>
+                </div>
+                <div class="studio-hint">Dùng chuột để vẽ · phím mũi tên + Space để đóng dấu</div>
+              </div>
+              <aside class="tool-rail" aria-label="Công cụ vẽ">
+                <section class="tool-group">
+                  <h4>Màu sáp</h4>
+                  <div class="swatch-grid">
+                    <button class="swatch-btn selected" type="button" aria-pressed="true"><span class="chip" style="background:#4caf50"></span>Lá xanh</button>
+                    <button class="swatch-btn" type="button"><span class="chip" style="background:#2f7d3a"></span>Lá đậm</button>
+                    <button class="swatch-btn" type="button"><span class="chip" style="background:#ffc93c"></span>Nắng</button>
+                    <button class="swatch-btn" type="button"><span class="chip" style="background:#f58220"></span>Cà rốt</button>
+                    <button class="swatch-btn" type="button"><span class="chip" style="background:#4fb3e8"></span>Trời</button>
+                    <button class="swatch-btn" type="button"><span class="chip" style="background:#1e5f8c"></span>Trời đậm</button>
+                    <button class="swatch-btn" type="button"><span class="chip" style="background:#263b2d"></span>Mực</button>
+                    <button class="swatch-btn" type="button"><span class="chip" style="background:#e5484d"></span>Đỏ</button>
+                  </div>
+                </section>
+                <section class="tool-group">
+                  <h4>Cỡ cọ</h4>
+                  <div class="brush-row">
+                    <button class="brush-btn" type="button"><i style="width:8px;height:8px"></i>Cọ nhỏ</button>
+                    <button class="brush-btn selected" type="button"><i style="width:14px;height:14px"></i>Cọ vừa</button>
+                    <button class="brush-btn" type="button"><i style="width:22px;height:22px"></i>Cọ lớn</button>
+                  </div>
+                </section>
+                <section class="tool-group">
+                  <h4>Công cụ</h4>
+                  <div class="action-grid">
+                    <button class="btn" type="button"><svg class="ico" aria-hidden="true"><use href="#i-eraser"/></svg>Tẩy</button>
+                    <button class="btn" type="button"><svg class="ico" aria-hidden="true"><use href="#i-undo"/></svg>Hoàn tác</button>
+                    <button class="btn wide" type="button"><svg class="ico" aria-hidden="true"><use href="#i-trash"/></svg>Xóa tranh</button>
+                  </div>
+                </section>
+              </aside>
+            </div>
+            <div class="studio-foot">
+              <div class="save-note" role="status"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Đã lưu tranh!</div>
+              <div style="display:flex;align-items:center;gap:8px">
+                <span class="pill">Tối đa 2 tranh · WebP</span>
+                <button class="btn primary" type="button"><svg class="ico" aria-hidden="true"><use href="#i-save"/></svg>Lưu tranh</button>
+                <button class="btn quiet" type="button">Đóng</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="notes">
+        <span><strong>Studio notes:</strong> the logical 900×600 canvas is unchanged; only its rendered size grows. The three groups are separated by seams; selected colour/brush has a check/ring/strong edge, not colour alone. Clear opens a focused two-step confirm; save failure uses the same status slot.</span>
+        <span><strong>Practice:</strong> the save action becomes “Luyện tập — không lưu” and is disabled; drawing remains session-only.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= GALLERY ================= -->
+  <section class="screen" id="screen-gallery" aria-labelledby="gallery-title">
+    <div class="stage">
+      <header>
+        <h2 id="gallery-title">Gallery — a small exhibition, not a form modal</h2>
+        <p>Target: 1280×720 and 1920×1080 · player work dominant, samples clearly secondary</p>
+      </header>
+      <div class="viewport gallery-scene">
+        <div class="mock">
+          <div class="paper gallery-panel">
+            <div class="gallery-head">
+              <h3>Tham quan phòng tranh</h3>
+              <p>Triển lãm nhỏ của em</p>
+            </div>
+            <div class="exhibition">
+              <figure class="frame sample" style="margin:0">
+                <span class="tag">Tranh mẫu</span>
+                <div class="mat">
+                  <svg class="art-sun" viewBox="0 0 200 140" aria-hidden="true">
+                    <rect width="200" height="140" fill="#bce6f5"/>
+                    <circle cx="142" cy="40" r="24" fill="#ffc93c"/>
+                    <path d="M0 102 58 54l38 32 34-24 70 44v34H0Z" fill="#6fbf58"/>
+                    <path d="M0 116 64 84l40 20 38-14 58 24v26H0Z" fill="#3f8f47"/>
+                    <path d="M48 94v24m-8-6c8-2 12-7 14-14m2 14c8-2 12-7 14-14" fill="none" stroke="#263b2d" stroke-width="3" stroke-linecap="round"/>
+                    <circle cx="48" cy="86" r="6" fill="#f58220"/>
+                  </svg>
+                </div>
+                <figcaption class="plaque">Nắng trên đồi</figcaption>
+              </figure>
+              <figure class="frame player" style="margin:0">
+                <span class="tag">Tác phẩm của em</span>
+                <div class="mat">
+                  <svg class="player-art" viewBox="0 0 300 200" aria-hidden="true">
+                    <rect width="300" height="200" fill="#fffdf4"/>
+                    <circle cx="220" cy="54" r="28" fill="#ffc93c"/>
+                    <path d="M0 156 66 90l40 44 38-38 56 60 50-30 50 30v44H0Z" fill="#6fbf58"/>
+                    <path d="M0 171 78 116l42 36 49-30 62 40 69-18v56H0Z" fill="#3f8f47"/>
+                    <path d="M64 160c9-20 19-36 29-48m-14 4 13-4-4 14" fill="none" stroke="#263b2d" stroke-width="4" stroke-linecap="round"/>
+                    <circle cx="86" cy="110" r="7" fill="#f58220"/>
+                  </svg>
+                </div>
+                <figcaption class="plaque">Khu vườn của em · Bin</figcaption>
+              </figure>
+              <figure class="frame sample" style="margin:0">
+                <span class="tag">Tranh mẫu</span>
+                <div class="mat">
+                  <svg class="art-leaf" viewBox="0 0 200 140" aria-hidden="true">
+                    <rect width="200" height="140" fill="#fff8e7"/>
+                    <path d="M105 116C62 108 43 82 55 48c34 2 57 23 58 62m-4-32c18-22 40-27 66-18-8 30-31 45-64 38" fill="none" stroke="#2f7d3a" stroke-width="7" stroke-linecap="round"/>
+                    <path d="M112 110C92 92 80 72 78 50m32 30c18-12 35-17 53-16" fill="none" stroke="#4caf50" stroke-width="4" stroke-linecap="round"/>
+                    <circle cx="128" cy="98" r="5" fill="#f58220"/><circle cx="140" cy="88" r="4" fill="#f58220"/>
+                  </svg>
+                </div>
+                <figcaption class="plaque">Lá mùa xuân</figcaption>
+              </figure>
+            </div>
+            <div class="gallery-foot">
+              <div class="plaque-form">
+                <label for="mock-title">Tên bức tranh</label>
+                <input id="mock-title" value="Khu vườn của em" maxlength="24">
+                <button class="btn primary" type="button"><svg class="ico" aria-hidden="true"><use href="#i-frame"/></svg>Treo tranh</button>
+              </div>
+              <div class="gallery-actions">
+                <button class="btn quiet" type="button">Xem thành tích</button>
+                <button class="btn quiet" type="button">Đóng</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="notes">
+        <span><strong>Gallery notes:</strong> the player frame is dominant and spotlit; samples are smaller, muted and labelled. The title appears once on the brass plaque. After hang, the form becomes “Đã treo tranh!” status + a primary “Xem giấy chứng nhận”, secondary achievements and close.</span>
+        <span><strong>Completed revisit:</strong> an approaching player sees “Tham quan phòng tranh”; E opens this visitor wall directly, with no practice clone, no “Luyện tập — không treo” and no durable write.</span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+  const buttons = [...document.querySelectorAll('[data-screen]')];
+  const screens = [...document.querySelectorAll('.screen')];
+  function show(name) {
+    for (const screen of screens) screen.classList.toggle('active', screen.id === `screen-${name}`);
+    for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.screen === name));
+  }
+  for (const button of buttons) button.addEventListener('click', () => show(button.dataset.screen));
+</script>
+</body>
+</html>
