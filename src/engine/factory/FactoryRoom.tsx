@@ -118,9 +118,7 @@ export function FactoryRoom() {
               <Box position={[-1.2, 1.45, 0]} scale={[0.18, 2.9, 0.18]} color={artPalette.timberDark} />
               <Box position={[1.2, 1.45, 0]} scale={[0.18, 2.9, 0.18]} color={artPalette.timberDark} />
               <Box position={[0, 2.9, 0]} scale={[2.58, 0.2, 0.18]} color={artPalette.timberDark} />
-              {/* the door leaf is folded open against the inside wall, keeping the doorway visually clear */}
-              <Box position={[-1.48, 1.28, 0.32]} rotation={[0, Math.PI / 2.4, 0]} scale={[0.08, 2.45, 1.05]} color={artPalette.timberLight} />
-              <Box position={[-1.2, 1.25, 0.24]} scale={[0.12, 0.18, 0.12]} color={artPalette.sun} />
+              {/* the closed leaf renders from the world model descriptor */}
               <Box position={[0, FACTORY_WALL_HEIGHT - 0.35, -0.15]} scale={[3.0, 0.3, 0.4]} color={artPalette.roofWarm} />
               <Box position={[0, FACTORY_WALL_HEIGHT - 0.72, -0.16]} scale={[1.7, 0.5, 0.1]} color={artPalette.cream} />
               {[-0.5, 0, 0.5].map((x, index) => (

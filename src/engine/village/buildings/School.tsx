@@ -1,10 +1,12 @@
 import { Merged } from '@react-three/drei'
 import { artPalette } from '../../../theme'
 import { HERO_FOOTPRINTS } from '../../worldLayout'
+import { VILLAGE_DOORS } from '../doors'
 import { DoorZ, FlowerBox, MERGED_MESHES, SignZ, WindowZ } from './shared'
 
 export function School() {
   const rect = HERO_FOOTPRINTS.school
+  const door = VILLAGE_DOORS.school
   return (
     <Merged meshes={MERGED_MESHES} castShadow receiveShadow>
       {(Box, Cylinder, Cone, Sphere) => (
@@ -29,7 +31,15 @@ export function School() {
           <Box position={[-2.55, 5.6, -1.5]} scale={[0.7, 0.38, 0.04]} color={artPalette.sun} />
           <Sphere position={[-2.9, 5.83, -1.5]} scale={[0.09, 0.09, 0.09]} color={artPalette.leaf} />
 
-          <DoorZ Box={Box} x={0} z={rect.hd + 0.08} facing={1} accent={artPalette.glassDark} />
+          <DoorZ
+            Box={Box}
+            x={0}
+            z={rect.hd + 0.08}
+            facing={1}
+            width={door.width}
+            height={door.height}
+            accent={artPalette.glassDark}
+          />
           <WindowZ Box={Box} x={-2.2} y={1.9} z={rect.hd + 0.08} facing={1} />
           <WindowZ Box={Box} x={2.2} y={1.9} z={rect.hd + 0.08} facing={1} />
           <FlowerBox Box={Box} Sphere={Sphere} x={-2.2} z={rect.hd + 0.08} facing={1} />

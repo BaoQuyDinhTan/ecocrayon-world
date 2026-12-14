@@ -1,19 +1,19 @@
 import { expect, test, type Page } from '@playwright/test'
-import { GARDEN_BED_APPROACH } from '../../src/engine/village/gardenPoints'
+import { GARDEN_BED_APPROACH, GARDEN_CAN_APPROACH } from '../../src/engine/village/gardenPoints'
 import { COPY } from '../../src/game/data/copy.vi'
 import { FACTORY_STATIONS, type FactoryStationPoint } from '../../src/game/factory'
 import { FACTORY_STEP_ORDER } from '../../src/game/invariants'
 import type { SaveState } from '../../src/game/types'
 import { completedSave } from '../fixtures/saves'
 import { seedSave } from './helpers/fixtures'
-import { walkAndInteract, walkToPrompt } from './helpers/walk'
+import { walkAndInteract, walkTo, walkToPrompt } from './helpers/walk'
 
 test.describe.configure({ timeout: 240_000 })
 
 const SCHOOL_DOOR = { x: 0, z: -14.5 }
 const GARDEN_GATE = { x: 12, z: -3 }
 const BED = GARDEN_BED_APPROACH
-const CAN = { x: 13.6, z: -4.2 }
+const CAN = GARDEN_CAN_APPROACH
 const FACTORY_APPROACH = { x: 14, z: 9.5 }
 const FACTORY_DOOR = { x: 14, z: 12 }
 
@@ -91,10 +91,19 @@ test.describe('revisit and practice isolation', () => {
     // Garden practice.
     const gardenPose = await enterPractice(page, GARDEN_GATE, { x: 9.8, z: -3 })
     await expect(page.getByRole('button', { name: COPY['practice.exit'] })).toBeVisible()
+    await walkTo(page, { x: 13, z: -2.4 })
     await walkToPrompt(page, BED, COPY['prompt.garden.plant'])
     await page.keyboard.press('KeyE')
-    await walkToPrompt(page, CAN, COPY['prompt.garden.water'])
+    // Finish inside the can's point-blank radius so the action cannot depend on
+    // a frame-perfect facing cone in practice mode.
+    await walkAndInteract(
+      page,
+      { x: 13.9, z: -3.1 },
+      () => page.evaluate(() => window.__ECOCRAYON__?.gardenAction() === 'water'),
+      { stage: { x: 14.5, z: -2.4 }, press: false },
+    )
     for (let i = 0; i < 3; i += 1) await page.keyboard.press('KeyE')
+    await walkTo(page, { x: 13, z: -2.4 })
     await walkToPrompt(page, BED, COPY['prompt.garden.harvest'])
     await page.keyboard.press('KeyE')
     await page.getByRole('button', { name: COPY['practice.exit'] }).click()

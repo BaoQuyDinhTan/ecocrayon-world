@@ -11,6 +11,12 @@ import {
   GARDEN_TRELLIS_POSTS,
 } from '../village/gardenPoints'
 import {
+  VILLAGE_DOORS,
+  VILLAGE_DOOR_LIST,
+  type VillageDoorDescriptor,
+  type VillageDoorZone,
+} from '../village/doors'
+import {
   boxFromFootprint,
   HERO_FOOTPRINTS,
   type LayoutBox,
@@ -33,6 +39,22 @@ export type PropVisual =
   | 'seedbench'
   | 'gardensign'
   | 'trellispost'
+  | 'door'
+
+/**
+ * A solid rendered by its owning building/zone component (authored render), as
+ * opposed to the shared descriptor renderer.
+ */
+export type AuthoredRenderConsumer =
+  | 'village.garden'
+  | 'village.school'
+  | 'village.factory'
+  | 'village.studio'
+  | 'village.gallery'
+
+export type PropRender =
+  | { kind: 'descriptor'; visual: PropVisual }
+  | { kind: 'authored'; authoredBy: AuthoredRenderConsumer }
 
 export interface WorldPropDescriptor {
   id: string
@@ -42,12 +64,29 @@ export interface WorldPropDescriptor {
   top: number
   camera: boolean
   category: SolidCategory
-  visual: PropVisual
-  /** False when the authored building component keeps the detailed model. */
-  render: boolean
+  render: PropRender
   color?: string
   accent?: string
 }
+
+/** A visible attachment authored in a building component, with its solid. */
+export interface AuthoredAttachment {
+  id: string
+  shape: Footprint
+  bottom: number
+  top: number
+  camera: boolean
+  category: SolidCategory
+  renderConsumer: AuthoredRenderConsumer
+}
+
+export const AUTHORED_RENDER_CONSUMERS: readonly AuthoredRenderConsumer[] = [
+  'village.garden',
+  'village.school',
+  'village.factory',
+  'village.studio',
+  'village.gallery',
+]
 
 function box(x: number, z: number, hw: number, hd: number): Footprint {
   return { kind: 'box', x, z, hw, hd }
@@ -57,6 +96,7 @@ function circle(x: number, z: number, r: number): Footprint {
   return { kind: 'circle', x, z, r }
 }
 
+const school = HERO_FOOTPRINTS.school
 const garden = HERO_FOOTPRINTS.garden
 const studio = HERO_FOOTPRINTS.studio
 const gallery = HERO_FOOTPRINTS.gallery
@@ -70,7 +110,7 @@ const GALLERY_COLUMNS = [
 ] as const
 
 const STUDIO_BENCH = { x: studio.x + 1.9, z: studio.z - 3.45 }
-const STUDIO_PLANT = { x: studio.x + 2.95, z: studio.z - 3.2 }
+const STUDIO_PLANT = { x: studio.x + 2.95, z: studio.z - 3.8 }
 
 const FACTORY_CRATES = [
   { x: factory.x - 2.7, z: factory.z - 3.55 },
@@ -90,8 +130,7 @@ export const VILLAGE_PROPS: readonly WorldPropDescriptor[] = [
     top: 0.58,
     camera: false,
     category: 'prop',
-    visual: 'seedbench',
-    render: false,
+    render: { kind: 'authored', authoredBy: 'village.garden' },
     color: artPalette.soil,
   })),
   {
@@ -102,8 +141,7 @@ export const VILLAGE_PROPS: readonly WorldPropDescriptor[] = [
     top: GARDEN_CAN_TOP,
     camera: true,
     category: 'prop',
-    visual: 'planter',
-    render: false,
+    render: { kind: 'authored', authoredBy: 'village.garden' },
     color: artPalette.water,
   },
   {
@@ -114,8 +152,7 @@ export const VILLAGE_PROPS: readonly WorldPropDescriptor[] = [
     top: 0.78,
     camera: false,
     category: 'prop',
-    visual: 'seedbench',
-    render: true,
+    render: { kind: 'descriptor', visual: 'seedbench' },
     color: artPalette.timber,
     accent: artPalette.timberLight,
   },
@@ -127,8 +164,7 @@ export const VILLAGE_PROPS: readonly WorldPropDescriptor[] = [
     top: 1.92,
     camera: false,
     category: 'prop',
-    visual: 'gardensign',
-    render: true,
+    render: { kind: 'descriptor', visual: 'gardensign' },
     color: artPalette.timberDark,
     accent: artPalette.cream,
   },
@@ -140,8 +176,7 @@ export const VILLAGE_PROPS: readonly WorldPropDescriptor[] = [
     top: 2.36,
     camera: false,
     category: 'prop',
-    visual: 'trellispost',
-    render: true,
+    render: { kind: 'descriptor', visual: 'trellispost' },
     color: artPalette.timber,
   })),
   {
@@ -152,8 +187,7 @@ export const VILLAGE_PROPS: readonly WorldPropDescriptor[] = [
     top: 1.25,
     camera: true,
     category: 'prop',
-    visual: 'paintbench',
-    render: true,
+    render: { kind: 'descriptor', visual: 'paintbench' },
     color: artPalette.timberLight,
     accent: artPalette.timberDark,
   },
@@ -165,8 +199,7 @@ export const VILLAGE_PROPS: readonly WorldPropDescriptor[] = [
     top: 1.3,
     camera: true,
     category: 'prop',
-    visual: 'pottedplant',
-    render: true,
+    render: { kind: 'descriptor', visual: 'pottedplant' },
     color: artPalette.leaf,
     accent: artPalette.timber,
   },
@@ -178,8 +211,7 @@ export const VILLAGE_PROPS: readonly WorldPropDescriptor[] = [
     top: 0.48,
     camera: true,
     category: 'prop',
-    visual: 'bench',
-    render: true,
+    render: { kind: 'descriptor', visual: 'bench' },
     color: artPalette.timberLight,
     accent: artPalette.timberDark,
   },
@@ -191,8 +223,7 @@ export const VILLAGE_PROPS: readonly WorldPropDescriptor[] = [
     top: 1.3,
     camera: true,
     category: 'prop',
-    visual: 'planter',
-    render: true,
+    render: { kind: 'descriptor', visual: 'planter' },
     color: artPalette.timber,
     accent: artPalette.flowerPink,
   },
@@ -204,8 +235,7 @@ export const VILLAGE_PROPS: readonly WorldPropDescriptor[] = [
     top: 3.0,
     camera: true,
     category: 'prop',
-    visual: 'column',
-    render: true,
+    render: { kind: 'descriptor', visual: 'column' },
     color: artPalette.plaster,
     accent: artPalette.stone,
   })),
@@ -217,8 +247,7 @@ export const VILLAGE_PROPS: readonly WorldPropDescriptor[] = [
     top: 1.12,
     camera: true,
     category: 'prop',
-    visual: 'crate',
-    render: true,
+    render: { kind: 'descriptor', visual: 'crate' },
     color: artPalette.timber,
     accent: artPalette.timberDark,
   },
@@ -230,8 +259,7 @@ export const VILLAGE_PROPS: readonly WorldPropDescriptor[] = [
     top: 0.82,
     camera: true,
     category: 'prop',
-    visual: 'crate',
-    render: true,
+    render: { kind: 'descriptor', visual: 'crate' },
     color: artPalette.timberLight,
     accent: artPalette.timberDark,
   },
@@ -243,15 +271,14 @@ export const VILLAGE_PROPS: readonly WorldPropDescriptor[] = [
     top: 1.2,
     camera: true,
     category: 'prop',
-    visual: 'barrel',
-    render: true,
+    render: { kind: 'descriptor', visual: 'barrel' },
     color: artPalette.waxBlue,
     accent: artPalette.ink,
   },
 ]
 
 export const FACTORY_PROPS: readonly WorldPropDescriptor[] = [
-  ...[[-5.9, 3.4], [-5.1, 3.9], [5.7, 3.6]].map(([x, z], index): WorldPropDescriptor => ({
+  ...[[-5.9, 3.4], [-4.9, 3.9], [5.7, 3.6]].map(([x, z], index): WorldPropDescriptor => ({
     id: `factory.crate.${index}`,
     scene: 'factory',
     shape: box(x ?? 0, z ?? 0, 0.43, 0.43),
@@ -259,12 +286,11 @@ export const FACTORY_PROPS: readonly WorldPropDescriptor[] = [
     top: 0.94,
     camera: true,
     category: 'prop',
-    visual: 'crate',
-    render: true,
+    render: { kind: 'descriptor', visual: 'crate' },
     color: index === 2 ? artPalette.timberLight : artPalette.timber,
     accent: artPalette.timberDark,
   })),
-  ...[[-6.25, 3.6], [6.25, 3.6]].map(([x, z], index): WorldPropDescriptor => ({
+  ...[[-6.3, 2.5], [6.3, 2.5]].map(([x, z], index): WorldPropDescriptor => ({
     id: `factory.barrel.${index}`,
     scene: 'factory',
     shape: circle(x ?? 0, z ?? 0, 0.4),
@@ -272,25 +298,161 @@ export const FACTORY_PROPS: readonly WorldPropDescriptor[] = [
     top: 1.2,
     camera: true,
     category: 'prop',
-    visual: 'barrel',
-    render: true,
+    render: { kind: 'descriptor', visual: 'barrel' },
     color: artPalette.waxBlue,
     accent: artPalette.ink,
   })),
   {
-    id: 'factory.door.stop',
+    id: 'factory.door',
     scene: 'factory',
     shape: box(0, FACTORY_BOUNDS.maxZ - 0.1, 1.2, 0.05),
     bottom: 0,
-    top: 3,
+    top: 2.45,
     camera: false,
     category: 'prop',
-    visual: 'crate',
-    render: false,
+    render: { kind: 'descriptor', visual: 'door' },
+    color: artPalette.timberLight,
+    accent: artPalette.sun,
   },
 ]
 
 export const WORLD_PROPS: readonly WorldPropDescriptor[] = [...VILLAGE_PROPS, ...FACTORY_PROPS]
+
+// --- Authored attachments --------------------------------------------------
+// Door/window trim and flower boxes stay authored inside the building
+// components. Their manifests give every protruding group a solid entry so a
+// visible attachment can never be walked through.
+
+const WINDOW_SOLID_BOTTOM = 0.8
+const WINDOW_SOLID_TOP = 2.4
+const DOOR_SOLID_PROTRUSION = 0.04
+
+function renderConsumerFor(zone: Exclude<VillageDoorZone, 'garden'>): AuthoredRenderConsumer {
+  return `village.${zone}` as AuthoredRenderConsumer
+}
+
+function doorAttachment(
+  zone: Exclude<VillageDoorZone, 'garden'>,
+  width: number,
+  height: number,
+): AuthoredAttachment {
+  const door = VILLAGE_DOORS[zone]
+  return {
+    id: `village.${zone}.door`,
+    shape: box(
+      door.face.x + door.normal.x * DOOR_SOLID_PROTRUSION,
+      door.face.z + door.normal.z * DOOR_SOLID_PROTRUSION,
+      door.normal.x !== 0 ? DOOR_SOLID_PROTRUSION : width / 2 + 0.14,
+      door.normal.x !== 0 ? width / 2 + 0.14 : DOOR_SOLID_PROTRUSION,
+    ),
+    bottom: 0,
+    top: height + 0.16,
+    camera: true,
+    category: 'prop',
+    renderConsumer: renderConsumerFor(zone),
+  }
+}
+
+function windowAttachment(
+  zone: Exclude<VillageDoorZone, 'garden'>,
+  id: string,
+  face: { x: number; z: number },
+  normal: { x: number; z: number },
+  along: number,
+  width: number,
+): AuthoredAttachment {
+  return {
+    id,
+    shape: normal.x !== 0
+      ? box(face.x + normal.x * DOOR_SOLID_PROTRUSION, along, DOOR_SOLID_PROTRUSION, width / 2 + 0.12)
+      : box(along, face.z + normal.z * DOOR_SOLID_PROTRUSION, width / 2 + 0.12, DOOR_SOLID_PROTRUSION),
+    bottom: WINDOW_SOLID_BOTTOM,
+    top: WINDOW_SOLID_TOP,
+    camera: true,
+    category: 'prop',
+    renderConsumer: renderConsumerFor(zone),
+  }
+}
+
+function flowerBoxAttachment(
+  zone: Exclude<VillageDoorZone, 'garden'>,
+  id: string,
+  face: { x: number; z: number },
+  normal: { x: number; z: number },
+  along: number,
+): AuthoredAttachment {
+  return {
+    id,
+    shape: normal.x !== 0
+      ? box(face.x + normal.x * 0.115, along, 0.115, 0.46)
+      : box(along, face.z + normal.z * 0.115, 0.46, 0.115),
+    bottom: 1,
+    top: 1.42,
+    camera: false,
+    category: 'prop',
+    renderConsumer: renderConsumerFor(zone),
+  }
+}
+
+const SCHOOL_FACE = { x: school.x, z: school.z + school.hd }
+const SCHOOL_NORMAL = { x: 0, z: 1 }
+const FACTORY_FACE = { x: factory.x, z: factory.z - factory.hd }
+const FACTORY_NORMAL = { x: 0, z: -1 }
+const STUDIO_FACE = { x: studio.x, z: studio.z - studio.hd }
+const STUDIO_NORMAL = { x: 0, z: -1 }
+const GALLERY_SOUTH_FACE = { x: gallery.x, z: gallery.z - gallery.hd }
+const GALLERY_NORMAL = { x: 0, z: -1 }
+
+export const AUTHORED_ATTACHMENTS: readonly AuthoredAttachment[] = [
+  doorAttachment('school', VILLAGE_DOORS.school.width, VILLAGE_DOORS.school.height),
+  windowAttachment('school', 'village.school.window.0', SCHOOL_FACE, SCHOOL_NORMAL, school.x - 2.2, 0.95),
+  windowAttachment('school', 'village.school.window.1', SCHOOL_FACE, SCHOOL_NORMAL, school.x + 2.2, 0.95),
+  flowerBoxAttachment('school', 'village.school.flowerbox.0', SCHOOL_FACE, SCHOOL_NORMAL, school.x - 2.2),
+  flowerBoxAttachment('school', 'village.school.flowerbox.1', SCHOOL_FACE, SCHOOL_NORMAL, school.x + 2.2),
+
+  doorAttachment('factory', VILLAGE_DOORS.factory.width, VILLAGE_DOORS.factory.height),
+  windowAttachment('factory', 'village.factory.window.0', FACTORY_FACE, FACTORY_NORMAL, factory.x - 2.6, 1.05),
+  windowAttachment('factory', 'village.factory.window.1', FACTORY_FACE, FACTORY_NORMAL, factory.x + 2.6, 1.05),
+  windowAttachment(
+    'factory',
+    'village.factory.window.2',
+    { x: factory.x - factory.hw, z: factory.z },
+    { x: -1, z: 0 },
+    factory.z + 0.8,
+    1,
+  ),
+
+  doorAttachment('studio', VILLAGE_DOORS.studio.width, VILLAGE_DOORS.studio.height),
+  windowAttachment('studio', 'village.studio.window.0', STUDIO_FACE, STUDIO_NORMAL, studio.x - 1.85, 1.15),
+  windowAttachment(
+    'studio',
+    'village.studio.window.1',
+    { x: studio.x - studio.hw, z: studio.z },
+    { x: -1, z: 0 },
+    studio.z + 0.4,
+    1.2,
+  ),
+  flowerBoxAttachment('studio', 'village.studio.flowerbox.0', STUDIO_FACE, STUDIO_NORMAL, studio.x - 1.85),
+
+  doorAttachment('gallery', VILLAGE_DOORS.gallery.width, VILLAGE_DOORS.gallery.height),
+  windowAttachment(
+    'gallery',
+    'village.gallery.window.0',
+    GALLERY_SOUTH_FACE,
+    GALLERY_NORMAL,
+    gallery.x - 1.8,
+    1.1,
+  ),
+  windowAttachment(
+    'gallery',
+    'village.gallery.window.1',
+    GALLERY_SOUTH_FACE,
+    GALLERY_NORMAL,
+    gallery.x + 1.8,
+    1.1,
+  ),
+  flowerBoxAttachment('gallery', 'village.gallery.flowerbox.0', GALLERY_SOUTH_FACE, GALLERY_NORMAL, gallery.x - 1.8),
+]
 
 // --- Door step stacks ------------------------------------------------------
 
@@ -315,58 +477,29 @@ export interface DoorStepRiser {
   top: number
 }
 
-export const DOOR_STEP_STACKS = {
-  school: {
-    id: 'village.step.school',
-    face: { x: HERO_FOOTPRINTS.school.x, z: HERO_FOOTPRINTS.school.z + HERO_FOOTPRINTS.school.hd },
-    normal: { x: 0, z: 1 },
-    width: 1.8,
-    depth: 1,
-    riserHeight: 0.16,
-  },
-  garden: {
-    id: 'village.step.garden',
-    face: { x: 11.85, z: -3 },
-    normal: { x: -1, z: 0 },
-    width: 1.7,
-    depth: 0.9,
-    riserHeight: 0.16,
-  },
-  factory: {
-    id: 'village.step.factory',
-    face: { x: HERO_FOOTPRINTS.factory.x, z: HERO_FOOTPRINTS.factory.z - HERO_FOOTPRINTS.factory.hd },
-    normal: { x: 0, z: -1 },
-    width: 2.05,
-    depth: 1,
-    riserHeight: 0.16,
-  },
-  studio: {
-    id: 'village.step.studio',
-    face: { x: HERO_FOOTPRINTS.studio.x, z: HERO_FOOTPRINTS.studio.z - HERO_FOOTPRINTS.studio.hd },
-    normal: { x: 0, z: -1 },
-    width: 1.9,
-    depth: 1,
-    riserHeight: 0.16,
-  },
-  gallery: {
-    id: 'village.step.gallery',
-    face: { x: HERO_FOOTPRINTS.gallery.x + HERO_FOOTPRINTS.gallery.hw, z: -1.1 },
-    normal: { x: 1, z: 0 },
-    width: 1.95,
-    depth: 1,
-    riserHeight: 0.16,
-  },
-} as const satisfies Record<'school' | 'garden' | 'factory' | 'studio' | 'gallery', DoorStepStackDescriptor>
+function stepStackFor(door: VillageDoorDescriptor): DoorStepStackDescriptor {
+  return {
+    id: door.step.id,
+    face: door.face,
+    normal: door.normal,
+    width: door.step.width,
+    depth: door.step.depth,
+    riserHeight: door.step.riserHeight,
+  }
+}
+
+export const DOOR_STEP_STACKS: Record<VillageDoorDescriptor['zone'], DoorStepStackDescriptor> = {
+  school: stepStackFor(VILLAGE_DOORS.school),
+  garden: stepStackFor(VILLAGE_DOORS.garden),
+  factory: stepStackFor(VILLAGE_DOORS.factory),
+  studio: stepStackFor(VILLAGE_DOORS.studio),
+  gallery: stepStackFor(VILLAGE_DOORS.gallery),
+}
 
 export type DoorStepZone = keyof typeof DOOR_STEP_STACKS
 
-export const DOOR_STEP_STACK_LIST: readonly DoorStepStackDescriptor[] = [
-  DOOR_STEP_STACKS.school,
-  DOOR_STEP_STACKS.garden,
-  DOOR_STEP_STACKS.factory,
-  DOOR_STEP_STACKS.studio,
-  DOOR_STEP_STACKS.gallery,
-]
+export const DOOR_STEP_STACK_LIST: readonly DoorStepStackDescriptor[] =
+  VILLAGE_DOOR_LIST.map(stepStackFor)
 
 function riserRectangle(
   stack: DoorStepStackDescriptor,

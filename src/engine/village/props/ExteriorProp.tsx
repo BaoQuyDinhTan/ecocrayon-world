@@ -81,6 +81,7 @@ function conePart(
 
 /** Pure render description for one prop; tested against its solid footprint. */
 export function propRenderParts(prop: WorldPropDescriptor): readonly PropPart[] {
+  if (prop.render.kind !== 'descriptor') return []
   const { hw, hd } = halfExtents(prop)
   const { x, z } = prop.shape
   const height = prop.top - prop.bottom
@@ -88,7 +89,7 @@ export function propRenderParts(prop: WorldPropDescriptor): readonly PropPart[] 
   const accent = prop.accent ?? artPalette.timberDark
   const bottom = prop.bottom
 
-  switch (prop.visual) {
+  switch (prop.render.visual) {
     case 'crate':
       return [
         boxPart(x, bottom + (height - 0.12) / 2, z, hw * 2 - 0.06, Math.max(0.08, height - 0.12), hd * 2 - 0.06, color),
@@ -96,9 +97,9 @@ export function propRenderParts(prop: WorldPropDescriptor): readonly PropPart[] 
       ]
     case 'barrel':
       return [
-        cylinderPart(x, bottom + (height - 0.08) / 2, z, hw * 2, Math.max(0.08, height - 0.08), hd * 2, color),
-        cylinderPart(x, bottom + 0.32, z, hw * 2, 0.06, hd * 2, accent),
-        cylinderPart(x, prop.top - 0.04, z, hw * 2, 0.08, hd * 2, accent),
+        cylinderPart(x, bottom + (height - 0.08) / 2, z, hw, Math.max(0.08, height - 0.08), hd, color),
+        cylinderPart(x, bottom + 0.32, z, hw, 0.06, hd, accent),
+        cylinderPart(x, prop.top - 0.04, z, hw, 0.08, hd, accent),
       ]
     case 'bench':
       return [
@@ -126,41 +127,41 @@ export function propRenderParts(prop: WorldPropDescriptor): readonly PropPart[] 
             x + offset,
             bottom + 0.66,
             z,
-            0.22,
+            0.11,
             0.24,
-            0.22,
+            0.11,
             [artPalette.waxRed, artPalette.waxGreen, artPalette.waxBlue][index] ?? artPalette.waxBlue,
           )
         )),
-        cylinderPart(x + 0.25, bottom + 0.62, z, 0.34, 0.55, 0.34, artPalette.timber),
+        cylinderPart(x + 0.25, bottom + 0.62, z, 0.17, 0.55, 0.17, artPalette.timber),
         ...[-0.1, 0, 0.1].map((offset, index) => (
           cylinderPart(
             x + 0.25 + offset,
-            bottom + 0.95,
+            bottom + 0.94,
             z + (index % 2) * 0.08,
-            0.05,
-            0.55,
-            0.05,
+            0.025,
+            0.5,
+            0.025,
             [artPalette.leaf, artPalette.carrot, artPalette.sky][index] ?? artPalette.leaf,
           )
         )),
       ]
     case 'planter':
       return [
-        cylinderPart(x, bottom + 0.25, z, hw * 1.6, 0.5, hd * 1.6, color),
-        spherePart(x, bottom + 0.78, z, hw * 1.7, 0.6, hd * 1.7, artPalette.leaf),
-        conePart(x, prop.top - 0.28, z, hw * 0.9, 0.4, hd * 0.9, accent),
+        cylinderPart(x, bottom + 0.25, z, hw * 0.75, 0.5, hd * 0.75, color),
+        spherePart(x, bottom + 0.78, z, hw * 0.85, 0.3, hd * 0.85, artPalette.leaf),
+        conePart(x, prop.top - 0.28, z, hw * 0.45, 0.4, hd * 0.45, accent),
       ]
     case 'pottedplant':
       return [
-        cylinderPart(x, bottom + 0.2, z, hw * 1.4, 0.4, hd * 1.4, accent),
-        conePart(x, prop.top - 0.42, z, hw * 1.5, 0.84, hd * 1.5, color),
-        spherePart(x, prop.top - 0.2, z, hw * 0.9, 0.28, hd * 0.9, artPalette.leafLight),
+        cylinderPart(x, bottom + 0.2, z, hw * 0.7, 0.4, hd * 0.7, accent),
+        conePart(x, prop.top - 0.42, z, hw * 0.75, 0.84, hd * 0.75, color),
+        spherePart(x, prop.top - 0.2, z, hw * 0.45, 0.14, hd * 0.45, artPalette.leafLight),
       ]
     case 'column':
       return [
         boxPart(x, bottom + 0.1, z, hw * 2, 0.2, hd * 2, accent),
-        cylinderPart(x, bottom + prop.top / 2, z, hw * 1.6, prop.top - 0.24, hd * 1.6, color),
+        cylinderPart(x, bottom + prop.top / 2, z, hw * 0.75, prop.top - 0.24, hd * 0.75, color),
         boxPart(x, prop.top - 0.08, z, hw * 2, 0.16, hd * 2, artPalette.leaf),
       ]
     case 'seedbench':
@@ -188,7 +189,24 @@ export function propRenderParts(prop: WorldPropDescriptor): readonly PropPart[] 
       return [
         boxPart(x, bottom + height / 2, z, 0.1, height, 0.1, color),
       ]
+    case 'door':
+      return [
+        boxPart(x, bottom + height / 2, z, hw * 2 - 0.06, height, 0.1, color),
+        boxPart(x + hw * 0.55, bottom + 0.78, z, 0.12, 0.18, 0.08, accent),
+      ]
   }
+}
+
+/**
+ * World-space half extents of one render part. The merged/primitive geometries
+ * are unit meshes: boxes scale as full sizes, cylinders/cones scale x/z as a
+ * radius and y as a height, and spheres scale as radii on every axis.
+ */
+export function partExtents(part: PropPart): { hw: number; hh: number; hd: number } {
+  const [sx, sy, sz] = part.scale
+  if (part.geometry === 'box') return { hw: sx / 2, hh: sy / 2, hd: sz / 2 }
+  if (part.geometry === 'sphere') return { hw: sx, hh: sy, hd: sz }
+  return { hw: sx, hh: sy / 2, hd: sz / 2 }
 }
 
 export interface MergedPartSet {
@@ -258,7 +276,7 @@ export function ExteriorProps({ scene }: { scene: 'village' | 'factory' }) {
       {(Box, Cylinder, Cone, Sphere) => (
         <>
           {/* The descriptor list is module data, so a stable key is the prop id. */}
-          {WORLD_PROPS.filter((prop) => prop.scene === scene && prop.render).map((prop) => (
+          {WORLD_PROPS.filter((prop) => prop.scene === scene && prop.render.kind === 'descriptor').map((prop) => (
             <ExteriorProp key={prop.id} prop={prop} parts={{ Box, Cylinder, Cone, Sphere }} />
           ))}
         </>

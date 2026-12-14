@@ -63,7 +63,7 @@ it('keeps the spawn inside the room and clear of every station and wall', () => 
     expect(distanceToPoint(solid.shape, FACTORY_SPAWN), solid.id).toBeGreaterThanOrEqual(0.4 - 1e-9)
   }
   expect(distanceToPoint(
-    FACTORY_MODEL.solids.find(({ id }) => id === 'factory.door.stop')?.shape
+    FACTORY_MODEL.solids.find(({ id }) => id === 'factory.door')?.shape
       ?? { kind: 'box', x: 0, z: 0, hw: 0, hd: 0 },
     FACTORY_SPAWN,
   )).toBeGreaterThanOrEqual(0.4 - 1e-9)
@@ -122,10 +122,11 @@ function walkFactory(
   moveX: number,
   moveZ: number,
   frames: number,
+  model: typeof FACTORY_MODEL = FACTORY_MODEL,
 ): PlayerState {
   let player = start
   for (let frame = 0; frame < frames; frame += 1) {
-    player = stepPlayer(player, { moveX, moveZ, run: false }, 0.05, FACTORY_MODEL)
+    player = stepPlayer(player, { moveX, moveZ, run: false }, 0.05, model)
   }
   return player
 }
@@ -175,11 +176,43 @@ it('stops the avatar body at the interior face on every wall', () => {
   expect(walkFactory(at(0, 4), 0, 1, 80).position.z).toBeCloseTo(4.45, 5)
 })
 
+it('keeps the storage crates and barrels visually and physically disjoint', () => {
+  const storage = FACTORY_MODEL.solids.filter(({ id }) => (
+    id.startsWith('factory.crate.') || id.startsWith('factory.barrel.')
+  ))
+  expect(storage).toHaveLength(5)
+  for (const [index, first] of storage.entries()) {
+    for (const second of storage.slice(index + 1)) {
+      expect(footprintGap(first.shape, second.shape), `${first.id} vs ${second.id}`).toBeGreaterThan(0)
+    }
+  }
+})
+
+it('pins the exact closed-door footprint independent of the renderer', () => {
+  const door = FACTORY_MODEL.solids.find(({ id }) => id === 'factory.door')
+  expect(door?.shape).toEqual({ kind: 'box', x: 0, z: 4.9, hw: 1.2, hd: 0.05 })
+  expect(door?.bottom).toBe(0)
+  expect(door?.top).toBeCloseTo(2.45, 9)
+  expect(door?.camera).toBe(false)
+})
+
+it('stops the body on the shell solids even when the safety clamp is widened', () => {
+  const widened = { ...FACTORY_MODEL, bounds: FACTORY_BOUNDS }
+  expect(walkFactory(at(6, 0), 1, 0, 80, widened).position.x).toBeCloseTo(6.45, 5)
+  expect(walkFactory(at(-6, 0), -1, 0, 80, widened).position.x).toBeCloseTo(-6.45, 5)
+  expect(walkFactory(at(0, -4), 0, -1, 80, widened).position.z).toBeCloseTo(-4.45, 5)
+  // The closed door solid, not the bounds clamp, stops the doorway.
+  expect(walkFactory(at(0, 3.5), 0, 1, 80, widened).position.z).toBeCloseTo(4.45, 5)
+})
+
 it('closes the doorway void but keeps the threshold and door prompt working', () => {
   const threshold = FACTORY_MODEL.surfaces.find(({ id }) => id === 'factory.threshold')
   expect(threshold).toBeDefined()
   expect(threshold?.category).toBe('threshold')
   expect(threshold?.top).toBeCloseTo(0.08, 9)
+  if (!threshold) throw new Error('threshold missing')
+  expect(threshold.shape.z + threshold.shape.hd).toBeLessThanOrEqual(FACTORY_BOUNDS.maxZ)
+  expect(threshold.shape.z - threshold.shape.hd).toBeGreaterThanOrEqual(FACTORY_BOUNDS.minZ)
 
   const doorway = walkFactory(at(0, 3.5), 0, 1, 80)
   expect(doorway.position.z).toBeCloseTo(4.45, 5)
@@ -199,7 +232,7 @@ it('models solid crates, barrels and the doorway stop inside the room', () => {
     ['factory.crate.2', 'box'],
     ['factory.barrel.0', 'circle'],
     ['factory.barrel.1', 'circle'],
-    ['factory.door.stop', 'box'],
+    ['factory.door', 'box'],
   ] as const) {
     const solid = byId.get(id)
     expect(solid, id).toBeDefined()
@@ -214,8 +247,8 @@ it('models solid crates, barrels and the doorway stop inside the room', () => {
     expect((solid?.shape.z ?? 0) + hd, id).toBeLessThanOrEqual(FACTORY_BOUNDS.maxZ)
   }
 
-  const stop = byId.get('factory.door.stop')
-  expect(stop?.top).toBeGreaterThan(1.7)
-  expect(distanceToPoint(stop?.shape ?? { kind: 'box', x: 0, z: 0, hw: 0, hd: 0 }, { x: 0, z: 4.2 }))
-    .toBeGreaterThanOrEqual(0.65 - 1e-9)
+  const door = byId.get('factory.door')
+  expect(door?.top).toBeGreaterThan(2)
+  expect(distanceToPoint(door?.shape ?? { kind: 'box', x: 0, z: 0, hw: 0, hd: 0 }, { x: 0, z: 4.35 }))
+    .toBeGreaterThanOrEqual(0.5 - 1e-9)
 })

@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { GARDEN_BED_APPROACH } from '../../src/engine/village/gardenPoints'
+import { GARDEN_BED_APPROACH, GARDEN_CAN_APPROACH } from '../../src/engine/village/gardenPoints'
 import { COPY } from '../../src/game/data/copy.vi'
 import { FACTORY_STATIONS, type FactoryStationPoint } from '../../src/game/factory'
 import { FACTORY_STEP_ORDER } from '../../src/game/invariants'
@@ -11,7 +11,7 @@ test.describe.configure({ timeout: 420_000 })
 const SCHOOL_DOOR = { x: 0, z: -14.5 }
 const GARDEN_GATE = { x: 12, z: -3 }
 const BED = GARDEN_BED_APPROACH
-const CAN = { x: 13.6, z: -4.2 }
+const CAN = GARDEN_CAN_APPROACH
 const FACTORY_APPROACH = { x: 14, z: 9.5 }
 const FACTORY_DOOR = { x: 14, z: 12 }
 const STUDIO_APPROACH = { x: -14, z: 9.5 }
@@ -108,21 +108,21 @@ test.describe('full journey', () => {
       page,
       BED,
       async () => (await snapshot(page))?.inventory.planted === true,
-      { stage: { x: 16.5, z: -4.8 } },
+      { stage: { x: 13, z: -2.4 } },
     )
     await expect.poll(async () => (await snapshot(page))?.inventory.planted ?? null).toBe(true)
     await walkAndInteract(
       page,
       CAN,
       async () => ((await snapshot(page))?.inventory.waterings ?? 0) === 3,
-      { stage: { x: 15.5, z: -4.2 } },
+      { stage: { x: 14.5, z: -2.4 } },
     )
     await expect.poll(async () => (await snapshot(page))?.inventory.waterings ?? null).toBe(3)
     await walkAndInteract(
       page,
       BED,
       async () => ((await snapshot(page))?.inventory.carrots ?? 0) === 1,
-      { stage: { x: 16.5, z: -4.8 } },
+      { stage: { x: 13, z: -2.4 } },
     )
     await expect.poll(async () => (await snapshot(page))?.inventory.carrots ?? null).toBe(1)
     state = await snapshot(page)

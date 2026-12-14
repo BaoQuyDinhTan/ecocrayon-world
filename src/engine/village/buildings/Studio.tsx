@@ -1,10 +1,12 @@
 import { Merged } from '@react-three/drei'
 import { artPalette } from '../../../theme'
 import { HERO_FOOTPRINTS } from '../../worldLayout'
+import { VILLAGE_DOORS } from '../doors'
 import { DoorZ, FlowerBox, MERGED_MESHES, SignZ, WindowX, WindowZ } from './shared'
 
 export function Studio() {
   const rect = HERO_FOOTPRINTS.studio
+  const door = VILLAGE_DOORS.studio
   return (
     <Merged meshes={MERGED_MESHES} castShadow receiveShadow>
       {(Box, Sphere) => (
@@ -25,7 +27,15 @@ export function Studio() {
           <Box position={[0.28, 4.4, -0.22]} rotation={[0, 0, -0.4]} scale={[0.16, 0.48, 0.06]} color={artPalette.leaf} />
           <Box position={[0.55, 4.25, -0.22]} rotation={[0, 0, 0.3]} scale={[0.12, 0.38, 0.06]} color={artPalette.carrot} />
 
-          <DoorZ Box={Box} x={0} z={-rect.hd - 0.08} facing={-1} width={1.2} height={1.95} accent={artPalette.glassDark} />
+          <DoorZ
+            Box={Box}
+            x={0}
+            z={-rect.hd - 0.08}
+            facing={-1}
+            width={door.width}
+            height={door.height}
+            accent={artPalette.glassDark}
+          />
           <WindowZ Box={Box} x={-1.85} y={1.85} z={-rect.hd - 0.08} facing={-1} width={1.15} height={1.1} />
           <WindowX Box={Box} x={-rect.hw - 0.08} y={1.85} z={0.4} facing={-1} width={1.2} height={1.0} />
           <FlowerBox Box={Box} Sphere={Sphere} x={-1.85} z={-rect.hd - 0.08} facing={-1} />

@@ -8,16 +8,37 @@ import { HERO_FOOTPRINTS } from '../worldLayout'
 export const GARDEN_BED_LOCAL = { x: 1.8, z: -1.8 }
 export const GARDEN_CAN_LOCAL = { x: -2.9, z: -1.2 }
 
-/** Footprint of the timber bed including its trim and corner posts. */
-export const GARDEN_BED_HALF_WIDTH = 1.06
-export const GARDEN_BED_HALF_DEPTH = 0.61
+/** Authored bed parts; the solid includes the outermost trim/corner post. */
+export const GARDEN_BED_SOIL_HALF_WIDTH = 0.975
+export const GARDEN_BED_SOIL_HALF_DEPTH = 0.525
+export const GARDEN_BED_TRIM_HALF_WIDTH = 1.06
+export const GARDEN_BED_TRIM_HALF_DEPTH = 0.59
+export const GARDEN_BED_POST_OFFSET_X = 1.02
+export const GARDEN_BED_POST_OFFSET_Z = 0.57
+export const GARDEN_BED_POST_HALF = 0.09
+export const GARDEN_BED_HALF_WIDTH = GARDEN_BED_POST_OFFSET_X + GARDEN_BED_POST_HALF
+export const GARDEN_BED_HALF_DEPTH = GARDEN_BED_POST_OFFSET_Z + GARDEN_BED_POST_HALF
 
-/** Body radius of the watering can, including its spout and handle. */
-export const GARDEN_CAN_RADIUS = 0.38
+/** Authored watering-can parts; the solid covers the tilted spout reach. */
+export const GARDEN_CAN_BODY_RADIUS = 0.3
+export const GARDEN_CAN_SPOUT_CENTER_X = -0.36
+export const GARDEN_CAN_SPOUT_LENGTH = 0.55
+export const GARDEN_CAN_SPOUT_TILT = 0.8
+export const GARDEN_CAN_SPOUT_RADIUS = 0.05
+export const GARDEN_CAN_HANDLE_Z = 0.3
+export const GARDEN_CAN_HANDLE_DEPTH = 0.06
+export const GARDEN_CAN_RADIUS = Math.max(
+  GARDEN_CAN_BODY_RADIUS,
+  Math.abs(GARDEN_CAN_SPOUT_CENTER_X)
+    + Math.sin(GARDEN_CAN_SPOUT_TILT) * GARDEN_CAN_SPOUT_LENGTH / 2
+    + GARDEN_CAN_SPOUT_RADIUS,
+  GARDEN_CAN_HANDLE_Z + GARDEN_CAN_HANDLE_DEPTH / 2,
+)
 export const GARDEN_CAN_TOP = 0.7
 
 /** Approved gap between an interaction anchor and its solid prop. */
 export const GARDEN_APPROACH_MARGIN = 0.8
+export const GARDEN_CAN_APPROACH_MARGIN = 0.72
 
 const garden = HERO_FOOTPRINTS.garden
 
@@ -46,7 +67,7 @@ export const GARDEN_CAN = {
 /** Free standing spot in front of the solid watering can. */
 export const GARDEN_CAN_APPROACH = {
   x: GARDEN_CAN.x,
-  z: GARDEN_CAN.z + GARDEN_CAN_RADIUS + 0.72,
+  z: GARDEN_CAN.z + GARDEN_CAN_RADIUS + GARDEN_CAN_APPROACH_MARGIN,
 }
 
 /** The three beds: the working bed plus two decorative beds. */

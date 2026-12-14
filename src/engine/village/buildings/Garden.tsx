@@ -18,7 +18,21 @@ import {
 } from '../../worldLayout'
 import {
   GARDEN_BED_LOCALS,
+  GARDEN_BED_POST_HALF,
+  GARDEN_BED_POST_OFFSET_X,
+  GARDEN_BED_POST_OFFSET_Z,
+  GARDEN_BED_SOIL_HALF_DEPTH,
+  GARDEN_BED_SOIL_HALF_WIDTH,
+  GARDEN_BED_TRIM_HALF_DEPTH,
+  GARDEN_BED_TRIM_HALF_WIDTH,
+  GARDEN_CAN_BODY_RADIUS,
+  GARDEN_CAN_HANDLE_DEPTH,
+  GARDEN_CAN_HANDLE_Z,
   GARDEN_CAN_LOCAL,
+  GARDEN_CAN_SPOUT_CENTER_X,
+  GARDEN_CAN_SPOUT_LENGTH,
+  GARDEN_CAN_SPOUT_RADIUS,
+  GARDEN_CAN_SPOUT_TILT,
   GARDEN_TRELLIS_LOCAL_X,
 } from '../gardenPoints'
 import { MERGED_MESHES, type Part } from './shared'
@@ -79,17 +93,46 @@ export function Garden() {
 
           {beds.map(([x, z], index) => (
             <group key={index}>
-              <Box position={[x, 0.28, z]} scale={[1.95, 0.5, 1.05]} color={artPalette.soil} />
-              <Box position={[x, 0.54, z]} scale={[1.82, 0.08, 0.94]} color={artPalette.soilLight} />
-              <Box position={[x, 0.55, z - 0.57]} scale={[2.12, 0.16, 0.16]} color={artPalette.timber} />
-              <Box position={[x, 0.55, z + 0.57]} scale={[2.12, 0.16, 0.16]} color={artPalette.timberLight} />
-              <Box position={[x - 1.02, 0.55, z]} scale={[0.16, 0.16, 1.18]} color={artPalette.timber} />
-              <Box position={[x + 1.02, 0.55, z]} scale={[0.16, 0.16, 1.18]} color={artPalette.timberLight} />
-              {[[-1.02, -0.57], [-1.02, 0.57], [1.02, -0.57], [1.02, 0.57]].map(([cx, cz], corner) => (
+              <Box
+                position={[x, 0.28, z]}
+                scale={[GARDEN_BED_SOIL_HALF_WIDTH * 2, 0.5, GARDEN_BED_SOIL_HALF_DEPTH * 2]}
+                color={artPalette.soil}
+              />
+              <Box
+                position={[x, 0.54, z]}
+                scale={[(GARDEN_BED_TRIM_HALF_WIDTH - 0.15) * 2, 0.08, (GARDEN_BED_TRIM_HALF_DEPTH - 0.12) * 2]}
+                color={artPalette.soilLight}
+              />
+              <Box
+                position={[x, 0.55, z - GARDEN_BED_POST_OFFSET_Z]}
+                scale={[GARDEN_BED_TRIM_HALF_WIDTH * 2, 0.16, GARDEN_BED_POST_HALF * 1.8]}
+                color={artPalette.timber}
+              />
+              <Box
+                position={[x, 0.55, z + GARDEN_BED_POST_OFFSET_Z]}
+                scale={[GARDEN_BED_TRIM_HALF_WIDTH * 2, 0.16, GARDEN_BED_POST_HALF * 1.8]}
+                color={artPalette.timberLight}
+              />
+              <Box
+                position={[x - GARDEN_BED_POST_OFFSET_X, 0.55, z]}
+                scale={[GARDEN_BED_POST_HALF * 1.8, 0.16, GARDEN_BED_TRIM_HALF_DEPTH * 2]}
+                color={artPalette.timber}
+              />
+              <Box
+                position={[x + GARDEN_BED_POST_OFFSET_X, 0.55, z]}
+                scale={[GARDEN_BED_POST_HALF * 1.8, 0.16, GARDEN_BED_TRIM_HALF_DEPTH * 2]}
+                color={artPalette.timberLight}
+              />
+              {[
+                [-GARDEN_BED_POST_OFFSET_X, -GARDEN_BED_POST_OFFSET_Z],
+                [-GARDEN_BED_POST_OFFSET_X, GARDEN_BED_POST_OFFSET_Z],
+                [GARDEN_BED_POST_OFFSET_X, -GARDEN_BED_POST_OFFSET_Z],
+                [GARDEN_BED_POST_OFFSET_X, GARDEN_BED_POST_OFFSET_Z],
+              ].map(([cx, cz], corner) => (
                 <Box
                   key={corner}
                   position={[x + (cx ?? 0), 0.32, z + (cz ?? 0)]}
-                  scale={[0.18, 0.64, 0.18]}
+                  scale={[GARDEN_BED_POST_HALF * 2, 0.64, GARDEN_BED_POST_HALF * 2]}
                   color={artPalette.timberDark}
                 />
               ))}
@@ -146,10 +189,27 @@ export function Garden() {
 
           {/* watering can: body, lid, spout and handle */}
           <group position={[GARDEN_CAN_LOCAL.x, 0, GARDEN_CAN_LOCAL.z]}>
-            <Cylinder position={[0, 0.3, 0]} scale={[0.3, 0.56, 0.3]} color={artPalette.water} />
-            <Cylinder position={[0, 0.62, 0]} scale={[0.33, 0.1, 0.33]} color={artPalette.waterDeep} />
-            <Cylinder position={[-0.36, 0.48, 0]} rotation={[0, 0, 0.8]} scale={[0.05, 0.55, 0.05]} color={artPalette.water} />
-            <Box position={[0, 0.52, 0.3]} scale={[0.18, 0.32, 0.06]} color={artPalette.waterDeep} />
+            <Cylinder
+              position={[0, 0.3, 0]}
+              scale={[GARDEN_CAN_BODY_RADIUS, 0.56, GARDEN_CAN_BODY_RADIUS]}
+              color={artPalette.water}
+            />
+            <Cylinder
+              position={[0, 0.62, 0]}
+              scale={[GARDEN_CAN_BODY_RADIUS + 0.03, 0.1, GARDEN_CAN_BODY_RADIUS + 0.03]}
+              color={artPalette.waterDeep}
+            />
+            <Cylinder
+              position={[GARDEN_CAN_SPOUT_CENTER_X, 0.48, 0]}
+              rotation={[0, 0, GARDEN_CAN_SPOUT_TILT]}
+              scale={[GARDEN_CAN_SPOUT_RADIUS, GARDEN_CAN_SPOUT_LENGTH, GARDEN_CAN_SPOUT_RADIUS]}
+              color={artPalette.water}
+            />
+            <Box
+              position={[0, 0.52, GARDEN_CAN_HANDLE_Z]}
+              scale={[0.18, 0.32, GARDEN_CAN_HANDLE_DEPTH]}
+              color={artPalette.waterDeep}
+            />
           </group>
 
           {!gardenUnlocked && (

@@ -98,20 +98,9 @@ export function reachableFrom(model: WorldModel, start: Point2, radius = 0.4): R
   return { model, radius, visited, cols, rows, minX, minZ }
 }
 
-/** A reached cell whose centre is within a cell of the required point. */
+/** The BFS must reach the cell nearest the required point exactly. */
 export function reaches(reached: ReachedGrid, point: Point2): boolean {
   const col = nearestCell(reached.minX, point.x, reached.cols)
   const row = nearestCell(reached.minZ, point.z, reached.rows)
-  for (let dr = -1; dr <= 1; dr += 1) {
-    for (let dc = -1; dc <= 1; dc += 1) {
-      const c = col + dc
-      const r = row + dr
-      if (c < 0 || r < 0 || c >= reached.cols || r >= reached.rows) continue
-      if (reached.visited[r * reached.cols + c] !== 1) continue
-      const x = reached.minX + c * CELL
-      const z = reached.minZ + r * CELL
-      if (Math.hypot(x - point.x, z - point.z) <= CELL * 1.5) return true
-    }
-  }
-  return false
+  return reached.visited[row * reached.cols + col] === 1
 }

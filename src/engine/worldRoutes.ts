@@ -1,9 +1,17 @@
-import type { Point2 } from './collision/colliders'
+import { PLAYER_RADIUS, type Point2 } from './collision/colliders'
 import type { InteractionClearance } from './collision/modelTypes'
 import {
   FACTORY_DOOR,
+  FACTORY_SPAWN,
   FACTORY_STATIONS,
+  FACTORY_STATION_HALF_DEPTH,
+  FACTORY_WALL_THICKNESS,
 } from '../game/factory'
+import {
+  VILLAGE_DOORS,
+  VILLAGE_DOOR_LIST,
+  type VillageDoorZone,
+} from './village/doors'
 import {
   GARDEN_BED_APPROACH,
   GARDEN_CAN_APPROACH,
@@ -18,48 +26,39 @@ import { ZONE_ANCHORS } from './worldLayout'
  */
 
 /** Player radius plus margin; every interaction anchor needs this free circle. */
-export const CLEARANCE_RADIUS = 0.65
+export const CLEARANCE_RADIUS = PLAYER_RADIUS + 0.25
 
 /** Corridor half-width kept free of solid decoration around each route. */
-export const ROUTE_CLEARANCE = 0.65
+export const ROUTE_CLEARANCE = CLEARANCE_RADIUS
 
-/** Free standing spot in front of each door/gate, clear of its solid face. */
-export const VILLAGE_DOOR_APPROACHES: Record<
-  'school' | 'garden' | 'factory' | 'studio' | 'gallery',
-  Point2
-> = {
-  school: { x: ZONE_ANCHORS.school.x, z: -13.4 },
-  garden: { x: 10.9, z: -3 },
-  factory: { x: ZONE_ANCHORS.factory.x, z: 10.9 },
-  studio: { x: ZONE_ANCHORS.studio.x, z: 10.9 },
-  gallery: { x: -11.9, z: -1.1 },
-}
+/** Free standing spot in front of each door/gate, from the door manifest. */
+export const VILLAGE_DOOR_APPROACHES: Record<VillageDoorZone, Point2> = Object.fromEntries(
+  VILLAGE_DOOR_LIST.map(({ zone, approach }) => [zone, approach]),
+) as Record<VillageDoorZone, Point2>
 
 /** Centre of the garden gate gap; the locked bar is a separate additive solid. */
-export const GARDEN_GATE: Point2 = { x: 12, z: -3 }
+export const GARDEN_GATE: Point2 = VILLAGE_DOORS.garden.trigger
 
-/** Factory door approach on the walkable threshold, clear of the door stop. */
-export const FACTORY_DOOR_APPROACH: Point2 = { x: FACTORY_DOOR.x, z: 4.2 }
+/** Factory door approach on the walkable threshold, clear of the inner face. */
+export const FACTORY_DOOR_APPROACH: Point2 = {
+  x: FACTORY_DOOR.x,
+  z: FACTORY_DOOR.z - FACTORY_WALL_THICKNESS / 2 - CLEARANCE_RADIUS,
+}
 
 /** Station stand front edge plus one clearance radius. */
-const STATION_CLEARANCE_OFFSET = 1.15
+const STATION_CLEARANCE_OFFSET = FACTORY_STATION_HALF_DEPTH + CLEARANCE_RADIUS
 
 function clearance(id: string, point: Point2): InteractionClearance {
   return { id, x: point.x, z: point.z, radius: CLEARANCE_RADIUS }
 }
 
 export const VILLAGE_CLEARANCES: readonly InteractionClearance[] = [
-  clearance('village.clearance.plaza', ZONE_ANCHORS.plaza),
-  clearance('village.clearance.school', ZONE_ANCHORS.school),
-  clearance('village.clearance.garden', ZONE_ANCHORS.garden),
-  clearance('village.clearance.factory', ZONE_ANCHORS.factory),
-  clearance('village.clearance.studio', ZONE_ANCHORS.studio),
-  clearance('village.clearance.gallery', ZONE_ANCHORS.gallery),
-  clearance('village.clearance.door.school', VILLAGE_DOOR_APPROACHES.school),
-  clearance('village.clearance.door.garden', VILLAGE_DOOR_APPROACHES.garden),
-  clearance('village.clearance.door.factory', VILLAGE_DOOR_APPROACHES.factory),
-  clearance('village.clearance.door.studio', VILLAGE_DOOR_APPROACHES.studio),
-  clearance('village.clearance.door.gallery', VILLAGE_DOOR_APPROACHES.gallery),
+  ...Object.entries(ZONE_ANCHORS).map(([zone, point]) => (
+    clearance(`village.clearance.${zone}`, point)
+  )),
+  ...VILLAGE_DOOR_LIST.map(({ zone, approach }) => (
+    clearance(`village.clearance.door.${zone}`, approach)
+  )),
   clearance('village.clearance.garden.bed', GARDEN_BED_APPROACH),
   clearance('village.clearance.garden.can', GARDEN_CAN_APPROACH),
 ]
@@ -111,14 +110,16 @@ export const VILLAGE_ROUTE_PATHS: readonly RoutePath[] = [
 ]
 
 /** Spawn to the door and every station inside the factory. */
+const FACTORY_SPAWN_POINT: Point2 = { x: FACTORY_SPAWN.x, z: FACTORY_SPAWN.z }
+
 export const FACTORY_ROUTE_PATHS: readonly RoutePath[] = [
   {
     id: 'factory.door',
-    points: [{ x: 0, z: 4.4 }, FACTORY_DOOR_APPROACH],
+    points: [FACTORY_SPAWN_POINT, FACTORY_DOOR_APPROACH],
   },
   ...FACTORY_CLEARANCES.filter(({ id }) => id.startsWith('factory.clearance.station.'))
     .map((station) => ({
       id: `factory.station.${station.id}`,
-      points: [{ x: 0, z: 4.4 }, { x: station.x, z: station.z }],
+      points: [FACTORY_SPAWN_POINT, { x: station.x, z: station.z }],
     })),
 ]

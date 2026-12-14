@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { COPY } from '../../src/game/data/copy.vi'
 import type { SaveState } from '../../src/game/types'
-import { GARDEN_BED_APPROACH } from '../../src/engine/village/gardenPoints'
+import { GARDEN_BED_APPROACH, GARDEN_CAN_APPROACH } from '../../src/engine/village/gardenPoints'
 import { completedSave, gardenReadySave } from '../fixtures/saves'
 import { seedSave } from './helpers/fixtures'
 import { walkAndInteract, walkTo, walkToPrompt } from './helpers/walk'
@@ -10,7 +10,7 @@ test.describe.configure({ timeout: 90_000 })
 
 // The bed itself is solid from 11A.4; interactions stand at the free edge.
 const BED = GARDEN_BED_APPROACH
-const CAN = { x: 13.6, z: -4.2 }
+const CAN = GARDEN_CAN_APPROACH
 const GATE = { x: 12, z: -3 }
 
 interface StoredSave {
@@ -56,7 +56,7 @@ test.describe('garden', () => {
       page,
       BED,
       async () => (await snapshot(page))?.inventory.planted === true,
-      { stage: { x: 16.5, z: -4.8 } },
+      { stage: { x: 13, z: -2.4 } },
     )
     await expect.poll(async () => {
       const state = await snapshot(page)
@@ -67,7 +67,7 @@ test.describe('garden', () => {
       page,
       CAN,
       async () => ((await snapshot(page))?.inventory.waterings ?? 0) === 3,
-      { stage: { x: 15.5, z: -4.2 } },
+      { stage: { x: 14.5, z: -2.4 } },
     )
     await expect.poll(
       async () => (await snapshot(page))?.inventory.waterings ?? null,
@@ -78,7 +78,7 @@ test.describe('garden', () => {
       page,
       BED,
       async () => ((await snapshot(page))?.inventory.carrots ?? 0) === 1,
-      { stage: { x: 16.5, z: -4.8 } },
+      { stage: { x: 13, z: -2.4 } },
     )
     await expect.poll(async () => (await snapshot(page))?.inventory.carrots ?? null).toBe(1)
 

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { GARDEN_BED_APPROACH } from '../../src/engine/village/gardenPoints'
+import { GARDEN_BED_APPROACH, GARDEN_CAN_APPROACH } from '../../src/engine/village/gardenPoints'
 import { COPY } from '../../src/game/data/copy.vi'
 import { FACTORY_STATIONS } from '../../src/game/factory'
 import { FACTORY_STEP_ORDER } from '../../src/game/invariants'
@@ -46,13 +46,13 @@ test('reload mid-garden keeps planted, watering and saved position', async ({ pa
     page,
     GARDEN_BED_APPROACH,
     async () => (await snapshot(page))?.inventory.planted === true,
-    { stage: { x: 16.5, z: -4.8 } },
+    { stage: { x: 13, z: -2.4 } },
   )
   await walkAndInteract(
     page,
-    { x: 13.6, z: -4.2 },
+    GARDEN_CAN_APPROACH,
     async () => ((await snapshot(page))?.inventory.waterings ?? 0) === 2,
-    { stage: { x: 15.5, z: -4.2 } },
+    { stage: { x: 14.5, z: -2.4 } },
   )
   await expect.poll(async () => (await snapshot(page))?.inventory.waterings ?? null).toBe(2)
 

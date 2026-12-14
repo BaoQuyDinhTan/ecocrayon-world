@@ -38,10 +38,10 @@ export function WindowZ({ Box, x, y, z, facing, width = 0.95, height = 0.95 }: {
 }) {
   return (
     <>
-      <Box position={[x, y, z]} scale={[width + 0.16, height + 0.16, 0.16]} color={artPalette.timberDark} />
-      <Box position={[x, y, z + facing * 0.055]} scale={[width, height, 0.08]} color={artPalette.glass} />
-      <Box position={[x, y, z + facing * 0.105]} scale={[0.07, height, 0.06]} color={artPalette.cream} />
-      <Box position={[x, y - height / 2 - 0.08, z + facing * 0.07]} scale={[width + 0.24, 0.1, 0.22]} color={artPalette.timber} />
+      <Box position={[x, y, z - facing * 0.08]} scale={[width + 0.16, height + 0.16, 0.16]} color={artPalette.timberDark} />
+      <Box position={[x, y, z - facing * 0.06]} scale={[width, height, 0.08]} color={artPalette.glass} />
+      <Box position={[x, y, z - facing * 0.075]} scale={[0.07, height, 0.06]} color={artPalette.cream} />
+      <Box position={[x, y - height / 2 - 0.08, z - facing * 0.11]} scale={[width + 0.24, 0.1, 0.22]} color={artPalette.timber} />
     </>
   )
 }
@@ -58,9 +58,9 @@ export function WindowX({ Box, x, y, z, facing, width = 0.95, height = 0.95 }: {
   return (
     <>
       <Box position={[x, y, z]} scale={[0.16, height + 0.16, width + 0.16]} color={artPalette.timberDark} />
-      <Box position={[x + facing * 0.055, y, z]} scale={[0.08, height, width]} color={artPalette.glass} />
-      <Box position={[x + facing * 0.105, y, z]} scale={[0.06, height, 0.07]} color={artPalette.cream} />
-      <Box position={[x + facing * 0.07, y - height / 2 - 0.08, z]} scale={[0.22, 0.1, width + 0.24]} color={artPalette.timber} />
+      <Box position={[x - facing * 0.06, y, z]} scale={[0.08, height, width]} color={artPalette.glass} />
+      <Box position={[x - facing * 0.075, y, z]} scale={[0.06, height, 0.07]} color={artPalette.cream} />
+      <Box position={[x - facing * 0.11, y - height / 2 - 0.08, z]} scale={[0.22, 0.1, width + 0.24]} color={artPalette.timber} />
     </>
   )
 }
@@ -76,9 +76,9 @@ export function DoorZ({ Box, x, z, facing, width = 1.1, height = 1.95, accent = 
 }) {
   return (
     <>
-      <Box position={[x, height / 2, z]} scale={[width + 0.28, height + 0.16, 0.18]} color={accent} />
-      <Box position={[x, height / 2, z + facing * 0.07]} scale={[width, height, 0.14]} color={artPalette.timber} />
-      <Box position={[x + width * 0.28, height * 0.48, z + facing * 0.15]} scale={[0.08, 0.08, 0.06]} color={artPalette.sun} />
+      <Box position={[x, height / 2, z - facing * 0.09]} scale={[width + 0.28, height + 0.16, 0.18]} color={accent} />
+      <Box position={[x, height / 2, z - facing * 0.07]} scale={[width, height, 0.14]} color={artPalette.timber} />
+      <Box position={[x + width * 0.28, height * 0.48, z - facing * 0.02]} scale={[0.08, 0.08, 0.04]} color={artPalette.sun} />
     </>
   )
 }
@@ -94,9 +94,9 @@ export function DoorX({ Box, x, z, facing, width = 1.1, height = 1.95, accent = 
 }) {
   return (
     <>
-      <Box position={[x, height / 2, z]} scale={[0.18, height + 0.16, width + 0.28]} color={accent} />
-      <Box position={[x + facing * 0.07, height / 2, z]} scale={[0.14, height, width]} color={artPalette.timber} />
-      <Box position={[x + facing * 0.15, height * 0.48, z + width * 0.28]} scale={[0.06, 0.08, 0.08]} color={artPalette.sun} />
+      <Box position={[x - facing * 0.09, height / 2, z]} scale={[0.18, height + 0.16, width + 0.28]} color={accent} />
+      <Box position={[x - facing * 0.07, height / 2, z]} scale={[0.14, height, width]} color={artPalette.timber} />
+      <Box position={[x - facing * 0.02, height * 0.48, z + width * 0.28]} scale={[0.04, 0.08, 0.08]} color={artPalette.sun} />
     </>
   )
 }

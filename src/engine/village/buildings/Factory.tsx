@@ -1,10 +1,12 @@
 import { Merged } from '@react-three/drei'
 import { artPalette } from '../../../theme'
 import { HERO_FOOTPRINTS } from '../../worldLayout'
+import { VILLAGE_DOORS } from '../doors'
 import { DoorZ, MERGED_MESHES, SignZ, WindowX, WindowZ } from './shared'
 
 export function Factory() {
   const rect = HERO_FOOTPRINTS.factory
+  const door = VILLAGE_DOORS.factory
   return (
     <Merged meshes={MERGED_MESHES} castShadow receiveShadow>
       {(Box, Cylinder, Cone, Sphere) => (
@@ -40,7 +42,15 @@ export function Factory() {
             </group>
           ))}
 
-          <DoorZ Box={Box} x={0} z={-rect.hd - 0.08} facing={-1} width={1.35} height={2.1} accent={artPalette.ink} />
+          <DoorZ
+            Box={Box}
+            x={0}
+            z={-rect.hd - 0.08}
+            facing={-1}
+            width={door.width}
+            height={door.height}
+            accent={artPalette.ink}
+          />
           <WindowZ Box={Box} x={-2.6} y={2.05} z={-rect.hd - 0.08} facing={-1} width={1.05} height={0.85} />
           <WindowZ Box={Box} x={2.6} y={2.05} z={-rect.hd - 0.08} facing={-1} width={1.05} height={0.85} />
           <WindowX Box={Box} x={-rect.hw - 0.08} y={2.0} z={0.8} facing={-1} width={1.0} height={0.8} />

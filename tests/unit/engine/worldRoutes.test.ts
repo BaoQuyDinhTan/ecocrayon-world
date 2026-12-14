@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { distanceToPoint } from '../../../src/engine/collision/colliders'
+import { PLAYER_RADIUS, distanceToPoint } from '../../../src/engine/collision/colliders'
 import type { Footprint, SolidVolume } from '../../../src/engine/collision/modelTypes'
 import { resolveMove } from '../../../src/engine/collision/resolve'
 import { surfaceHeightAt } from '../../../src/engine/collision/surfaces'
@@ -9,6 +9,8 @@ import {
 } from '../../../src/engine/collision/worldModels'
 import { stepPlayer } from '../../../src/engine/player/stepPlayer'
 import {
+  AUTHORED_ATTACHMENTS,
+  AUTHORED_RENDER_CONSUMERS,
   DOOR_STEP_STACKS,
   DOOR_STEP_STACK_LIST,
   FACTORY_PROPS,
@@ -26,15 +28,29 @@ import {
 import {
   GARDEN_BED,
   GARDEN_BED_APPROACH,
+  GARDEN_BED_HALF_DEPTH,
+  GARDEN_BED_HALF_WIDTH,
+  GARDEN_BED_POST_HALF,
+  GARDEN_BED_POST_OFFSET_X,
+  GARDEN_BED_POST_OFFSET_Z,
   GARDEN_CAN,
   GARDEN_CAN_APPROACH,
+  GARDEN_CAN_RADIUS,
+  GARDEN_CAN_SPOUT_CENTER_X,
+  GARDEN_CAN_SPOUT_LENGTH,
+  GARDEN_CAN_SPOUT_RADIUS,
+  GARDEN_CAN_SPOUT_TILT,
+  GARDEN_INTERACT_RANGE,
 } from '../../../src/engine/village/gardenPoints'
-import { propRenderParts } from '../../../src/engine/village/props/ExteriorProp'
+import { partExtents, propRenderParts } from '../../../src/engine/village/props/ExteriorProp'
 import {
+  CLEARANCE_RADIUS,
+  FACTORY_DOOR_APPROACH,
   FACTORY_ROUTE_PATHS,
   VILLAGE_DOOR_APPROACHES,
   VILLAGE_ROUTE_PATHS,
 } from '../../../src/engine/worldRoutes'
+import { VILLAGE_DOORS, VILLAGE_ZONE_TRIGGERS } from '../../../src/engine/village/doors'
 import { FACTORY_BOUNDS, FACTORY_SPAWN, nearestFactoryInteraction } from '../../../src/game/factory'
 import { freePoint, reachableFrom, reaches } from './support/routeGraph'
 
@@ -65,7 +81,7 @@ const FACTORY_PROP_IDS = [
   'factory.crate.2',
   'factory.barrel.0',
   'factory.barrel.1',
-  'factory.door.stop',
+  'factory.door',
 ] as const
 
 const STEP_IDS = ['school', 'garden', 'factory', 'studio', 'gallery'] as const
@@ -115,6 +131,43 @@ describe('solid village and factory props', () => {
     for (const prop of FACTORY_PROPS) expectDescriptorSolid(FACTORY_MODEL, prop)
   })
 
+  it('keeps an authored manifest for every protruding attachment and render consumer', () => {
+    expect(AUTHORED_ATTACHMENTS.map(({ id }) => id)).toEqual([
+      'village.school.door',
+      'village.school.window.0',
+      'village.school.window.1',
+      'village.school.flowerbox.0',
+      'village.school.flowerbox.1',
+      'village.factory.door',
+      'village.factory.window.0',
+      'village.factory.window.1',
+      'village.factory.window.2',
+      'village.studio.door',
+      'village.studio.window.0',
+      'village.studio.window.1',
+      'village.studio.flowerbox.0',
+      'village.gallery.door',
+      'village.gallery.window.0',
+      'village.gallery.window.1',
+      'village.gallery.flowerbox.0',
+    ])
+    for (const attachment of AUTHORED_ATTACHMENTS) {
+      expect(AUTHORED_RENDER_CONSUMERS, attachment.id).toContain(attachment.renderConsumer)
+      const solid = solidById(VILLAGE_MODEL, attachment.id)
+      expect(solid.shape, attachment.id).toEqual(attachment.shape)
+      expect(solid.bottom, attachment.id).toBe(attachment.bottom)
+      expect(solid.top, attachment.id).toBe(attachment.top)
+      expect(solid.category, attachment.id).toBe(attachment.category)
+    }
+    for (const prop of [...VILLAGE_PROPS, ...FACTORY_PROPS]) {
+      if (prop.render.kind === 'authored') {
+        expect(AUTHORED_RENDER_CONSUMERS, prop.id).toContain(prop.render.authoredBy)
+      } else {
+        expect(prop.render.visual, prop.id).toBeDefined()
+      }
+    }
+  })
+
   it('classifies the garden, studio, gallery and factory prop clusters', () => {
     const byId = new Map(VILLAGE_MODEL.solids.map((solid) => [solid.id, solid]))
     for (const id of VILLAGE_PROP_IDS) {
@@ -130,7 +183,7 @@ describe('solid village and factory props', () => {
     for (const id of FACTORY_PROP_IDS) {
       expect(factoryById.get(id)?.category, id).toBe('prop')
     }
-    expect(factoryById.get('factory.door.stop')?.camera).toBe(false)
+    expect(factoryById.get('factory.door')?.camera).toBe(false)
     for (const id of ['factory.crate.0', 'factory.crate.1', 'factory.crate.2', 'factory.barrel.0', 'factory.barrel.1']) {
       expect(factoryById.get(id)?.camera, id).toBe(true)
     }
@@ -166,38 +219,101 @@ describe('solid village and factory props', () => {
     })
   })
 
+  it('keeps factory barrels inside the wall inner faces', () => {
+    const inner = {
+      minX: FACTORY_BOUNDS.minX + 0.15,
+      maxX: FACTORY_BOUNDS.maxX - 0.15,
+      minZ: FACTORY_BOUNDS.minZ + 0.15,
+      maxZ: FACTORY_BOUNDS.maxZ - 0.15,
+    }
+    for (const prop of FACTORY_PROPS.filter(({ id }) => id.startsWith('factory.barrel.'))) {
+      for (const part of propRenderParts(prop)) {
+        const half = partExtents(part)
+        expect(part.position[0] - half.hw, `${prop.id} west`).toBeGreaterThanOrEqual(inner.minX - 1e-9)
+        expect(part.position[0] + half.hw, `${prop.id} east`).toBeLessThanOrEqual(inner.maxX + 1e-9)
+        expect(part.position[2] - half.hd, `${prop.id} north`).toBeGreaterThanOrEqual(inner.minZ - 1e-9)
+        expect(part.position[2] + half.hd, `${prop.id} south`).toBeLessThanOrEqual(inner.maxZ + 1e-9)
+      }
+    }
+  })
+
+  it('keeps the studio plant outside the studio footprint', () => {
+    const plant = solidById(VILLAGE_MODEL, 'village.studio.plant')
+    const building = solidById(VILLAGE_MODEL, 'village.building.studio')
+    expect(plant.shape.kind).toBe('circle')
+    if (plant.shape.kind !== 'circle') return
+    expect(distanceToPoint(building.shape, plant.shape)).toBeGreaterThan(plant.shape.r)
+  })
+
+  it('keeps the village barrel outside the factory building face', () => {
+    const building = VILLAGE_MODEL.solids.find(({ id }) => id === 'village.building.factory')
+    const prop = VILLAGE_PROPS.find(({ id }) => id === 'village.factory.barrel')
+    if (!building || !prop) throw new Error('factory barrel fixture missing')
+    const face = (building.shape.kind === 'box' ? building.shape.z - building.shape.hd : 0)
+    for (const part of propRenderParts(prop)) {
+      const half = partExtents(part)
+      expect(part.position[2] + half.hd, `${prop.id} part`).toBeLessThanOrEqual(face + 1e-9)
+    }
+  })
+
   it('leaves flowers and grass decorative', () => {
     const ids = VILLAGE_MODEL.solids.map(({ id }) => id).join(' ')
-    expect(ids).not.toMatch(/flower|grass|decor/i)
+    expect(ids).not.toMatch(/village\.decor|village\.flower\.|village\.grass\./i)
     expect(DECOR.flowers.length).toBeGreaterThan(0)
     expect(DECOR.grass.length).toBeGreaterThan(0)
   })
 
   it('contains every rendered prop part inside its solid descriptor', () => {
     for (const prop of [...VILLAGE_PROPS, ...FACTORY_PROPS]) {
-      if (!prop.render) continue
+      if (prop.render.kind !== 'descriptor') continue
       const parts = propRenderParts(prop)
       expect(parts.length, prop.id).toBeGreaterThan(0)
       for (const part of parts) {
         for (const [axis, value] of [['x', part.position[0]], ['y', part.position[1]], ['z', part.position[2]]] as const) {
           expect(Number.isFinite(value), `${prop.id} ${axis}`).toBe(true)
         }
-        const halfY = part.scale[1] / 2
-        expect(part.position[1] - halfY, `${prop.id} part bottom`).toBeGreaterThanOrEqual(prop.bottom - 1e-9)
-        expect(part.position[1] + halfY, `${prop.id} part top`).toBeLessThanOrEqual(prop.top + 1e-9)
-        const halfX = part.scale[0] / 2
-        const halfZ = part.scale[2] / 2
+        // Geometry-aware extents: boxes are full sizes, cylinders/cones use a
+        // radius on x/z and a height on y, spheres use radii on every axis.
+        const half = partExtents(part)
+        expect(part.position[1] - half.hh, `${prop.id} part bottom`).toBeGreaterThanOrEqual(prop.bottom - 1e-9)
+        expect(part.position[1] + half.hh, `${prop.id} part top`).toBeLessThanOrEqual(prop.top + 1e-9)
         if (prop.shape.kind === 'box') {
-          expect(Math.abs(part.position[0] - prop.shape.x) + halfX, `${prop.id} part x`).toBeLessThanOrEqual(prop.shape.hw + 1e-9)
-          expect(Math.abs(part.position[2] - prop.shape.z) + halfZ, `${prop.id} part z`).toBeLessThanOrEqual(prop.shape.hd + 1e-9)
+          expect(Math.abs(part.position[0] - prop.shape.x) + half.hw, `${prop.id} part x`).toBeLessThanOrEqual(prop.shape.hw + 1e-9)
+          expect(Math.abs(part.position[2] - prop.shape.z) + half.hd, `${prop.id} part z`).toBeLessThanOrEqual(prop.shape.hd + 1e-9)
         } else {
           expect(
-            Math.hypot(part.position[0] - prop.shape.x, part.position[2] - prop.shape.z) + Math.max(halfX, halfZ),
+            Math.hypot(part.position[0] - prop.shape.x, part.position[2] - prop.shape.z) + Math.max(half.hw, half.hd),
             `${prop.id} part radius`,
           ).toBeLessThanOrEqual(prop.shape.r + 1e-9)
         }
       }
     }
+  })
+})
+
+describe('single door and route source', () => {
+  it('derives every trigger, face, approach and clearance from authoritative data', () => {
+    expect(CLEARANCE_RADIUS).toBe(PLAYER_RADIUS + 0.25)
+    expect(VILLAGE_ZONE_TRIGGERS.map(({ zone }) => zone)).toEqual([
+      'school', 'garden', 'factory', 'studio', 'gallery',
+    ])
+    for (const trigger of VILLAGE_ZONE_TRIGGERS) {
+      const door = VILLAGE_DOORS[trigger.zone as keyof typeof VILLAGE_DOORS]
+      expect({ x: trigger.x, z: trigger.z }).toEqual(door.trigger)
+      expect(VILLAGE_DOOR_APPROACHES[door.zone]).toEqual(door.approach)
+      expect(DOOR_STEP_STACKS[door.zone]).toMatchObject({
+        id: door.step.id,
+        face: door.face,
+        normal: door.normal,
+        width: door.step.width,
+        depth: door.step.depth,
+      })
+    }
+    expect(FACTORY_DOOR_APPROACH).toEqual({
+      x: 0,
+      z: 5 - 0.3 / 2 - CLEARANCE_RADIUS,
+    })
+    expect(FACTORY_ROUTE_PATHS[0]?.points[0]).toEqual({ x: FACTORY_SPAWN.x, z: FACTORY_SPAWN.z })
   })
 })
 
@@ -303,17 +419,31 @@ describe('interaction clearance and routes', () => {
     }
   })
 
-  it('keeps the garden bed origin visual and the trigger at the free edge', () => {
+  it('aligns the bed/can solids with their authored geometry and trigger edges', () => {
     expect(GARDEN_BED).toEqual({ x: 18.3, z: -4.8 })
-    expect(GARDEN_BED_APPROACH.x).toBeCloseTo(16.44, 9)
+    expect(GARDEN_BED_HALF_WIDTH).toBe(GARDEN_BED_POST_OFFSET_X + GARDEN_BED_POST_HALF)
+    expect(GARDEN_BED_HALF_DEPTH).toBe(GARDEN_BED_POST_OFFSET_Z + GARDEN_BED_POST_HALF)
+    expect(GARDEN_BED_APPROACH.x).toBeCloseTo(GARDEN_BED.x - (GARDEN_BED_HALF_WIDTH + 0.8), 9)
     expect(GARDEN_BED_APPROACH.z).toBeCloseTo(-4.8, 9)
     const bed = solidById(VILLAGE_MODEL, 'village.garden.bed.0')
+    expect(bed.shape).toMatchObject({
+      kind: 'box',
+      hw: GARDEN_BED_HALF_WIDTH,
+      hd: GARDEN_BED_HALF_DEPTH,
+    })
     expect(distanceToPoint(bed.shape, GARDEN_BED_APPROACH)).toBeGreaterThanOrEqual(0.65)
-    expect(GARDEN_CAN_APPROACH.z).toBeCloseTo(-3.1, 9)
+
+    const spoutReach = Math.abs(GARDEN_CAN_SPOUT_CENTER_X)
+      + Math.sin(GARDEN_CAN_SPOUT_TILT) * GARDEN_CAN_SPOUT_LENGTH / 2
+      + GARDEN_CAN_SPOUT_RADIUS
+    expect(GARDEN_CAN_RADIUS).toBeGreaterThanOrEqual(spoutReach)
+    expect(GARDEN_CAN_APPROACH.z).toBeGreaterThan(GARDEN_CAN.z)
     const can = solidById(VILLAGE_MODEL, 'village.garden.can')
+    expect(can.shape.kind).toBe('circle')
+    if (can.shape.kind === 'circle') expect(can.shape.r).toBe(GARDEN_CAN_RADIUS)
     expect(distanceToPoint(can.shape, GARDEN_CAN_APPROACH)).toBeGreaterThanOrEqual(0.65)
     expect(Math.hypot(GARDEN_CAN.x - GARDEN_CAN_APPROACH.x, GARDEN_CAN.z - GARDEN_CAN_APPROACH.z))
-      .toBeLessThan(2.2)
+      .toBeLessThan(GARDEN_INTERACT_RANGE)
   })
 
   it('reaches every village anchor and door from the plaza with a 0.4 m body', () => {
@@ -324,6 +454,7 @@ describe('interaction clearance and routes', () => {
     }
     for (const path of VILLAGE_ROUTE_PATHS) {
       for (const point of path.points) {
+        expect(freePoint(VILLAGE_MODEL, point, 0.4), `${path.id} free ${point.x},${point.z}`).toBe(true)
         expect(reaches(reached, point), `${path.id} waypoint ${point.x},${point.z}`).toBe(true)
       }
     }
@@ -337,24 +468,22 @@ describe('interaction clearance and routes', () => {
     }
     for (const path of FACTORY_ROUTE_PATHS) {
       for (const point of path.points) {
+        expect(freePoint(FACTORY_MODEL, point, 0.4), `${path.id} free ${point.x},${point.z}`).toBe(true)
         expect(reaches(reached, point), `${path.id} waypoint ${point.x},${point.z}`).toBe(true)
       }
     }
   })
 
   it('keeps every door prompt reachable from its free approach', () => {
-    for (const [zone, approach] of Object.entries(VILLAGE_DOOR_APPROACHES)) {
-      const face = {
-        school: { x: 0, z: -14.5 },
-        garden: { x: 12, z: -3 },
-        factory: { x: 14, z: 12 },
-        studio: { x: -14, z: 12 },
-        gallery: { x: -13, z: -1.1 },
-      }[zone]
-      if (!face) throw new Error(`missing face for ${zone}`)
-      expect(Math.hypot(face.x - approach.x, face.z - approach.z), `${zone} trigger reach`).toBeLessThan(2.2)
+    for (const trigger of VILLAGE_ZONE_TRIGGERS) {
+      const approach = VILLAGE_DOOR_APPROACHES[trigger.zone as keyof typeof VILLAGE_DOOR_APPROACHES]
+      expect(approach, `${trigger.zone} approach`).toBeDefined()
+      expect(
+        Math.hypot(trigger.x - approach.x, trigger.z - approach.z),
+        `${trigger.zone} trigger reach`,
+      ).toBeLessThan(2.2)
     }
-    expect(nearestFactoryInteraction({ x: 0, z: 4.2 }, 0)).toBe('door')
+    expect(nearestFactoryInteraction({ x: 0, z: 4.35 }, 0)).toBe('door')
   })
 
   it('keeps all props and stations inside the physical room shell', () => {
@@ -363,7 +492,7 @@ describe('interaction clearance and routes', () => {
       // Walls overlap the shell corners and the door stop sits on the wall
       // face; the remaining props/stations must fit the public shell.
       for (const solid of model.solids.filter(({ category, id }) => (
-        category !== 'wall' && id !== 'factory.door.stop'
+        category !== 'wall' && id !== 'factory.door'
       ))) {
         const { hw, hd } = extent(solid.shape)
         const point = centre(solid.shape)

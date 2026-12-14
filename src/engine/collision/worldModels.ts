@@ -1,8 +1,16 @@
-import { FACTORY_BOUNDS, FACTORY_STATIONS } from '../../game/factory'
 import {
+  FACTORY_BOUNDS,
+  FACTORY_STATIONS,
+  FACTORY_STATION_HALF_DEPTH,
+  FACTORY_STATION_HALF_WIDTH,
+  FACTORY_WALL_THICKNESS,
+} from '../../game/factory'
+import {
+  AUTHORED_ATTACHMENTS,
   FACTORY_PROPS,
   VILLAGE_PROPS,
   DOOR_STEP_RISERS,
+  type AuthoredAttachment,
   type WorldPropDescriptor,
 } from '../props/descriptors'
 import {
@@ -92,7 +100,19 @@ function solidFromProp(prop: WorldPropDescriptor): SolidVolume {
   }
 }
 
+function solidFromAttachment(attachment: AuthoredAttachment): SolidVolume {
+  return {
+    id: attachment.id,
+    shape: attachment.shape,
+    bottom: attachment.bottom,
+    top: attachment.top,
+    camera: attachment.camera,
+    category: attachment.category,
+  }
+}
+
 const PROP_SOLIDS: readonly SolidVolume[] = VILLAGE_PROPS.map(solidFromProp)
+const ATTACHMENT_SOLIDS: readonly SolidVolume[] = AUTHORED_ATTACHMENTS.map(solidFromAttachment)
 
 const BUSH_SOLIDS: readonly SolidVolume[] = DECOR.bushes.map((bush, index) => ({
   id: `village.bush.${index}`,
@@ -172,6 +192,7 @@ const VILLAGE_SOLIDS: readonly SolidVolume[] = [
   ...PILLAR_SOLIDS,
   ...TREE_SOLIDS,
   ...PROP_SOLIDS,
+  ...ATTACHMENT_SOLIDS,
   ...BUSH_SOLIDS,
   ...STONE_SOLIDS,
 ]
@@ -220,11 +241,13 @@ const LOCKED_VILLAGE_MODEL: WorldModel = {
 
 // --- Factory -------------------------------------------------------------
 
-export const FACTORY_STATION_HALF_WIDTH = 0.65
-export const FACTORY_STATION_HALF_DEPTH = 0.5
+export {
+  FACTORY_STATION_HALF_DEPTH,
+  FACTORY_STATION_HALF_WIDTH,
+} from '../../game/factory'
 export const FACTORY_WALL_HEIGHT = 4
 
-const WALL_THICKNESS = 0.3
+const WALL_THICKNESS = FACTORY_WALL_THICKNESS
 const WALL_OVERLAP = 0.4
 const DOOR_OPENING_HALF = 1.2
 const ROOM_WIDTH = FACTORY_BOUNDS.maxX - FACTORY_BOUNDS.minX
@@ -233,9 +256,9 @@ const ROOM_DEPTH = FACTORY_BOUNDS.maxZ - FACTORY_BOUNDS.minZ
 const WALL_CENTER = FACTORY_WALL_HEIGHT / 2
 
 /**
- * Player-centre safety clamp inside the wall faces. The door stop sits on the
- * same interior face, so the threshold remains reachable without allowing the
- * body through the doorway void.
+ * Player-centre safety clamp inside the wall faces. The closed factory door
+ * sits on the same interior face, so the threshold remains reachable without
+ * allowing the body through the doorway void even if the clamp is widened.
  */
 export const FACTORY_INTERIOR_BOUNDS = {
   minX: FACTORY_BOUNDS.minX + WALL_THICKNESS / 2 + PLAYER_RADIUS,
@@ -324,8 +347,8 @@ const FACTORY_SOLIDS: readonly SolidVolume[] = [
 
 export const FACTORY_THRESHOLD: WalkableSurface = {
   id: 'factory.threshold',
-  // Centred next to the door frame; the visible slab derives from this record.
-  shape: { kind: 'box', x: 0, z: 4.9, hw: 1.35, hd: 0.35 },
+  // Centred inside the door frame; the visible slab stays on the floor.
+  shape: { kind: 'box', x: 0, z: 4.75, hw: 1.35, hd: 0.25 },
   top: 0.08,
   category: 'threshold',
 }
