@@ -7,7 +7,7 @@ import { useActiveScene, useSession } from '../../game/session'
 import { useGame } from '../../game/store'
 import { isUnlocked } from '../../game/world'
 import { shouldHandleGameKey } from '../player/input'
-import { getPlayerPose } from '../player/pose'
+import { CAMERA_PIVOT_HEIGHT, cameraPivotY, getPlayerPose } from '../player/pose'
 import { clampCameraHeight } from './clampCamera'
 import { stepCameraDistance } from './distanceStep'
 import { cameraState } from './cameraState'
@@ -15,7 +15,6 @@ import { sceneCameraBlockerBoxes } from './cameraBlockers'
 import { INITIAL_ORBIT, type Orbit } from './orbit'
 import { bindCameraInput, type CameraInputProps } from './cameraInput'
 
-const PIVOT_HEIGHT = 1.4
 const DEFAULT_DISTANCE = 3.5
 const MIN_DISTANCE = 1.2
 const MAX_DISTANCE = 6
@@ -34,10 +33,10 @@ export const CAMERA_NEAR = 0.1
 // negative z, and looks south over the plaza toward the factory and studio.
 export const INITIAL_CAMERA_POSITION: [number, number, number] = [
   -Math.sin(INITIAL_ORBIT.yaw) * Math.cos(INITIAL_ORBIT.pitch) * DEFAULT_DISTANCE,
-  PIVOT_HEIGHT + Math.sin(INITIAL_ORBIT.pitch) * DEFAULT_DISTANCE,
+  CAMERA_PIVOT_HEIGHT + Math.sin(INITIAL_ORBIT.pitch) * DEFAULT_DISTANCE,
   -Math.cos(INITIAL_ORBIT.yaw) * Math.cos(INITIAL_ORBIT.pitch) * DEFAULT_DISTANCE,
 ]
-export const INITIAL_CAMERA_TARGET: [number, number, number] = [0, PIVOT_HEIGHT, 0]
+export const INITIAL_CAMERA_TARGET: [number, number, number] = [0, CAMERA_PIVOT_HEIGHT, 0]
 
 function clampDistance(distance: number): number {
   return Math.min(MAX_DISTANCE, Math.max(MIN_DISTANCE, distance))
@@ -164,7 +163,7 @@ export function CameraRig({ reducedMotion, orbitRef, keysRef, cameraInputRef, on
       Math.sin(pitch),
       -Math.cos(yaw) * cosPitch,
     )
-    pivot.set(pose.x, PIVOT_HEIGHT, pose.z)
+    pivot.set(pose.x, cameraPivotY(pose.y ?? 0), pose.z)
 
     // Exactly one raycast per frame against the invisible blocker meshes.
     intersectionsRef.current.length = 0

@@ -110,8 +110,7 @@ function PlayerFootprint() {
   const ref = useRef<Group>(null)
   useFrame(() => {
     const pose = getPlayerPose()
-    // Step height joins the pose in 11A.3; until then the debug ring is ground-level.
-    ref.current?.position.set(pose.x, 0.05, pose.z)
+    ref.current?.position.set(pose.x, (pose.y ?? 0) + 0.05, pose.z)
   })
   return (
     <group ref={ref}>

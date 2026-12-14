@@ -17,6 +17,14 @@ it('publishes and reads the latest pose snapshot', () => {
   expect(getPlayerPose()).toEqual({ x: 2, z: -3, yaw: Math.PI / 2 })
 })
 
+it('carries the derived feet height without changing other callers', () => {
+  setPlayerPose({ x: 1, y: 0.16, z: 2, yaw: 0 })
+  expect(getPlayerPose().y).toBeCloseTo(0.16, 6)
+
+  setPlayerPose({ x: 1, z: 2, yaw: 0 })
+  expect(getPlayerPose().y).toBeUndefined()
+})
+
 it('delivers a pending teleport once and clears it', () => {
   teleportPlayer(3, 4)
   expect(consumePlayerTeleport()).toEqual({ x: 3, z: 4 })

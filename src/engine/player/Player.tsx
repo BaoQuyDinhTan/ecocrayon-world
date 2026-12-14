@@ -2,7 +2,7 @@ import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import type { RefObject } from 'react'
 import type { Group } from 'three'
-import { FACTORY_BOUNDS, FACTORY_SPAWN } from '../../game/factory'
+import { FACTORY_SPAWN } from '../../game/factory'
 import { activeSave } from '../../game/practice'
 import { useActiveScene, useSession } from '../../game/session'
 import { useGame } from '../../game/store'
@@ -12,8 +12,7 @@ import { artPalette } from '../../theme'
 import { cameraState } from '../camera/cameraState'
 import type { Orbit } from '../camera/orbit'
 import { getAsset } from '../assets/registry'
-import { FACTORY_COLLIDERS } from '../factory/roomColliders'
-import { GARDEN_GATE_BAR, VILLAGE_COLLIDERS, WORLD_BOUNDS } from '../worldLayout'
+import { modelForScene } from '../collision/worldModels'
 import { cheerSignal } from './cheer'
 import type { RewardSnapshot } from './cheer'
 import { easeFacing } from './facing'
@@ -91,13 +90,11 @@ export function Player({ reducedMotion, orbitRef, keysRef }: {
   const gardenUnlocked = useGame((store) => isUnlocked(store.state, 'garden'))
   // The closed garden gate is a physical barrier only while the garden is
   // locked; unlocking adds no write and removes the collider on the next render.
-  const colliders = useMemo(
-    () => activeScene === 'factory'
-      ? FACTORY_COLLIDERS
-      : gardenUnlocked ? VILLAGE_COLLIDERS : [...VILLAGE_COLLIDERS, GARDEN_GATE_BAR],
+  // Player and camera both read the same derived world model.
+  const worldModel = useMemo(
+    () => modelForScene(activeScene, gardenUnlocked),
     [activeScene, gardenUnlocked],
   )
-  const bounds = activeScene === 'factory' ? FACTORY_BOUNDS : WORLD_BOUNDS
   const parts = useMemo<PlayerPartRefs>(() => ({
     body: bodyRef,
     upper: upperRef,
@@ -133,7 +130,7 @@ export function Player({ reducedMotion, orbitRef, keysRef }: {
     swingRef.current.amplitude = 0
     cheerRemainingRef.current = 0
     groupRef.current?.position.set(position.x, position.y, position.z)
-    setPlayerPose({ x: position.x, z: position.z, yaw })
+    setPlayerPose({ x: position.x, y: position.y, z: position.z, yaw })
   }, [activeScene])
 
   useEffect(() => {
@@ -207,8 +204,7 @@ export function Player({ reducedMotion, orbitRef, keysRef }: {
       start,
       projectMovement(readInput(keysRef.current), orbitRef.current.yaw),
       dt,
-      colliders,
-      bounds,
+      worldModel,
     )
     stateRef.current = next
     const displayedYaw = easeFacing(displayedYawRef.current, next.yaw, dt, reducedMotion)
@@ -279,7 +275,7 @@ export function Player({ reducedMotion, orbitRef, keysRef }: {
       kneeRightRef.current.rotation.x = Math.max(0, legRight) * 0.6 + cheer * 0.2
     }
 
-    setPlayerPose({ x: next.position.x, z: next.position.z, yaw: displayedYaw })
+    setPlayerPose({ x: next.position.x, y: next.position.y, z: next.position.z, yaw: displayedYaw })
   })
 
   return (
