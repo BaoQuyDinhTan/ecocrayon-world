@@ -10,7 +10,7 @@ import { useActiveSave, useActiveScene, useSession } from '../../game/session'
 import { getAsset } from '../assets/registry'
 import { artPalette } from '../../theme'
 import { MERGED_MESHES } from '../village/buildings/shared'
-import { FACTORY_WALL_BLOCKERS, FACTORY_WALL_HEIGHT } from '../collision/worldModels'
+import { FACTORY_WALL_HEIGHT, FACTORY_WALL_RENDER_BOXES } from '../collision/worldModels'
 import { Station } from './Station'
 
 const ROOM_WIDTH = FACTORY_BOUNDS.maxX - FACTORY_BOUNDS.minX
@@ -21,7 +21,8 @@ const STATION_Z = -3.4
 /**
  * The walkable factory interior. Static room geometry is merged into four
  * instanced batches; stations stay separate because their machines animate.
- * The invisible camera blockers and station colliders remain the authority.
+ * Wall slabs render from the same model solids the player collides with; the
+ * camera blocker migration remains 11B.1 work.
  */
 export function FactoryRoom() {
   getAsset('generated.stage.factory')
@@ -62,7 +63,7 @@ export function FactoryRoom() {
             ))}
 
             {/* layered walls */}
-            {FACTORY_WALL_BLOCKERS.map(({ position, size }, index) => (
+            {FACTORY_WALL_RENDER_BOXES.map(({ position, size }, index) => (
               <group key={index}>
                 <Box position={position} scale={size} color={artPalette.plaster} />
                 <Box

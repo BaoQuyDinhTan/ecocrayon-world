@@ -1,7 +1,12 @@
 import { expect, it } from 'vitest'
 import { sceneCameraBlockerBoxes } from '../../../src/engine/camera/cameraBlockers'
 import { distanceToPoint } from '../../../src/engine/collision/colliders'
+import {
+  FACTORY_MODEL,
+  FACTORY_WALL_RENDER_BOXES,
+} from '../../../src/engine/collision/worldModels'
 import { FACTORY_CAMERA_BLOCKERS, FACTORY_COLLIDERS } from '../../../src/engine/factory/roomColliders'
+import { stepPlayer } from '../../../src/engine/player/stepPlayer'
 import {
   FACTORY_BOUNDS,
   FACTORY_DOOR,
@@ -9,7 +14,7 @@ import {
   FACTORY_STATIONS,
   nearestFactoryInteraction,
 } from '../../../src/game/factory'
-import type { Collider } from '../../../src/game/types'
+import type { Collider, PlayerState } from '../../../src/game/types'
 
 /** Separation between two collider footprints; > 0 means they do not overlap. */
 function footprintGap(a: Collider, b: Collider): number {
@@ -80,4 +85,57 @@ it('builds camera blockers from the walls and stands, never the floor', () => {
   }
   expect(sceneCameraBlockerBoxes('factory', true)).toEqual(FACTORY_CAMERA_BLOCKERS)
   expect(sceneCameraBlockerBoxes('village', true)).not.toEqual(FACTORY_CAMERA_BLOCKERS)
+})
+
+function walkFactory(start: PlayerState, frames: number): PlayerState {
+  let player = start
+  for (let frame = 0; frame < frames; frame += 1) {
+    player = stepPlayer(player, { moveX: 0, moveZ: 1, run: false }, 0.05, FACTORY_MODEL)
+  }
+  return player
+}
+
+it('models every factory wall exactly at the approved shell', () => {
+  const walls = new Map(
+    FACTORY_MODEL.solids
+      .filter(({ category }) => category === 'wall')
+      .map(({ id, shape }) => [id, shape]),
+  )
+  expect(walls.size).toBe(5)
+  expect(walls.get('factory.wall.north')).toEqual({ kind: 'box', x: 0, z: -5, hw: 7.2, hd: 0.15 })
+  expect(walls.get('factory.wall.south.west')).toEqual({ kind: 'box', x: -4.1, z: 5, hw: 2.9, hd: 0.15 })
+  expect(walls.get('factory.wall.south.east')).toEqual({ kind: 'box', x: 4.1, z: 5, hw: 2.9, hd: 0.15 })
+  expect(walls.get('factory.wall.east')).toEqual({ kind: 'box', x: 7, z: 0, hw: 0.15, hd: 5 })
+  expect(walls.get('factory.wall.west')).toEqual({ kind: 'box', x: -7, z: 0, hw: 0.15, hd: 5 })
+})
+
+it('renders the same five wall slabs that collide', () => {
+  expect(FACTORY_WALL_RENDER_BOXES).toEqual([
+    { position: [0, 2, -5], size: [14.4, 4, 0.3] },
+    { position: [-4.1, 2, 5], size: [5.8, 4, 0.3] },
+    { position: [4.1, 2, 5], size: [5.8, 4, 0.3] },
+    { position: [7, 2, 0], size: [0.3, 4, 10] },
+    { position: [-7, 2, 0], size: [0.3, 4, 10] },
+  ])
+})
+
+it('leaves the doorway centre free and blocks the wall centreline at the face', () => {
+  for (const solid of FACTORY_MODEL.solids.filter(({ category }) => category === 'wall')) {
+    expect(distanceToPoint(solid.shape, { x: 0, z: 5 })).toBeGreaterThanOrEqual(0.4)
+  }
+
+  const doorway = walkFactory({
+    position: { x: 0, y: 0, z: 3.5 },
+    velocity: { x: 0, z: 0 },
+    yaw: 0,
+  }, 80)
+  expect(doorway.position.z).toBeCloseTo(5, 5)
+  expect(nearestFactoryInteraction({ x: doorway.position.x, z: doorway.position.z }, 0)).toBe('door')
+
+  const wall = walkFactory({
+    position: { x: 4.1, y: 0, z: 3.5 },
+    velocity: { x: 0, z: 0 },
+    yaw: 0,
+  }, 80)
+  expect(wall.position.z).toBeCloseTo(4.45, 5)
 })

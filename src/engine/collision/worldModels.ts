@@ -261,6 +261,17 @@ const FACTORY_WALL_SOLIDS: readonly SolidVolume[] = [
   wallSolid('factory.wall.west', FACTORY_BOUNDS.minX, 0, WALL_THICKNESS / 2, ROOM_DEPTH / 2),
 ]
 
+/** Visual wall slabs, derived from the same solids the player collides with. */
+export const FACTORY_WALL_RENDER_BOXES: readonly LayoutBox[] = FACTORY_WALL_SOLIDS.map(
+  ({ bottom, top, shape }) => {
+    if (shape.kind !== 'box') throw new Error('factory wall solid must be a box')
+    return {
+      position: [shape.x, (bottom + top) / 2, shape.z],
+      size: [shape.hw * 2, top - bottom, shape.hd * 2],
+    }
+  },
+)
+
 const FACTORY_STATION_SOLIDS: readonly SolidVolume[] = FACTORY_STATIONS.map(({ id, x, z }) => ({
   id: `factory.station.${id}`,
   shape: { kind: 'box', x, z, hw: FACTORY_STATION_HALF_WIDTH, hd: FACTORY_STATION_HALF_DEPTH },
