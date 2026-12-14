@@ -992,3 +992,15 @@ revisit 1/1. Full journey not rerun in this fix round.
   typecheck, lint, build pass; garden E2E 2/2. Factory E2E was not rerun because
   the round-2 changes do not affect factory gameplay assertions (11A.6 owns the
   full browser gate).
+
+
+## 2026-12-14 — Stage 11A.6 browser collision and step evidence
+
+- Added `tests/e2e/collision.spec.ts`, `tests/e2e/steps.spec.ts` and the frame-accurate `helpers/collision.ts`; both are in the `chromium-hooks` testMatch.
+- Real keyboard/mouse routes now prove locked-gate, garden can/bed/fence, factory exterior crate, factory walls/corner/station/door, studio bench/planter, gallery bench/corner, published door routes, five door step stacks, and the factory threshold.
+- Derived `playerPosition().y` is exposed read-only; durable save positions remain y=0.
+- Collision debug overlay now renders cyan route waypoints from `VILLAGE_ROUTE_PATHS`/`FACTORY_ROUTE_PATHS`.
+- `CAPTURE_EVIDENCE=1` produced E02/E04/E05/E09/E10/E12 after images at 1280×720 and 1920×1080; supplied human screenshots are the before set.
+- Results: 13/13 new browser tests passed; full unit suite 71 files / 842 tests passed with `NODE_OPTIONS=--no-experimental-webstorage`; typecheck, lint and build passed.
+- Software-GL note: the collision/steps specs run with `trace: off` because trace capture races context teardown on this host. The factory file retains its evidence-based 150 s ceiling.
+- Next: independent 11A.6 review, then 11B camera.

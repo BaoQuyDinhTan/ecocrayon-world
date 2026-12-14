@@ -351,18 +351,18 @@ still reachable; station interactions are unchanged; threshold is walkable.
 **Acceptance:** no penetration/tunnelling; wall sliding works; steps lift; both
 viewport sizes captured; no console errors; no hook mutation.
 
-- [ ] **Step 1: Write failing E2E.** Seed a valid current save only where a
+- [x] **Step 1: Write failing E2E.** Seed a valid current save only where a
   segment needs a zone (fixtures may seed; no hook mutation). Use `walkTo` to a
   staging point, hold W+Shift/diagonal toward the target, sample every frame, and
   assert distance to each solid ≥ 0.4 − ε. Add step y assertions.
-- [ ] **Step 2: Run** `npx playwright test tests/e2e/collision.spec.ts tests/e2e/steps.spec.ts --project=chromium-hooks`.
+- [x] **Step 2: Run** `npx playwright test tests/e2e/collision.spec.ts tests/e2e/steps.spec.ts --project=chromium-hooks`.
   Expected: fail on old props or old y.
-- [ ] **Step 3: Capture the before set** from the `stage-10` worktree for E02,
+- [x] **Step 3: Capture the before set** from the `stage-10` worktree for E02,
   E04, E05, E09, E10, E12 at 1280×720 and 1920×1080; capture the after set once
   the tests pass.
-- [ ] **Step 4: Run** both specs; inspect screenshots; verify routes to every
+- [x] **Step 4: Run** both specs; inspect screenshots; verify routes to every
   anchor. Expected: PASS.
-- [ ] **Step 5: Commit** `test: prove collision boundaries and step traversal`.
+- [x] **Step 5: Commit** `test: prove collision boundaries and step traversal`.
 
 ---
 

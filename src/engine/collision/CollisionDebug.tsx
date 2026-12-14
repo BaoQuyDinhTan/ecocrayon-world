@@ -4,6 +4,7 @@ import { useRef } from 'react'
 import { DoubleSide } from 'three'
 import type { Group } from 'three'
 import { getPlayerPose } from '../player/pose'
+import { FACTORY_ROUTE_PATHS, VILLAGE_ROUTE_PATHS, type RoutePath } from '../worldRoutes'
 import { collisionDebugEnabled } from './debugFlag'
 import type { CameraVolume, Footprint, InteractionClearance, SolidVolume, WalkableSurface, WorldModel } from './modelTypes'
 
@@ -12,6 +13,7 @@ const WALKABLE_COLOUR = '#3f9e58'
 const CAMERA_COLOUR = '#3f6fd6'
 const KEEP_INSIDE_COLOUR = '#28a8b8'
 const CLEARANCE_COLOUR = '#e0b72f'
+const ROUTE_COLOUR = '#2fd4e8'
 const PLAYER_COLOUR = '#ffffff'
 
 const DEBUG_DEPTH = 1000
@@ -98,9 +100,33 @@ function ClearanceDebug({ clearance }: { clearance: InteractionClearance }) {
   )
 }
 
-function legendText(model: WorldModel): string {
+/** Cyan waypoint marker on the same route data the clearance audit walks. */
+function RouteDebug({ id, point }: { id: string; point: { x: number; z: number } }) {
+  return (
+    <mesh
+      name={id}
+      position={[point.x, 0.06, point.z]}
+      rotation={[-Math.PI / 2, 0, 0]}
+      renderOrder={DEBUG_DEPTH}
+    >
+      <ringGeometry args={[0.1, 0.16, 18]} />
+      <meshBasicMaterial color={ROUTE_COLOUR} side={DoubleSide} {...debugMaterial} />
+    </mesh>
+  )
+}
+
+function routeDebugList(model: WorldModel): readonly RoutePath[] {
+  return model.scene === 'factory' ? FACTORY_ROUTE_PATHS : VILLAGE_ROUTE_PATHS
+}
+
+function waypointCount(routes: readonly RoutePath[]): number {
+  return routes.reduce((total, route) => total + route.points.length, 0)
+}
+
+function legendText(model: WorldModel, routes: readonly RoutePath[]): string {
   return `solids ${model.solids.length} · walkable ${model.surfaces.length}`
     + ` · camera ${model.cameraVolumes.length} · clearance ${model.interactionClearances.length}`
+    + ` · routes ${waypointCount(routes)}`
 }
 
 function PlayerFootprint() {
@@ -127,6 +153,7 @@ function PlayerFootprint() {
 export function CollisionDebug({ model }: { model: WorldModel }) {
   const search = typeof window === 'undefined' ? '' : window.location.search
   if (!collisionDebugEnabled(import.meta.env.DEV, import.meta.env.VITE_TEST_HOOKS, search)) return null
+  const routes = routeDebugList(model)
 
   return (
     <group name="collision-debug">
@@ -136,6 +163,9 @@ export function CollisionDebug({ model }: { model: WorldModel }) {
       {model.interactionClearances.map((clearance) => (
         <ClearanceDebug key={clearance.id} clearance={clearance} />
       ))}
+      {routes.flatMap((route) => route.points.map((point, index) => (
+        <RouteDebug key={`${route.id}.${index}`} id={`route.${route.id}.${index}`} point={point} />
+      )))}
       <PlayerFootprint />
       <Html position={[0, 3.4, 0]} center style={{ pointerEvents: 'none' }}>
         <div
@@ -152,7 +182,7 @@ export function CollisionDebug({ model }: { model: WorldModel }) {
             whiteSpace: 'nowrap',
           }}
         >
-          {legendText(model)}
+          {legendText(model, routes)}
         </div>
       </Html>
     </group>

@@ -4,6 +4,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { CollisionDebug } from '../../../src/engine/collision/CollisionDebug'
 import { FACTORY_MODEL, VILLAGE_MODEL } from '../../../src/engine/collision/worldModels'
+import { FACTORY_ROUTE_PATHS, VILLAGE_ROUTE_PATHS } from '../../../src/engine/worldRoutes'
 import { resetPlayerPose, setPlayerPose } from '../../../src/engine/player/pose'
 
 interface FakeGroup {
@@ -140,9 +141,11 @@ it.each([
     root.render(<CollisionDebug model={model} />)
   })
 
+  const routes = model.scene === 'factory' ? FACTORY_ROUTE_PATHS : VILLAGE_ROUTE_PATHS
+  const routePoints = routes.reduce((total, route) => total + route.points.length, 0)
   expect(descriptorNodes('mesh')).toHaveLength(
     model.solids.length + model.surfaces.length + model.cameraVolumes.length
-      + model.interactionClearances.length + 1,
+      + model.interactionClearances.length + routePoints + 1,
   )
   expect(materialCount('#d64545')).toBe(model.solids.length)
   expect(materialCount('#3f9e58')).toBe(model.surfaces.length)
@@ -151,6 +154,7 @@ it.each([
   expect(materialCount('#28a8b8'))
     .toBe(model.cameraVolumes.filter(({ mode }) => mode === 'keep-inside').length)
   expect(materialCount('#e0b72f')).toBe(model.interactionClearances.length)
+  expect(materialCount('#2fd4e8')).toBe(routePoints)
   expect(materialCount('#ffffff')).toBe(1)
 
   const positionedMeshes = descriptorNodes('mesh').filter((mesh) => mesh.dataset.position !== undefined)
@@ -161,6 +165,7 @@ it.each([
   expect(legend?.textContent).toContain(`walkable ${model.surfaces.length}`)
   expect(legend?.textContent).toContain(`camera ${model.cameraVolumes.length}`)
   expect(legend?.textContent).toContain(`clearance ${model.interactionClearances.length}`)
+  expect(legend?.textContent).toContain(`routes ${routePoints}`)
 
   setPlayerPose({ x: 1, y: 0.16, z: 2, yaw: 0 })
   act(() => {
