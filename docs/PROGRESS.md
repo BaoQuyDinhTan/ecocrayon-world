@@ -1012,3 +1012,10 @@ revisit 1/1. Full journey not rerun in this fix round.
 - Reframed E02 and E04 after shots with a real mouse orbit; added review-scaled 1280×720 and 1920×1080 pairs for the supplied human `before` screenshots.
 - Results on HEAD: new specs 14/14 passed; unit suite 72 files / 843 tests passed with `NODE_OPTIONS=--no-experimental-webstorage`; typecheck and lint passed. Garden (2/2) and factory (4/4) passed earlier on this branch; a later combined rerun on the degraded software-GL host hit intermittent movement stalls and timeouts, and full-journey still stalls in the walk helper near the garden gate.
 - No gameplay code changed in this follow-up. Existing helper navigation flakiness remains a follow-up concern; browser specs use `trace: off` because trace capture races software-GL teardown on this host.
+
+## 2026-12-14 — Stage 11A exit gate
+
+- Independent A6 review findings addressed: `testMatch` anchored to `.spec.ts` (Playwright collection now lists 42 tests), console/page-error guards, route/debug coverage, shared engine constants + parity test, locked-gate contact, model-derived risers, wall-slide, before/after evidence pairs with explicit same-pose recapture waiver.
+- Added the north-side garden dogleg to `VILLAGE_ROUTE_PATHS` and staged older E2E approach points around the new solid props/steps. `walkTo` timeout raised to 60 s for software-GL simulation headroom; factory/full-journey ceilings are evidence-based. No assertions weakened.
+- Final 11A results: collision+steps 14/14 (6.2 min); factory 4/4, garden 2/2, full journey 1/1 (12.9 min combined); unit 72 files / 843 tests; `NODE_OPTIONS=--no-experimental-webstorage npm run verify` (coverage 99.09% statements, build); asset audit 0; typecheck/lint pass.
+- Stage 11A verified. Next: 11B camera.
