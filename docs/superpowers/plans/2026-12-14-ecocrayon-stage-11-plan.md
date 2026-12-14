@@ -185,24 +185,25 @@ or a reviewer. Each gets an explicit test in the owning task.
 model with a stable id/class; no renderer is required to change yet; debug overlay
 is visible only under `?collisionDebug=1` in DEV/hooks builds.
 
-- [ ] **Step 1: Write the failing model audit test.** Assert:
+- [x] **Step 1: Write the failing model audit test.** Assert:
   - every `SolidVolume.id` is unique;
-  - `VILLAGE_MODEL.solids` contains the five buildings, garden fence/pillars,
-    tree trunks, and factory stations/walls after migration;
+  - `VILLAGE_MODEL.solids` contains the four walled hero buildings, garden
+    fence/pillars and tree trunks, and `FACTORY_MODEL.solids` contains the
+    stations/walls after migration;
   - every walkable top is > 0 and ≤ 0.30 m above its base;
   - `FACTORY_MODEL.cameraVolumes` contains a `keep-inside` room volume and a
     ceiling blocker;
   - `modelForScene('village', false).solids` includes the gate bar and
     `modelForScene('village', true)` does not.
-- [ ] **Step 2: Run** `npm run test -- tests/unit/engine/collisionModel.test.ts -v`.
+- [x] **Step 2: Run** `npm run test -- tests/unit/engine/collisionModel.test.ts -v`.
   Expected: FAIL on missing module/entries.
-- [ ] **Step 3: Implement the types, models and debug component.** Derive the
+- [x] **Step 3: Implement the types, models and debug component.** Derive the
   models from the existing constants; keep `VILLAGE_COLLIDERS`/`FACTORY_COLLIDERS`
   as temporary derived exports until downstream tasks migrate. Render
   `<CollisionDebug model={...}/>` from `World` only when
   `import.meta.env.DEV || VITE_TEST_HOOKS === '1'` and `?collisionDebug=1`.
-- [ ] **Step 4: Run the test; run typecheck/lint.** Expected: PASS.
-- [ ] **Step 5: Commit** `feat: add stage 11 world collision model`.
+- [x] **Step 4: Run the test; run typecheck/lint.** Expected: PASS.
+- [x] **Step 5: Commit** `feat: add stage 11 world collision model`.
 
 ### Task 11A.2 — Robust substepped solver
 
@@ -219,18 +220,18 @@ is visible only under `?collisionDebug=1` in DEV/hooks builds.
 **Acceptance:** sprint/diagonal/thin-wall/corner/overlap cases never penetrate;
 wall sliding remains; exact-boundary starts do not jitter; output finite.
 
-- [ ] **Step 1: Add failing tests** for: 6 u/s diagonal into a 0.10 m-thick box;
+- [x] **Step 1: Add failing tests** for: 6 u/s diagonal into a 0.10 m-thick box;
   two adjacent boxes with a 0.05 m overlap; a corner approached from both axes;
   a start exactly on the expanded boundary; a circle+box pair; a 2 s delta spike.
   Assert `distanceToCollider(position, solid) >= radius - 1e-6` after every
   case.
-- [ ] **Step 2: Run** `npm run test -- tests/unit/engine/resolve.test.ts -v`.
+- [x] **Step 2: Run** `npm run test -- tests/unit/engine/resolve.test.ts -v`.
   Expected: at least the thin-wall/overlap cases FAIL.
-- [ ] **Step 3: Implement substepping + iterative push-out** while keeping the
+- [x] **Step 3: Implement substepping + iterative push-out** while keeping the
   X-then-Z axis order for sliding. Do not change bounds semantics.
-- [ ] **Step 4: Run focused + `stepPlayer` suites.** Expected: PASS, no existing
+- [x] **Step 4: Run focused + `stepPlayer` suites.** Expected: PASS, no existing
   simple-case regression.
-- [ ] **Step 5: Commit** `fix: make collision resolution robust at sprint speed`.
+- [x] **Step 5: Commit** `fix: make collision resolution robust at sprint speed`.
 
 ### Task 11A.3 — Vertical traversal and derived player Y
 
@@ -253,17 +254,17 @@ risers or is solid; a 0.54 m garden bed blocks; walking off settles to ground;
 the camera pivot follows; save positions stay y = 0; practice byte-identity
 holds.
 
-- [ ] **Step 1: Write failing tests.** Build a 0.16 m step and a 0.40 m step;
+- [x] **Step 1: Write failing tests.** Build a 0.16 m step and a 0.40 m step;
   assert y = 0.16 on the first, blocked on the second; assert `position.y` never
   changes `SaveState.world.positions`; assert the camera pivot uses `y + 1.4`
   (pure helper) and no NaN.
-- [ ] **Step 2: Run** `npm run test -- tests/unit/engine/stepTraversal.test.ts tests/unit/engine/stepPlayer.test.ts -v`.
+- [x] **Step 2: Run** `npm run test -- tests/unit/engine/stepTraversal.test.ts tests/unit/engine/stepPlayer.test.ts -v`.
   Expected: FAIL on missing `surfaceHeightAt`/y.
-- [ ] **Step 3: Implement** surface sampling and vertical filtering; add `y` to
+- [x] **Step 3: Implement** surface sampling and vertical filtering; add `y` to
   the engine pose (not SaveState); update `Player`/`CameraRig`.
-- [ ] **Step 4: Run focused tests + `git diff` check for save writes.** Expected:
+- [x] **Step 4: Run focused tests + `git diff` check for save writes.** Expected:
   PASS; no new persisted field.
-- [ ] **Step 5: Commit** `feat: add derived step traversal for the player`.
+- [x] **Step 5: Commit** `feat: add derived step traversal for the player`.
 
 ### Task 11A.4 — Village solids, steps and prop descriptors
 

@@ -895,3 +895,36 @@ The final both-project run is the release gate; results are appended below.
 - Approved copy restored; painting reload proof; studio 56 px; settings-vs-
   practice comparison; manual acceptance guide added.
 - Next: final documentation commit and `stage-10` tag.
+
+### 2026-12-14 — Stage 11A foundation fix round 1
+
+Addressed all eight Important review findings and cheap Minors 9–14/16/17:
+- Factory walls: collision and rendered slabs now share `FACTORY_WALL_RENDER_BOXES`
+  (five exact wall segments); exact wall footprints, doorway clearance and
+  stop/reachability tests added.
+- Model audits now build independent factory camera expectations and assert every
+  interaction clearance circle is free of every solid.
+- Added a real practice-exit integration test proving a non-zero derived pose
+  leaves `SaveState.world.positions.*.y` at 0 and durable bytes unchanged.
+- Collision debug overlay is dynamically imported only in DEV/hooks builds, has a
+  dev-only count legend, and is excluded from the production bundle; production
+  E2E asserts `?collisionDebug=1` is ignored. Route waypoints stay deferred to
+  11A.6 when the clearance graph exists.
+- Debug component tests now assert descriptor counts, colours, positions and the
+  player-marker frame branch.
+- Step-down snaps to the highest lower surface; huge finite deltas are truncated
+  to a legal substep budget; concave-corner and inside-start solver cases plus
+  exact 0.30/0.3001 m and non-finite feet/body-height coverage added.
+- Corrected camera/player/model authority comments and recorded that 11A.4 owns
+  deriving/removing `VILLAGE_COLLIDERS` and 11B.1 owns camera model migration.
+- Plan checkboxes for Tasks 11A.1–11A.3 are checked; the garden wording now says
+  four walled buildings plus the fence/pillars.
+
+Verification: `npm run typecheck`, `npm run lint`, full unit suite
+(`NODE_OPTIONS=--no-experimental-webstorage`) 70 files / 806 tests; coverage
+99.08% statements / 97.14% branches / 100% functions / 99.86% lines; production
+Playwright project 2/2 (bundle contains no collision-debug or collisionDebug
+string). Node 26 still needs the webstorage workaround for plain `npm run test`.
+
+Fix commits: `d4469c0`, `79cd002`, `94706f2`, `da6ddcf`, `fb4bfc5`, `3741164`,
+`2c4e4dd`; docs commit recorded with this entry.
