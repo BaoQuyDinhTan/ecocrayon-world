@@ -98,6 +98,11 @@ function ClearanceDebug({ clearance }: { clearance: InteractionClearance }) {
   )
 }
 
+function legendText(model: WorldModel): string {
+  return `solids ${model.solids.length} · walkable ${model.surfaces.length}`
+    + ` · camera ${model.cameraVolumes.length} · clearance ${model.interactionClearances.length}`
+}
+
 function PlayerFootprint() {
   const ref = useRef<Group>(null)
   useFrame(() => {
@@ -147,8 +152,7 @@ export function CollisionDebug({ model }: { model: WorldModel }) {
             whiteSpace: 'nowrap',
           }}
         >
-          solids {model.solids.length} · walkable {model.surfaces.length} · camera{' '}
-          {model.cameraVolumes.length} · clearance {model.interactionClearances.length}
+          {legendText(model)}
         </div>
       </Html>
     </group>

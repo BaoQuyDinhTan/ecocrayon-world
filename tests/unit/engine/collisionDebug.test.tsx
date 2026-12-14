@@ -123,6 +123,15 @@ function materialCount(colour: string): number {
   return descriptorNodes('meshBasicMaterial').filter((node) => node.dataset.color === colour).length
 }
 
+it('renders nothing without the explicit query opt-in', async () => {
+  window.history.replaceState({}, '', '/')
+  await act(async () => {
+    root.render(<CollisionDebug model={VILLAGE_MODEL} />)
+  })
+  expect(descriptorNodes('mesh')).toHaveLength(0)
+  expect(container.querySelector('.collision-debug-legend')).toBeNull()
+})
+
 it.each([
   ['village', VILLAGE_MODEL],
   ['factory', FACTORY_MODEL],
