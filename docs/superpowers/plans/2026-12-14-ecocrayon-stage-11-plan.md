@@ -290,20 +290,20 @@ bench/planter/columns are solid; large bushes/stones are solid; flowers/grass ar
 decorative; every zone anchor/door/bed/can remains reachable by a clearance path;
 no new collider blocks a door prompt.
 
-- [ ] **Step 1: Write failing route/model tests.** For each anchor and garden
+- [x] **Step 1: Write failing route/model tests.** For each anchor and garden
   point, assert a free circle of 0.65 m and a BFS path from the plaza; assert the
   specific prop ids exist and are solid; assert the step ids exist and are
   walkable; assert decorative ids are not solid.
-- [ ] **Step 2: Run** focused tests. Expected: FAIL on missing entries/routes
+- [x] **Step 2: Run** focused tests. Expected: FAIL on missing entries/routes
   (garden bed centre may intentionally fail until the interaction edge is
   updated).
-- [ ] **Step 3: Implement** the prop descriptors and render props from them;
+- [x] **Step 3: Implement** the prop descriptors and render props from them;
   add step surfaces and interaction clearance entries; add
   `GARDEN_BED_APPROACH` at the free bed edge and route the trigger/E2E through
   it while the growth plot stays on `GARDEN_BED` (engine data only, no reducer
   change).
-- [ ] **Step 4: Run** focused tests + `layout`/`decor` suites. Expected: PASS.
-- [ ] **Step 5: Commit** `fix: give every solid village prop aligned collision`.
+- [x] **Step 4: Run** focused tests + `layout`/`decor` suites. Expected: PASS.
+- [x] **Step 5: Commit** `fix: give every solid village prop aligned collision`.
 
 ### Task 11A.5 — Factory walls, props and threshold
 
@@ -323,17 +323,17 @@ no new collider blocks a door prompt.
 door void; the avatar body stays inside the interior face; the door prompt is
 still reachable; station interactions are unchanged; threshold is walkable.
 
-- [ ] **Step 1: Write failing tests.** Assert wall solids exist on all four
+- [x] **Step 1: Write failing tests.** Assert wall solids exist on all four
   sides; assert a player moving to x = ±7 stops at the inner face minus radius;
   assert spawn clearance; assert the threshold surface; assert no station
   collider is pushed outside the room.
-- [ ] **Step 2: Run** focused tests. Expected: FAIL (current `FACTORY_COLLIDERS`
+- [x] **Step 2: Run** focused tests. Expected: FAIL (current `FACTORY_COLLIDERS`
   has only stations).
-- [ ] **Step 3: Implement** wall/prop solids and the interior clamp; add the
+- [x] **Step 3: Implement** wall/prop solids and the interior clamp; add the
   threshold surface; keep `FACTORY_SPAWN` unchanged.
-- [ ] **Step 4: Run** focused + `FactoryTrigger`/`FactoryPlayer` component tests.
+- [x] **Step 4: Run** focused + `FactoryTrigger`/`FactoryPlayer` component tests.
   Expected: PASS.
-- [ ] **Step 5: Commit** `fix: enclose factory locomotion inside its walls`.
+- [x] **Step 5: Commit** `fix: enclose factory locomotion inside its walls`.
 
 ### Task 11A.6 — Collision browser regression and before/after evidence
 
