@@ -377,8 +377,11 @@ function faceBoxPart(
 }
 
 function doorParts(door: VillageDoorDescriptor): readonly PropPart[] {
+  const along = door.normal.x !== 0 ? door.face.z : door.face.x
   return [
-    faceBoxPart(door.face, door.normal, door.trigger.x === door.face.x ? door.face.x : door.trigger.z, door.height / 2, -0.01, 0.18, door.width + 0.28, door.height + 0.16, artPalette.timberDark),
+    faceBoxPart(door.face, door.normal, along, door.height / 2, -0.01, 0.18, door.width + 0.28, door.height + 0.16, artPalette.timberDark),
+    faceBoxPart(door.face, door.normal, along, door.height / 2, 0.01, 0.14, door.width, door.height, artPalette.timber),
+    faceBoxPart(door.face, door.normal, along + door.width * 0.28, door.height * 0.48, 0.06, 0.04, 0.08, 0.08, artPalette.sun),
   ]
 }
 
