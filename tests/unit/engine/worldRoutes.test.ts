@@ -37,7 +37,9 @@ import {
   GARDEN_CAN_APPROACH,
   GARDEN_CAN_RADIUS,
   GARDEN_CAN_SPOUT_CENTER_X,
+  GARDEN_CAN_SPOUT_CENTER_Y,
   GARDEN_CAN_SPOUT_LENGTH,
+  GARDEN_CAN_TOP,
   GARDEN_CAN_SPOUT_RADIUS,
   GARDEN_CAN_SPOUT_TILT,
   GARDEN_INTERACT_RANGE,
@@ -443,6 +445,11 @@ describe('interaction clearance and routes', () => {
       + Math.sin(GARDEN_CAN_SPOUT_TILT) * GARDEN_CAN_SPOUT_LENGTH / 2
       + GARDEN_CAN_SPOUT_RADIUS
     expect(GARDEN_CAN_RADIUS).toBeGreaterThanOrEqual(spoutReach)
+    expect(GARDEN_CAN_TOP).toBeGreaterThanOrEqual(
+      GARDEN_CAN_SPOUT_CENTER_Y
+        + Math.cos(GARDEN_CAN_SPOUT_TILT) * GARDEN_CAN_SPOUT_LENGTH / 2
+        + GARDEN_CAN_SPOUT_RADIUS,
+    )
     expect(GARDEN_CAN_APPROACH.z).toBeGreaterThan(GARDEN_CAN.z)
     const can = solidById(VILLAGE_MODEL, 'village.garden.can')
     expect(can.shape.kind).toBe('circle')

@@ -30,6 +30,7 @@ import {
   GARDEN_CAN_HANDLE_Z,
   GARDEN_CAN_LOCAL,
   GARDEN_CAN_SPOUT_CENTER_X,
+  GARDEN_CAN_SPOUT_CENTER_Y,
   GARDEN_CAN_SPOUT_LENGTH,
   GARDEN_CAN_SPOUT_RADIUS,
   GARDEN_CAN_SPOUT_TILT,
@@ -200,7 +201,7 @@ export function Garden() {
               color={artPalette.waterDeep}
             />
             <Cylinder
-              position={[GARDEN_CAN_SPOUT_CENTER_X, 0.48, 0]}
+              position={[GARDEN_CAN_SPOUT_CENTER_X, GARDEN_CAN_SPOUT_CENTER_Y, 0]}
               rotation={[0, 0, GARDEN_CAN_SPOUT_TILT]}
               scale={[GARDEN_CAN_SPOUT_RADIUS, GARDEN_CAN_SPOUT_LENGTH, GARDEN_CAN_SPOUT_RADIUS]}
               color={artPalette.water}

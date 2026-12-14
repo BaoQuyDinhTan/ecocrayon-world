@@ -22,6 +22,7 @@ export const GARDEN_BED_HALF_DEPTH = GARDEN_BED_POST_OFFSET_Z + GARDEN_BED_POST_
 /** Authored watering-can parts; the solid covers the tilted spout reach. */
 export const GARDEN_CAN_BODY_RADIUS = 0.3
 export const GARDEN_CAN_SPOUT_CENTER_X = -0.36
+export const GARDEN_CAN_SPOUT_CENTER_Y = 0.48
 export const GARDEN_CAN_SPOUT_LENGTH = 0.55
 export const GARDEN_CAN_SPOUT_TILT = 0.8
 export const GARDEN_CAN_SPOUT_RADIUS = 0.05
@@ -34,7 +35,7 @@ export const GARDEN_CAN_RADIUS = Math.max(
     + GARDEN_CAN_SPOUT_RADIUS,
   GARDEN_CAN_HANDLE_Z + GARDEN_CAN_HANDLE_DEPTH / 2,
 )
-export const GARDEN_CAN_TOP = 0.7
+export const GARDEN_CAN_TOP = 0.73
 
 /** Approved gap between an interaction anchor and its solid prop. */
 export const GARDEN_APPROACH_MARGIN = 0.8
