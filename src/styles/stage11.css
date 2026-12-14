@@ -62,3 +62,40 @@
 @media (max-width: 960px) {
   .world-screen > .hud-factory-progress { grid-area: 3 / 1; }
 }
+
+/* Studio workspace */
+.studio-card { width: min(100%, 76rem); }
+.studio-body.studio-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 18rem;
+  gap: 14px 16px;
+  align-items: start;
+  min-height: 0;
+}
+.studio-canvas-column { display: grid; justify-items: center; gap: 6px; min-width: 0; min-height: 0; }
+.studio-workspace .studio-canvas {
+  width: min(100%, 900px, calc((100dvh - 17rem) * 1.5)) !important;
+  height: auto !important;
+  max-height: calc(100dvh - 17rem);
+  margin-inline: auto;
+}
+.studio-rail { min-width: 0; }
+.studio-toolbar { display: grid; gap: 8px; }
+.studio-tool-group { display: grid; gap: 5px; padding: 8px; border: 1px solid var(--notebook-seam); border-radius: 12px; background: color-mix(in srgb, var(--notebook-paper) 55%, transparent); }
+.studio-tool-group h3 { margin: 0; color: var(--notebook-quiet); font-size: .68rem; letter-spacing: .05em; text-transform: uppercase; }
+.studio-palette { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+.studio-workspace .studio-swatch { position: relative; display: grid; justify-items: center; gap: 2px; min-width: 0; min-height: 56px; padding: 3px 2px; font-size: .5rem; line-height: 1.05; text-align: center; }
+.studio-swatch-name { min-width: 0; overflow-wrap: anywhere; }
+.studio-selected-mark { position: absolute; top: 1px; right: 1px; width: 12px !important; height: 12px !important; }
+.studio-workspace .studio-tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+.studio-workspace .studio-brush { display: grid; justify-items: center; gap: 2px; min-width: 0; min-height: 56px; padding: 4px 2px; font-size: .58rem; }
+.studio-brush-dot { display: block; border-radius: 50%; background: var(--notebook-ink); }
+.studio-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+.studio-actions button { min-width: 0; min-height: 48px; padding: 4px; font-size: .62rem; line-height: 1.1; white-space: normal; }
+.studio-actions .studio-clear { grid-column: 1 / -1; }
+.studio-footer { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; min-height: 56px; }
+.studio-footer .studio-status { flex: 1 1 12rem; min-height: 1.2rem; margin: 0; }
+.studio-footer .studio-close { position: static; background: transparent; }
+@media (max-width: 900px) {
+  .studio-body.studio-workspace { grid-template-columns: minmax(0, 1fr); }
+}

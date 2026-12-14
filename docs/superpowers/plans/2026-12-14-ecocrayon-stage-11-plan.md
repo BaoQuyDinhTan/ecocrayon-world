@@ -744,12 +744,12 @@ console errors.
 **Acceptance:** canvas substantially larger; heading/tools/status/close fit; no
 scroll at both sizes; logical 900×600 export unchanged; 900×600 at 1080p.
 
-- [ ] **Step 1: Write failing E2E** asserting the rendered canvas bounding box at
+- [x] **Step 1: Write failing E2E** asserting the rendered canvas bounding box at
   both sizes and no clipped close/save.
-- [ ] **Step 2: Run** the E2E. Expected: FAIL (canvas ~418 px wide at 720p).
-- [ ] **Step 3: Implement** the workspace grid and responsive sizing.
-- [ ] **Step 4: Run** E2E + component tests. Expected: PASS.
-- [ ] **Step 5: Commit** `feat: enlarge the studio canvas and workspace`.
+- [x] **Step 2: Run** the E2E. Expected: FAIL (canvas ~418 px wide at 720p).
+- [x] **Step 3: Implement** the workspace grid and responsive sizing.
+- [x] **Step 4: Run** E2E + component tests. Expected: PASS.
+- [x] **Step 5: Commit** `feat: enlarge the studio canvas and workspace`.
 
 ### Task 11F.2 — Grouped tools, labels, brush previews and feedback
 
@@ -770,12 +770,12 @@ scroll at both sizes; logical 900×600 export unchanged; 900×600 at 1080p.
 state clear; brush sizes visible as dots; save success/failure visible; clear
 confirms non-empty; keyboard/mouse; blank/duplicate/practice protections intact.
 
-- [ ] **Step 1: Write failing component tests** for groups/labels/visible names,
+- [x] **Step 1: Write failing component tests** for groups/labels/visible names,
   brush dot sizes, selected/eraser states, clear confirm and save feedback.
-- [ ] **Step 2: Run** focused tests. Expected: FAIL.
-- [ ] **Step 3: Implement** the toolbar/rail and feedback.
-- [ ] **Step 4: Run** focused + studio E2E. Expected: PASS.
-- [ ] **Step 5: Commit** `feat: redesign studio tools and feedback`.
+- [x] **Step 2: Run** focused tests. Expected: FAIL.
+- [x] **Step 3: Implement** the toolbar/rail and feedback.
+- [x] **Step 4: Run** focused + studio E2E. Expected: PASS.
+- [x] **Step 5: Commit** `feat: redesign studio tools and feedback`.
 
 ### Task 11F.3 — Studio keyboard/mouse and both-size evidence
 
@@ -788,11 +788,11 @@ confirms non-empty; keyboard/mouse; blank/duplicate/practice protections intact.
 error path; focus trap/restore; no clipping; practice save disabled; existing
 WebP/painting tests pass.
 
-- [ ] **Step 1: Write failing E2E** for both sizes and interaction paths.
-- [ ] **Step 2: Run** the E2E. Expected: FAIL on old layout.
-- [ ] **Step 3: Fix** regressions.
-- [ ] **Step 4: Run** studio specs + a11y. Expected: PASS.
-- [ ] **Step 5: Commit** `test: prove the studio workspace at both sizes`.
+- [x] **Step 1: Write failing E2E** for both sizes and interaction paths.
+- [x] **Step 2: Run** the E2E. Expected: FAIL on old layout.
+- [x] **Step 3: Fix** regressions.
+- [x] **Step 4: Run** studio specs + a11y. Expected: PASS.
+- [x] **Step 5: Commit** `test: prove the studio workspace at both sizes`.
 
 ---
 

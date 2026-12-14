@@ -1049,3 +1049,11 @@ revisit 1/1. Full journey not rerun in this fix round.
 - Replaced bottom dots with a left contextual eight-row process rail: number, station name, done/current/upcoming state, current education line, `x/8 bước`, `aria-current="step"` and one polite live region.
 - Updated factory progress/Station unit tests; full unit suite 74 files / 847 tests passed; typecheck/lint pass.
 - Next: 11F studio workspace.
+
+## 2026-12-14 — Stage 11F Art Studio workspace
+
+- Reworked the studio into a two-column workspace: large responsive 3:2 canvas (target 640×427 at 720p, 900×600 at 1080p), 18 rem tool rail, and pinned footer save/close actions.
+- Tools grouped into Màu sáp (4×2 labelled swatches with selected check), Cỡ cọ (visual dots + labels), and Công cụ (eraser/undo/clear). Eraser has explicit active copy; clear confirmation and save status remain.
+- Logical 900×600 canvas, stroke model, undo, WebP/duplicate/blank protection and practice isolation untouched.
+- Studio unit tests 10/10; typecheck/lint pass.
+- Next: 11G gallery.
