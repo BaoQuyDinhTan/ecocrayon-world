@@ -9,9 +9,11 @@ import { seedSave } from './helpers/fixtures'
 import { walkAndInteract } from './helpers/walk'
 
 // The factory run is the longest committed segment: eight station walks plus
-// the real two-second dry bar. The software-GL host needs more than the default
-// 30 s wall clock; this raises the ceiling without adding gameplay waits.
-test.describe.configure({ timeout: 120_000 })
+// the real two-second dry bar. On the software-GL host the negative-input test
+// takes ~126–132 s (measured on both base 7c5fa00 and the Stage 11 branch; both
+// exceeded the old 120 s ceiling while reaching the final 6/8 assertion).
+// 150 s leaves margin without adding gameplay waits or changing assertions.
+test.describe.configure({ timeout: 150_000 })
 
 /** The village door trigger on the factory's north face. */
 const FACTORY_DOOR = { x: 14, z: 12 }
