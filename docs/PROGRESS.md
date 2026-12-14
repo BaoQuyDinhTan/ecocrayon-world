@@ -967,3 +967,6 @@ suite 71 files / 841 tests with `NODE_OPTIONS=--no-experimental-webstorage`;
 typecheck, lint, build, coverage (99.08% statements / 96.98% branches / 100%
 functions / 99.86% lines) pass. E2E: factory 4/4, garden 2/2, persistence 4/4,
 revisit 1/1. Full journey not rerun in this fix round.
+- Final test commit `600816f` pins each riser's relative rise to
+  `MAX_STEP_UP`, asserts the 0.32 m landing is not a direct ground step, and
+  keeps the full suite at 841 tests / 71 files.
