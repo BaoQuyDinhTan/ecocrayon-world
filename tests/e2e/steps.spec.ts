@@ -4,11 +4,12 @@ import { FACTORY_SPAWN } from '../../src/game/factory'
 import type { SaveState } from '../../src/game/types'
 import { enterZone } from '../../src/game/world'
 import { distanceToCollider, PLAYER_RADIUS } from '../../src/engine/collision/colliders'
-import { FACTORY_MODEL, VILLAGE_MODEL } from '../../src/engine/collision/worldModels'
+import { FACTORY_MODEL, FACTORY_THRESHOLD, VILLAGE_MODEL } from '../../src/engine/collision/worldModels'
 import { VILLAGE_DOORS } from '../../src/engine/village/doors'
 import { ZONE_ANCHORS } from '../../src/engine/worldLayout'
 import { factoryReadySave, galleryReadySave, gardenReadySave } from '../fixtures/saves'
 import { seedSave } from './helpers/fixtures'
+import { collectConsoleErrors } from './helpers/console'
 import { walkTo } from './helpers/walk'
 import {
   captureEvidence,
@@ -23,10 +24,22 @@ import {
 test.describe.configure({ timeout: 180_000 })
 test.use({ trace: 'off' })
 
+const consoleErrors: string[] = []
+test.beforeEach(({ page }) => {
+  consoleErrors.length = 0
+  collectConsoleErrors(page, consoleErrors)
+})
+test.afterEach(() => {
+  expect(consoleErrors).toEqual([])
+})
+
 const CONTACT_MIN = PLAYER_RADIUS - CONTACT_EPSILON
 const SCHOOL_STEP = VILLAGE_DOORS.school
 const FACTORY_STEP = VILLAGE_DOORS.factory
 const GALLERY_STEP = VILLAGE_DOORS.gallery
+const SCHOOL_RISER = SCHOOL_STEP.step.riserHeight
+const FACTORY_RISER = FACTORY_STEP.step.riserHeight
+const GALLERY_RISER = GALLERY_STEP.step.riserHeight
 const FACTORY_APPROACH = ZONE_ANCHORS.factory
 
 async function continueFromTitle(
@@ -85,6 +98,15 @@ function ySample(recorder: ContactRecorder, target: number, tolerance = 1e-3): n
   return hit?.y ?? null
 }
 
+function expectRisers(recorder: ContactRecorder, riser: number): void {
+  expect(ySample(recorder, riser)).not.toBeNull()
+  expect(ySample(recorder, riser * 2)).not.toBeNull()
+  const lower = recorder.samples.findIndex((sample) => Math.abs(sample.y - riser) <= 1e-3)
+  const upper = recorder.samples.findIndex((sample) => Math.abs(sample.y - riser * 2) <= 1e-3)
+  expect(lower).toBeGreaterThanOrEqual(0)
+  expect(upper).toBeGreaterThan(lower)
+}
+
 function expectNoPenetration(recorder: ContactRecorder): void {
   expect(recorder.frames).toBeGreaterThan(10)
   expect(recorder.violations).toEqual([])
@@ -98,7 +120,7 @@ function expectGroundY(save: SaveState | null, scene: 'village' | 'factory'): vo
 }
 
 test.describe('step traversal', () => {
-  test('school door stack lifts 0.16 then 0.32 and settles to the flat ground', async ({ page }) => {
+  test('school door stack lifts both risers and settles to the flat ground', async ({ page }) => {
     await seedSave(page, gardenReadySave())
     await continueFromTitle(page)
 
@@ -110,7 +132,7 @@ test.describe('step traversal', () => {
     await driveToward(page, { x: 0, z: -15.5 }, { maxFrames: 75, stopOnStall: 8 })
     const up = await playerPosition(page)
     expect(up).not.toBeNull()
-    expect(up!.y).toBeCloseTo(0.32, 2)
+    expect(up!.y).toBeCloseTo(SCHOOL_RISER * 2, 2)
     // The door leaf protrudes from the wall, so the body stops on the upper
     // landing but never reaches the wall face.
     expect(up!.z).toBeGreaterThan(-14.1)
@@ -130,12 +152,7 @@ test.describe('step traversal', () => {
 
     const recorder = await stopContactRecorder(page)
     expectNoPenetration(recorder)
-    expect(ySample(recorder, 0.16)).not.toBeNull()
-    expect(ySample(recorder, 0.32)).not.toBeNull()
-    const firstLower = recorder.samples.findIndex((sample) => Math.abs(sample.y - 0.16) <= 1e-3)
-    const firstUpper = recorder.samples.findIndex((sample) => Math.abs(sample.y - 0.32) <= 1e-3)
-    expect(firstLower).toBeGreaterThanOrEqual(0)
-    expect(firstUpper).toBeGreaterThan(firstLower)
+    expectRisers(recorder, SCHOOL_RISER)
     expect(recorder.samples.at(-1)?.y).toBe(0)
 
     expect((await snapshot(page))?.world.positions.village.y).toBe(0)
@@ -154,7 +171,7 @@ test.describe('step traversal', () => {
     await driveToward(page, { x: FACTORY_STEP.face.x, z: FACTORY_STEP.face.z + 1 }, { maxFrames: 75, stopOnStall: 8 })
     const factoryUp = await playerPosition(page)
     expect(factoryUp).not.toBeNull()
-    expect(factoryUp!.y).toBeCloseTo(0.32, 2)
+    expect(factoryUp!.y).toBeCloseTo(FACTORY_RISER * 2, 2)
     expect(factoryUp!.z).toBeGreaterThan(FACTORY_STEP.face.z - 0.6)
     await expectPrompt(page, COPY['prompt.factory'])
 
@@ -163,8 +180,7 @@ test.describe('step traversal', () => {
 
     const recorder = await stopContactRecorder(page)
     expectNoPenetration(recorder)
-    expect(ySample(recorder, 0.16)).not.toBeNull()
-    expect(ySample(recorder, 0.32)).not.toBeNull()
+    expectRisers(recorder, FACTORY_RISER)
     expect(recorder.samples.at(-1)?.y).toBe(0)
     expect((await snapshot(page))?.world.positions.village.y).toBe(0)
     expectGroundY(await storedSave(page), 'village')
@@ -181,7 +197,7 @@ test.describe('step traversal', () => {
     await driveToward(page, { x: GALLERY_STEP.face.x - 1.5, z: GALLERY_STEP.face.z }, { maxFrames: 75, stopOnStall: 8 })
     const galleryUp = await playerPosition(page)
     expect(galleryUp).not.toBeNull()
-    expect(galleryUp!.y).toBeCloseTo(0.32, 2)
+    expect(galleryUp!.y).toBeCloseTo(GALLERY_RISER * 2, 2)
     expect(galleryUp!.x).toBeGreaterThan(GALLERY_STEP.face.x - 0.6)
     await expectPrompt(page, COPY['prompt.gallery'])
 
@@ -190,14 +206,13 @@ test.describe('step traversal', () => {
 
     const recorder = await stopContactRecorder(page)
     expectNoPenetration(recorder)
-    expect(ySample(recorder, 0.16)).not.toBeNull()
-    expect(ySample(recorder, 0.32)).not.toBeNull()
+    expectRisers(recorder, GALLERY_RISER)
     expect(recorder.samples.at(-1)?.y).toBe(0)
     expect((await snapshot(page))?.world.positions.village.y).toBe(0)
     expectGroundY(await storedSave(page), 'village')
   })
 
-  test('factory threshold lifts 0.08, the doorway stop stays reachable, and y settles', async ({ page }) => {
+  test('factory threshold lifts its authored height, the doorway stop stays reachable, and y settles', async ({ page }) => {
     await seedSave(page, factoryStagedSave())
     await continueFromTitle(page, COPY['hud.factory'])
 
@@ -209,7 +224,7 @@ test.describe('step traversal', () => {
     await driveToward(page, { x: 0, z: 8 }, { maxFrames: 75, stopOnStall: 8 })
     const threshold = await playerPosition(page)
     expect(threshold).not.toBeNull()
-    expect(threshold!.y).toBeCloseTo(0.08, 3)
+    expect(threshold!.y).toBeCloseTo(FACTORY_THRESHOLD.top, 3)
     expect(threshold!.z).toBeLessThan(4.5)
     expect(distanceTo(FACTORY_MODEL, 'factory.door', threshold!)).toBeGreaterThanOrEqual(CONTACT_MIN)
     await expectPrompt(page, COPY['prompt.factory.exit'])
@@ -219,8 +234,8 @@ test.describe('step traversal', () => {
 
     const recorder = await stopContactRecorder(page)
     expectNoPenetration(recorder)
-    expect(recorder.samples.every((sample) => sample.y <= 0.0801)).toBe(true)
-    expect(ySample(recorder, 0.08)).not.toBeNull()
+    expect(recorder.samples.every((sample) => sample.y <= FACTORY_THRESHOLD.top + 1e-3)).toBe(true)
+    expect(ySample(recorder, FACTORY_THRESHOLD.top)).not.toBeNull()
     expect(recorder.samples.at(-1)?.y).toBe(0)
 
     expect((await snapshot(page))?.world.positions.factory.y).toBe(0)

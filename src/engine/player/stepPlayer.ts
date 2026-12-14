@@ -11,7 +11,7 @@ const ACCELERATION = 20
 const DECELERATION = 25
 const YAW_SPEED_THRESHOLD = 0.1
 const STOP_SPEED_THRESHOLD = 0.05
-const BODY_FOOT_EPSILON = 0.02
+export const BODY_FOOT_EPSILON = 0.02
 
 type Axis2 = { x: number; z: number }
 

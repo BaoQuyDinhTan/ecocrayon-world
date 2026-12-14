@@ -1,5 +1,9 @@
 import type { Page } from '@playwright/test'
 import type { SolidVolume } from '../../../src/engine/collision/modelTypes'
+import { releaseMovementKeys } from './walk'
+import { PLAYER_RADIUS } from '../../../src/engine/collision/colliders'
+import { PLAYER_HEIGHT } from '../../../src/engine/collision/surfaces'
+import { BODY_FOOT_EPSILON } from '../../../src/engine/player/stepPlayer'
 
 /**
  * Frame-accurate collision probes for the Stage 11 browser regressions.
@@ -11,13 +15,23 @@ import type { SolidVolume } from '../../../src/engine/collision/modelTypes'
  * keyboard input; nothing here mutates game state.
  */
 
-/** Player body radius from `colliders.ts`; the contact contract is ≥ 0.4. */
-export const PLAYER_RADIUS = 0.4
-/** Floating-point slack only; the resolver targets the exact radius. */
+/** Floating-point slack; the resolver targets the exact radius. */
 export const CONTACT_EPSILON = 0.005
-/** Mirrors `PLAYER_HEIGHT` and the body-foot epsilon in `stepPlayer`. */
-const PLAYER_HEIGHT = 1.7
-const BODY_FOOT_EPSILON = 0.02
+
+
+
+/** Shared pure distance oracle used by the parity test below. */
+export function distanceToSerializedSolid(
+  point: { x: number; z: number },
+  shape: { kind: 'box'; x: number; z: number; hw: number; hd: number } | { kind: 'circle'; x: number; z: number; r: number },
+): number {
+  if (shape.kind === 'box') {
+    const dx = Math.max(Math.abs(point.x - shape.x) - shape.hw, 0)
+    const dz = Math.max(Math.abs(point.z - shape.z) - shape.hd, 0)
+    return Math.hypot(dx, dz)
+  }
+  return Math.max(0, Math.hypot(point.x - shape.x, point.z - shape.z) - shape.r)
+}
 
 export interface FrameSample {
   x: number
@@ -202,6 +216,7 @@ export async function driveToward(
   let moved = false
   let still = 0
 
+  await releaseMovementKeys(page)
   try {
     while (frames < maxFrames) {
       const state = await page.evaluate(([tx, tz]: [number, number]) => {
