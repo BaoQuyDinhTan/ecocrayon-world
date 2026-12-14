@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { cameraBlockerBoxes } from '../../../src/engine/camera/cameraBlockers'
+import { distanceToPoint } from '../../../src/engine/collision/colliders'
 import { collisionDebugEnabled } from '../../../src/engine/collision/CollisionDebug'
 import type { CameraVolume, Footprint, WorldModel } from '../../../src/engine/collision/modelTypes'
 import {
@@ -7,8 +8,7 @@ import {
   VILLAGE_MODEL,
   modelForScene,
 } from '../../../src/engine/collision/worldModels'
-import { FACTORY_CAMERA_BLOCKERS } from '../../../src/engine/factory/roomColliders'
-import { FACTORY_STATIONS } from '../../../src/game/factory'
+import { FACTORY_BOUNDS, FACTORY_STATIONS } from '../../../src/game/factory'
 import {
   GARDEN_FENCE,
   GARDEN_GATE_PILLARS,
@@ -108,21 +108,53 @@ describe('world collision model', () => {
     }
   })
 
-  it('represents every existing camera blocker as a camera volume', () => {
+  it('represents every existing village camera blocker as a camera volume', () => {
     expectCameraBlockersCovered(VILLAGE_MODEL, cameraBlockerBoxes(true))
     expectCameraBlockersCovered(modelForScene('village', false), cameraBlockerBoxes(false))
-    expectCameraBlockersCovered(FACTORY_MODEL, FACTORY_CAMERA_BLOCKERS)
   })
 
-  it('models the factory keep-inside volume and a ceiling blocker', () => {
+  it('projects independent factory wall and station camera boxes from the published constants', () => {
+    const roomWidth = FACTORY_BOUNDS.maxX - FACTORY_BOUNDS.minX
+    const roomDepth = FACTORY_BOUNDS.maxZ - FACTORY_BOUNDS.minZ
+    const wallThickness = 0.3
+    const wallHeight = 4
+    const overlap = 0.4
+    const expected = [
+      { position: [0, wallHeight / 2, FACTORY_BOUNDS.minZ], size: [roomWidth + overlap, wallHeight, wallThickness] },
+      { position: [0, wallHeight / 2, FACTORY_BOUNDS.maxZ], size: [roomWidth + overlap, wallHeight, wallThickness] },
+      { position: [FACTORY_BOUNDS.minX, wallHeight / 2, 0], size: [wallThickness, wallHeight, roomDepth] },
+      { position: [FACTORY_BOUNDS.maxX, wallHeight / 2, 0], size: [wallThickness, wallHeight, roomDepth] },
+      ...FACTORY_STATIONS.map(({ x, z }) => ({
+        position: [x, 0.8, z],
+        size: [1.3, 1.6, 1.0],
+      })),
+    ]
+    const blockers = FACTORY_MODEL.cameraVolumes.filter(({ mode }) => mode === 'blocker')
+    const represented = new Set(blockers.map((volume) => cameraVolumeKey(volume)))
+    for (const box of expected) {
+      expect(represented.has(blockerBoxKey(box))).toBe(true)
+    }
+
+    // Four walls, eight station stands, and the ceiling blocker; no extras.
+    expect(blockers).toHaveLength(expected.length + 1)
+  })
+
+  it('models the factory keep-inside volume and a ceiling blocker exactly', () => {
     const keepInside = FACTORY_MODEL.cameraVolumes.filter(({ mode }) => mode === 'keep-inside')
     expect(keepInside).toHaveLength(1)
-    expect(keepInside[0]?.id).toContain('room')
+    expect(keepInside[0]).toMatchObject({
+      id: 'factory.camera.room',
+      position: [0, 2.025, 0],
+      size: [13.5, 3.25, 9.5],
+    })
 
-    const ceiling = FACTORY_MODEL.cameraVolumes.find(({ id }) => id.includes('ceiling'))
-    expect(ceiling?.mode).toBe('blocker')
-    expect(ceiling?.position[1]).toBeGreaterThan(3.5)
-    expect(ceiling?.size[1]).toBeGreaterThan(0)
+    const ceiling = FACTORY_MODEL.cameraVolumes.find(({ id }) => id === 'factory.camera.ceiling')
+    expect(ceiling).toEqual({
+      id: 'factory.camera.ceiling',
+      position: [0, 4.1, 0],
+      size: [14.6, 0.2, 10.6],
+      mode: 'blocker',
+    })
   })
 
   it('adds the gate bar only while the garden is locked', () => {
@@ -133,13 +165,16 @@ describe('world collision model', () => {
     expect(open).toBe(VILLAGE_MODEL)
   })
 
-  it('gives every interaction anchor a 0.65 m free-circle entry', () => {
+  it('gives every interaction anchor a free 0.65 m circle outside every solid', () => {
     for (const model of [VILLAGE_MODEL, FACTORY_MODEL]) {
       expect(model.interactionClearances.length).toBeGreaterThan(0)
       const ids = model.interactionClearances.map(({ id }) => id)
       expect(new Set(ids).size).toBe(ids.length)
       for (const clearance of model.interactionClearances) {
         expect(clearance.radius).toBe(0.65)
+        for (const solid of model.solids) {
+          expect(distanceToPoint(solid.shape, clearance)).toBeGreaterThanOrEqual(clearance.radius - 1e-9)
+        }
       }
     }
   })
