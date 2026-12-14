@@ -10,7 +10,7 @@ import { useActiveSave, useActiveScene, useSession } from '../../game/session'
 import { getAsset } from '../assets/registry'
 import { artPalette } from '../../theme'
 import { MERGED_MESHES } from '../village/buildings/shared'
-import { ExteriorProps } from '../village/props/ExteriorProp'
+import { AuthoredProps, ExteriorProps } from '../village/props/ExteriorProp'
 import {
   FACTORY_THRESHOLD_RENDER_BOX,
   FACTORY_WALL_HEIGHT,
@@ -106,13 +106,6 @@ export function FactoryRoom() {
                 <Cone position={[0, 3.28, z]} scale={[0.32, 0.3, 0.32]} color={artPalette.sun} />
               </group>
             ))}
-            {[-4.5, 4.5].map((x) => (
-              <group key={`pipe-${x}`}>
-                <Cylinder position={[x, 2.55, 0.6]} rotation={[Math.PI / 2, 0, 0]} scale={[0.1, 8.4, 0.1]} color={artPalette.metal} />
-                <Cylinder position={[x, 1.4, 4.3]} rotation={[0, 0, Math.PI / 2]} scale={[0.1, 1.9, 0.1]} color={artPalette.metalLight} />
-              </group>
-            ))}
-
             {/* door frame, glass, awning, threshold and wax-stripe plaque */}
             <group position={[FACTORY_DOOR.x, 0, FACTORY_DOOR.z - 0.2]}>
               <Box position={[-1.2, 1.45, 0]} scale={[0.18, 2.9, 0.18]} color={artPalette.timberDark} />
@@ -140,6 +133,7 @@ export function FactoryRoom() {
         <boxGeometry args={FACTORY_THRESHOLD_RENDER_BOX.size} />
         <meshStandardMaterial color={artPalette.stoneLight} roughness={0.95} metalness={0} />
       </mesh>
+      <AuthoredProps scene="factory" />
       <ExteriorProps scene="factory" />
 
       {[-2.1, 2.5].map((z) => (

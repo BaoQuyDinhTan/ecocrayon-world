@@ -12,6 +12,7 @@ import { FACTORY_BOUNDS, FACTORY_STATIONS } from '../../../src/game/factory'
 import {
   GARDEN_FENCE,
   GARDEN_GATE_PILLARS,
+  GARDEN_GATE_SIGN_BOX,
   HERO_FOOTPRINTS,
   TREE_SPOTS,
 } from '../../../src/engine/worldLayout'
@@ -168,12 +169,29 @@ describe('world collision model', () => {
     })
   })
 
-  it('adds the gate bar only while the garden is locked', () => {
+  it('adds the gate bar and its visible sign solid only while the garden is locked', () => {
     const locked = modelForScene('village', false)
     const open = modelForScene('village', true)
     expect(locked.solids.some(({ id }) => id === 'village.gate.bar')).toBe(true)
     expect(open.solids.some(({ id }) => id === 'village.gate.bar')).toBe(false)
     expect(open).toBe(VILLAGE_MODEL)
+
+    const sign = locked.solids.find(({ id }) => id === 'village.gate.sign')
+    expect(sign?.shape).toMatchObject({
+      x: GARDEN_GATE_SIGN_BOX.position[0],
+      z: GARDEN_GATE_SIGN_BOX.position[2],
+      hw: GARDEN_GATE_SIGN_BOX.size[0] / 2,
+      hd: GARDEN_GATE_SIGN_BOX.size[2] / 2,
+    })
+    expect(sign?.bottom).toBeCloseTo(
+      GARDEN_GATE_SIGN_BOX.position[1] - GARDEN_GATE_SIGN_BOX.size[1] / 2,
+      9,
+    )
+    expect(sign?.top).toBeCloseTo(
+      GARDEN_GATE_SIGN_BOX.position[1] + GARDEN_GATE_SIGN_BOX.size[1] / 2,
+      9,
+    )
+    expect(open.solids.some(({ id }) => id === 'village.gate.sign')).toBe(false)
   })
 
   it('gives every interaction anchor a free 0.65 m circle outside every solid', () => {

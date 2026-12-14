@@ -13,6 +13,7 @@ import {
   type AuthoredAttachment,
   type WorldPropDescriptor,
 } from '../props/descriptors'
+import { partsBounds } from '../props/parts'
 import {
   BUSH_SOLID_HEIGHT,
   DECOR,
@@ -101,11 +102,18 @@ function solidFromProp(prop: WorldPropDescriptor): SolidVolume {
 }
 
 function solidFromAttachment(attachment: AuthoredAttachment): SolidVolume {
+  const bounds = partsBounds(attachment.parts)
   return {
     id: attachment.id,
-    shape: attachment.shape,
-    bottom: attachment.bottom,
-    top: attachment.top,
+    shape: {
+      kind: 'box',
+      x: (bounds.minX + bounds.maxX) / 2,
+      z: (bounds.minZ + bounds.maxZ) / 2,
+      hw: (bounds.maxX - bounds.minX) / 2,
+      hd: (bounds.maxZ - bounds.minZ) / 2,
+    },
+    bottom: bounds.minY,
+    top: bounds.maxY,
     camera: attachment.camera,
     category: attachment.category,
   }
@@ -186,6 +194,21 @@ const GATE_BAR_SOLID: SolidVolume = {
   category: 'fence',
 }
 
+const GATE_SIGN_SOLID: SolidVolume = {
+  id: 'village.gate.sign',
+  shape: {
+    kind: 'box',
+    x: GARDEN_GATE_SIGN_BOX.position[0],
+    z: GARDEN_GATE_SIGN_BOX.position[2],
+    hw: GARDEN_GATE_SIGN_BOX.size[0] / 2,
+    hd: GARDEN_GATE_SIGN_BOX.size[2] / 2,
+  },
+  bottom: GARDEN_GATE_SIGN_BOX.position[1] - GARDEN_GATE_SIGN_BOX.size[1] / 2,
+  top: GARDEN_GATE_SIGN_BOX.position[1] + GARDEN_GATE_SIGN_BOX.size[1] / 2,
+  camera: true,
+  category: 'prop',
+}
+
 const VILLAGE_SOLIDS: readonly SolidVolume[] = [
   ...BUILDING_SOLIDS,
   ...FENCE_SOLIDS,
@@ -235,7 +258,7 @@ export const VILLAGE_MODEL: WorldModel = {
 
 const LOCKED_VILLAGE_MODEL: WorldModel = {
   ...VILLAGE_MODEL,
-  solids: [...VILLAGE_SOLIDS, GATE_BAR_SOLID],
+  solids: [...VILLAGE_SOLIDS, GATE_BAR_SOLID, GATE_SIGN_SOLID],
   cameraVolumes: [...OPEN_VILLAGE_CAMERA_VOLUMES, ...LOCKED_GATE_CAMERA_VOLUMES],
 }
 

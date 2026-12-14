@@ -1,12 +1,21 @@
 import { Merged } from '@react-three/drei'
 import { artPalette } from '../../../theme'
 import {
+  AUTHORED_ATTACHMENTS,
+  AUTHORED_OVERHEAD,
   DOOR_STEP_STACK_LIST,
   WORLD_PROPS,
   doorStepRenderBoxes,
   type WorldPropDescriptor,
 } from '../../props/descriptors'
 import { MERGED_MESHES, type Part } from '../buildings/shared'
+import {
+  boxPart,
+  conePart,
+  cylinderPart,
+  spherePart,
+  type PropPart,
+} from '../../props/parts'
 
 /**
  * Shared renderer for descriptor-driven props (Stage 11 spec §2.3): the visible
@@ -14,69 +23,20 @@ import { MERGED_MESHES, type Part } from '../buildings/shared'
  * bench, planter or post cannot drift away from its collision footprint.
  */
 
-export type PropPartGeometry = 'box' | 'cylinder' | 'cone' | 'sphere'
+export { partExtents } from '../../props/parts'
+export type { PropPart } from '../../props/parts'
 
-export interface PropPart {
-  geometry: PropPartGeometry
-  position: [number, number, number]
-  /** Full extents; geometry primitives are unit-sized and scaled. */
-  scale: [number, number, number]
-  color: string
-  rotation?: [number, number, number]
+export interface MergedPartSet {
+  Box: Part
+  Cylinder: Part
+  Cone: Part
+  Sphere: Part
 }
 
 function halfExtents(prop: WorldPropDescriptor): { hw: number; hd: number } {
   return prop.shape.kind === 'box'
     ? { hw: prop.shape.hw, hd: prop.shape.hd }
     : { hw: prop.shape.r, hd: prop.shape.r }
-}
-
-function boxPart(
-  x: number,
-  y: number,
-  z: number,
-  sx: number,
-  sy: number,
-  sz: number,
-  color: string,
-): PropPart {
-  return { geometry: 'box', position: [x, y, z], scale: [sx, sy, sz], color }
-}
-
-function cylinderPart(
-  x: number,
-  y: number,
-  z: number,
-  sx: number,
-  sy: number,
-  sz: number,
-  color: string,
-): PropPart {
-  return { geometry: 'cylinder', position: [x, y, z], scale: [sx, sy, sz], color }
-}
-
-function spherePart(
-  x: number,
-  y: number,
-  z: number,
-  sx: number,
-  sy: number,
-  sz: number,
-  color: string,
-): PropPart {
-  return { geometry: 'sphere', position: [x, y, z], scale: [sx, sy, sz], color }
-}
-
-function conePart(
-  x: number,
-  y: number,
-  z: number,
-  sx: number,
-  sy: number,
-  sz: number,
-  color: string,
-): PropPart {
-  return { geometry: 'cone', position: [x, y, z], scale: [sx, sy, sz], color }
 }
 
 /** Pure render description for one prop; tested against its solid footprint. */
@@ -97,9 +57,9 @@ export function propRenderParts(prop: WorldPropDescriptor): readonly PropPart[] 
       ]
     case 'barrel':
       return [
-        cylinderPart(x, bottom + (height - 0.08) / 2, z, hw, Math.max(0.08, height - 0.08), hd, color),
-        cylinderPart(x, bottom + 0.32, z, hw, 0.06, hd, accent),
-        cylinderPart(x, prop.top - 0.04, z, hw, 0.08, hd, accent),
+        cylinderPart(x, bottom + (height - 0.08) / 2, z, hw, Math.max(0.08, height - 0.08), color),
+        cylinderPart(x, bottom + 0.32, z, hw, 0.06, accent),
+        cylinderPart(x, prop.top - 0.04, z, hw, 0.08, accent),
       ]
     case 'bench':
       return [
@@ -129,11 +89,10 @@ export function propRenderParts(prop: WorldPropDescriptor): readonly PropPart[] 
             z,
             0.11,
             0.24,
-            0.11,
             [artPalette.waxRed, artPalette.waxGreen, artPalette.waxBlue][index] ?? artPalette.waxBlue,
           )
         )),
-        cylinderPart(x + 0.25, bottom + 0.62, z, 0.17, 0.55, 0.17, artPalette.timber),
+        cylinderPart(x + 0.25, bottom + 0.62, z, 0.17, 0.55, artPalette.timber),
         ...[-0.1, 0, 0.1].map((offset, index) => (
           cylinderPart(
             x + 0.25 + offset,
@@ -141,27 +100,26 @@ export function propRenderParts(prop: WorldPropDescriptor): readonly PropPart[] 
             z + (index % 2) * 0.08,
             0.025,
             0.5,
-            0.025,
             [artPalette.leaf, artPalette.carrot, artPalette.sky][index] ?? artPalette.leaf,
           )
         )),
       ]
     case 'planter':
       return [
-        cylinderPart(x, bottom + 0.25, z, hw * 0.75, 0.5, hd * 0.75, color),
+        cylinderPart(x, bottom + 0.25, z, hw * 0.75, 0.5, color),
         spherePart(x, bottom + 0.78, z, hw * 0.85, 0.3, hd * 0.85, artPalette.leaf),
-        conePart(x, prop.top - 0.28, z, hw * 0.45, 0.4, hd * 0.45, accent),
+        conePart(x, prop.top - 0.28, z, hw * 0.45, 0.4, accent),
       ]
     case 'pottedplant':
       return [
-        cylinderPart(x, bottom + 0.2, z, hw * 0.7, 0.4, hd * 0.7, accent),
-        conePart(x, prop.top - 0.42, z, hw * 0.75, 0.84, hd * 0.75, color),
+        cylinderPart(x, bottom + 0.2, z, hw * 0.7, 0.4, accent),
+        conePart(x, prop.top - 0.42, z, hw * 0.75, 0.84, color),
         spherePart(x, prop.top - 0.2, z, hw * 0.45, 0.14, hd * 0.45, artPalette.leafLight),
       ]
     case 'column':
       return [
         boxPart(x, bottom + 0.1, z, hw * 2, 0.2, hd * 2, accent),
-        cylinderPart(x, bottom + prop.top / 2, z, hw * 0.75, prop.top - 0.24, hd * 0.75, color),
+        cylinderPart(x, bottom + prop.top / 2, z, hw * 0.75, prop.top - 0.24, color),
         boxPart(x, prop.top - 0.08, z, hw * 2, 0.16, hd * 2, artPalette.leaf),
       ]
     case 'seedbench':
@@ -191,29 +149,10 @@ export function propRenderParts(prop: WorldPropDescriptor): readonly PropPart[] 
       ]
     case 'door':
       return [
-        boxPart(x, bottom + height / 2, z, hw * 2 - 0.06, height, 0.1, color),
+        boxPart(x, bottom + height / 2, z, hw * 2, height, 0.1, color),
         boxPart(x + hw * 0.55, bottom + 0.78, z, 0.12, 0.18, 0.08, accent),
       ]
   }
-}
-
-/**
- * World-space half extents of one render part. The merged/primitive geometries
- * are unit meshes: boxes scale as full sizes, cylinders/cones scale x/z as a
- * radius and y as a height, and spheres scale as radii on every axis.
- */
-export function partExtents(part: PropPart): { hw: number; hh: number; hd: number } {
-  const [sx, sy, sz] = part.scale
-  if (part.geometry === 'box') return { hw: sx / 2, hh: sy / 2, hd: sz / 2 }
-  if (part.geometry === 'sphere') return { hw: sx, hh: sy, hd: sz }
-  return { hw: sx, hh: sy / 2, hd: sz / 2 }
-}
-
-export interface MergedPartSet {
-  Box: Part
-  Cylinder: Part
-  Cone: Part
-  Sphere: Part
 }
 
 function PropMesh({ part }: { part: PropPart }) {
@@ -279,6 +218,32 @@ export function ExteriorProps({ scene }: { scene: 'village' | 'factory' }) {
           {WORLD_PROPS.filter((prop) => prop.scene === scene && prop.render.kind === 'descriptor').map((prop) => (
             <ExteriorProp key={prop.id} prop={prop} parts={{ Box, Cylinder, Cone, Sphere }} />
           ))}
+        </>
+      )}
+    </Merged>
+  )
+}
+
+/**
+ * Authored doors/windows/flower boxes and overhead signs/awnings, rendered from
+ * the manifests the model and the audit consume.
+ */
+export function AuthoredProps({ scene }: { scene: 'village' | 'factory' }) {
+  const entries = [
+    ...AUTHORED_ATTACHMENTS.filter((attachment) => attachment.scene === scene),
+    ...AUTHORED_OVERHEAD.filter((overhead) => overhead.scene === scene),
+  ]
+  return (
+    <Merged meshes={MERGED_MESHES} castShadow receiveShadow>
+      {(Box, Cylinder, Cone, Sphere) => (
+        <>
+          {entries.flatMap((entry) => entry.parts.map((part, index) => (
+            <MergedPart
+              key={`${entry.id}.${index}`}
+              part={part}
+              parts={{ Box, Cylinder, Cone, Sphere }}
+            />
+          )))}
         </>
       )}
     </Merged>

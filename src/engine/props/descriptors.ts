@@ -1,10 +1,17 @@
 import { artPalette } from '../../theme'
+import {
+  boxPart,
+  cylinderPart,
+  spherePart,
+  type PropPart,
+} from './parts'
 import { FACTORY_BOUNDS } from '../../game/factory'
 import type { Footprint, SolidCategory } from '../collision/modelTypes'
 import {
   GARDEN_BEDS,
   GARDEN_BED_HALF_DEPTH,
   GARDEN_BED_HALF_WIDTH,
+  GARDEN_BED_TOP,
   GARDEN_CAN,
   GARDEN_CAN_RADIUS,
   GARDEN_CAN_TOP,
@@ -72,9 +79,8 @@ export interface WorldPropDescriptor {
 /** A visible attachment authored in a building component, with its solid. */
 export interface AuthoredAttachment {
   id: string
-  shape: Footprint
-  bottom: number
-  top: number
+  scene: 'village' | 'factory'
+  parts: readonly PropPart[]
   camera: boolean
   category: SolidCategory
   renderConsumer: AuthoredRenderConsumer
@@ -83,8 +89,8 @@ export interface AuthoredAttachment {
 /** A visible authored group that is above the player capsule (no solid). */
 export interface AuthoredOverhead {
   id: string
-  bottom: number
-  top: number
+  scene: 'village' | 'factory'
+  parts: readonly PropPart[]
   renderConsumer: AuthoredRenderConsumer
 }
 
@@ -135,7 +141,7 @@ export const VILLAGE_PROPS: readonly WorldPropDescriptor[] = [
     scene: 'village',
     shape: box(bed.x, bed.z, GARDEN_BED_HALF_WIDTH, GARDEN_BED_HALF_DEPTH),
     bottom: 0,
-    top: 0.58,
+    top: GARDEN_BED_TOP,
     camera: false,
     category: 'prop',
     render: { kind: 'authored', authoredBy: 'village.garden' },
@@ -327,76 +333,114 @@ export const FACTORY_PROPS: readonly WorldPropDescriptor[] = [
 export const WORLD_PROPS: readonly WorldPropDescriptor[] = [...VILLAGE_PROPS, ...FACTORY_PROPS]
 
 // --- Authored attachments --------------------------------------------------
-// Door/window trim and flower boxes stay authored inside the building
-// components. Their manifests give every protruding group a solid entry so a
-// visible attachment can never be walked through.
+// Door/window/flower-box visuals and their solids are generated from the same
+// world-space part lists. The authored renderer consumes these entries.
 
-const WINDOW_SOLID_BOTTOM = 0.8
-const WINDOW_SOLID_TOP = 2.4
 const DOOR_SOLID_PROTRUSION = 0.04
 
 function renderConsumerFor(zone: Exclude<VillageDoorZone, 'garden'>): AuthoredRenderConsumer {
   return `village.${zone}` as AuthoredRenderConsumer
 }
 
-function doorAttachment(
-  zone: Exclude<VillageDoorZone, 'garden'>,
-  width: number,
+/** One box on a wall face; `along` is the face-tangent coordinate. */
+function faceBoxPart(
+  face: { x: number; z: number },
+  normal: { x: number; z: number },
+  along: number,
+  y: number,
+  normalOffset: number,
+  depth: number,
+  across: number,
   height: number,
-): AuthoredAttachment {
-  const door = VILLAGE_DOORS[zone]
-  return {
-    id: `village.${zone}.door`,
-    shape: box(
-      door.face.x + door.normal.x * DOOR_SOLID_PROTRUSION,
-      door.face.z + door.normal.z * DOOR_SOLID_PROTRUSION,
-      door.normal.x !== 0 ? DOOR_SOLID_PROTRUSION : width / 2 + 0.14,
-      door.normal.x !== 0 ? width / 2 + 0.14 : DOOR_SOLID_PROTRUSION,
-    ),
-    bottom: 0,
-    top: height + 0.16,
-    camera: true,
-    category: 'prop',
-    renderConsumer: renderConsumerFor(zone),
+  color: string,
+): PropPart {
+  if (normal.x !== 0) {
+    return boxPart(
+      face.x + normal.x * normalOffset,
+      y,
+      along,
+      depth,
+      height,
+      across,
+      color,
+    )
   }
+  return boxPart(
+    along,
+    y,
+    face.z + normal.z * normalOffset,
+    across,
+    height,
+    depth,
+    color,
+  )
 }
 
-function windowAttachment(
-  zone: Exclude<VillageDoorZone, 'garden'>,
-  id: string,
+function doorParts(door: VillageDoorDescriptor): readonly PropPart[] {
+  return [
+    faceBoxPart(door.face, door.normal, door.trigger.x === door.face.x ? door.face.x : door.trigger.z, door.height / 2, -0.01, 0.18, door.width + 0.28, door.height + 0.16, artPalette.timberDark),
+  ]
+}
+
+function windowParts(
   face: { x: number; z: number },
   normal: { x: number; z: number },
   along: number,
+  y: number,
+  height: number,
   width: number,
-): AuthoredAttachment {
-  return {
-    id,
-    shape: normal.x !== 0
-      ? box(face.x + normal.x * DOOR_SOLID_PROTRUSION, along, DOOR_SOLID_PROTRUSION, width / 2 + 0.12)
-      : box(along, face.z + normal.z * DOOR_SOLID_PROTRUSION, width / 2 + 0.12, DOOR_SOLID_PROTRUSION),
-    bottom: WINDOW_SOLID_BOTTOM,
-    top: WINDOW_SOLID_TOP,
-    camera: true,
-    category: 'prop',
-    renderConsumer: renderConsumerFor(zone),
-  }
+): readonly PropPart[] {
+  return [
+    faceBoxPart(face, normal, along, y, 0, 0.16, width + 0.16, height + 0.16, artPalette.timberDark),
+    faceBoxPart(face, normal, along, y, 0.02, 0.08, width, height, artPalette.glass),
+    faceBoxPart(face, normal, along, y, 0.005, 0.06, 0.07, height, artPalette.cream),
+    faceBoxPart(face, normal, along, y - height / 2 - 0.08, -0.03, 0.22, width + 0.24, 0.1, artPalette.timber),
+  ]
 }
 
-function flowerBoxAttachment(
-  zone: Exclude<VillageDoorZone, 'garden'>,
-  id: string,
+function flowerBoxParts(
   face: { x: number; z: number },
   normal: { x: number; z: number },
   along: number,
+): readonly PropPart[] {
+  const parts: PropPart[] = [
+    faceBoxPart(face, normal, along, 1.12, 0.08, 0.3, 0.92, 0.24, artPalette.timber),
+  ]
+  const petals = [artPalette.flowerPink, artPalette.flowerYellow, artPalette.flowerWhite]
+  ;[-0.28, 0, 0.28].forEach((offset, index) => {
+    parts.push(spherePart(
+      normal.x !== 0 ? face.x + normal.x * 0.08 : along + offset,
+      1.3 + (index % 2) * 0.05,
+      normal.x !== 0 ? along + offset : face.z + normal.z * 0.08,
+      0.11,
+      0.1,
+      0.11,
+      petals[index] ?? artPalette.flowerYellow,
+    ))
+  })
+  parts.push(spherePart(
+    normal.x !== 0 ? face.x + normal.x * 0.08 : along,
+    1.19,
+    normal.x !== 0 ? along : face.z + normal.z * 0.08,
+    0.38,
+    0.12,
+    0.14,
+    artPalette.leaf,
+  ))
+  return parts
+}
+
+function attachment(
+  id: string,
+  zone: Exclude<VillageDoorZone, 'garden'>,
+  parts: readonly PropPart[],
+  camera: boolean,
 ): AuthoredAttachment {
   return {
     id,
-    shape: normal.x !== 0
-      ? box(face.x + normal.x * 0.115, along, 0.115, 0.46)
-      : box(along, face.z + normal.z * 0.115, 0.46, 0.115),
-    bottom: 1,
-    top: 1.42,
-    camera: false,
+    scene: 'village',
+    parts,
+    camera,
     category: 'prop',
     renderConsumer: renderConsumerFor(zone),
   }
@@ -412,65 +456,242 @@ const GALLERY_SOUTH_FACE = { x: gallery.x, z: gallery.z - gallery.hd }
 const GALLERY_NORMAL = { x: 0, z: -1 }
 
 export const AUTHORED_ATTACHMENTS: readonly AuthoredAttachment[] = [
-  doorAttachment('school', VILLAGE_DOORS.school.width, VILLAGE_DOORS.school.height),
-  windowAttachment('school', 'village.school.window.0', SCHOOL_FACE, SCHOOL_NORMAL, school.x - 2.2, 0.95),
-  windowAttachment('school', 'village.school.window.1', SCHOOL_FACE, SCHOOL_NORMAL, school.x + 2.2, 0.95),
-  flowerBoxAttachment('school', 'village.school.flowerbox.0', SCHOOL_FACE, SCHOOL_NORMAL, school.x - 2.2),
-  flowerBoxAttachment('school', 'village.school.flowerbox.1', SCHOOL_FACE, SCHOOL_NORMAL, school.x + 2.2),
+  attachment('village.school.door', 'school', doorParts(VILLAGE_DOORS.school), true),
+  attachment('village.school.window.0', 'school', windowParts(SCHOOL_FACE, SCHOOL_NORMAL, school.x - 2.2, 1.9, 0.95, 0.95), true),
+  attachment('village.school.window.1', 'school', windowParts(SCHOOL_FACE, SCHOOL_NORMAL, school.x + 2.2, 1.9, 0.95, 0.95), true),
+  attachment('village.school.flowerbox.0', 'school', flowerBoxParts(SCHOOL_FACE, SCHOOL_NORMAL, school.x - 2.2), false),
+  attachment('village.school.flowerbox.1', 'school', flowerBoxParts(SCHOOL_FACE, SCHOOL_NORMAL, school.x + 2.2), false),
 
-  doorAttachment('factory', VILLAGE_DOORS.factory.width, VILLAGE_DOORS.factory.height),
-  windowAttachment('factory', 'village.factory.window.0', FACTORY_FACE, FACTORY_NORMAL, factory.x - 2.6, 1.05),
-  windowAttachment('factory', 'village.factory.window.1', FACTORY_FACE, FACTORY_NORMAL, factory.x + 2.6, 1.05),
-  windowAttachment(
-    'factory',
-    'village.factory.window.2',
-    { x: factory.x - factory.hw, z: factory.z },
-    { x: -1, z: 0 },
-    factory.z + 0.8,
-    1,
-  ),
+  attachment('village.factory.door', 'factory', doorParts(VILLAGE_DOORS.factory), true),
+  attachment('village.factory.window.0', 'factory', windowParts(FACTORY_FACE, FACTORY_NORMAL, factory.x - 2.6, 2.05, 0.85, 1.05), true),
+  attachment('village.factory.window.1', 'factory', windowParts(FACTORY_FACE, FACTORY_NORMAL, factory.x + 2.6, 2.05, 0.85, 1.05), true),
+  attachment('village.factory.window.2', 'factory', windowParts({ x: factory.x - factory.hw, z: factory.z }, { x: -1, z: 0 }, factory.z + 0.8, 2, 0.8, 1), true),
 
-  doorAttachment('studio', VILLAGE_DOORS.studio.width, VILLAGE_DOORS.studio.height),
-  windowAttachment('studio', 'village.studio.window.0', STUDIO_FACE, STUDIO_NORMAL, studio.x - 1.85, 1.15),
-  windowAttachment(
-    'studio',
-    'village.studio.window.1',
-    { x: studio.x - studio.hw, z: studio.z },
-    { x: -1, z: 0 },
-    studio.z + 0.4,
-    1.2,
-  ),
-  flowerBoxAttachment('studio', 'village.studio.flowerbox.0', STUDIO_FACE, STUDIO_NORMAL, studio.x - 1.85),
+  attachment('village.studio.door', 'studio', doorParts(VILLAGE_DOORS.studio), true),
+  attachment('village.studio.window.0', 'studio', windowParts(STUDIO_FACE, STUDIO_NORMAL, studio.x - 1.85, 1.85, 1.1, 1.15), true),
+  attachment('village.studio.window.1', 'studio', windowParts({ x: studio.x - studio.hw, z: studio.z }, { x: -1, z: 0 }, studio.z + 0.4, 1.85, 1, 1.2), true),
+  attachment('village.studio.flowerbox.0', 'studio', flowerBoxParts(STUDIO_FACE, STUDIO_NORMAL, studio.x - 1.85), false),
 
-  doorAttachment('gallery', VILLAGE_DOORS.gallery.width, VILLAGE_DOORS.gallery.height),
-  windowAttachment(
+  attachment('village.gallery.door', 'gallery', doorParts(VILLAGE_DOORS.gallery), true),
+  attachment('village.gallery.window.0', 'gallery', windowParts(GALLERY_SOUTH_FACE, GALLERY_NORMAL, gallery.x - 1.8, 1.9, 1, 1.1), true),
+  attachment('village.gallery.window.1', 'gallery', windowParts(GALLERY_SOUTH_FACE, GALLERY_NORMAL, gallery.x + 1.8, 1.9, 1, 1.1), true),
+  attachment('village.gallery.flowerbox.0', 'gallery', flowerBoxParts(GALLERY_SOUTH_FACE, GALLERY_NORMAL, gallery.x - 1.8), false),
+  attachment(
+    'village.gallery.frame',
     'gallery',
-    'village.gallery.window.0',
-    GALLERY_SOUTH_FACE,
-    GALLERY_NORMAL,
-    gallery.x - 1.8,
-    1.1,
+    [
+      boxPart(-12.92, 3.05, -4.25, 0.14, 0.42, 2.95, artPalette.timberDark),
+      boxPart(-12.92, 0.55, -4.25, 0.14, 0.42, 2.95, artPalette.timberDark),
+      boxPart(-12.92, 1.8, -5.7, 0.14, 2.95, 0.42, artPalette.timberDark),
+      boxPart(-12.92, 1.8, -2.8, 0.14, 2.95, 0.42, artPalette.timberDark),
+      boxPart(-12.98, 1.8, -4.25, 0.1, 2.55, 2.55, artPalette.cream),
+      spherePart(-12.88, 2.3, -4.85, 0.06, 0.28, 0.28, artPalette.sun),
+      boxPart(-12.88, 1.45, -3.7, 0.06, 0.38, 0.2, artPalette.leaf, [0.5, 0, 0]),
+      boxPart(-12.88, 1.18, -4.1, 0.06, 0.3, 0.16, artPalette.leafLight, [-0.4, 0, 0]),
+    ],
+    true,
   ),
-  windowAttachment(
-    'gallery',
-    'village.gallery.window.1',
-    GALLERY_SOUTH_FACE,
-    GALLERY_NORMAL,
-    gallery.x + 1.8,
-    1.1,
-  ),
-  flowerBoxAttachment('gallery', 'village.gallery.flowerbox.0', GALLERY_SOUTH_FACE, GALLERY_NORMAL, gallery.x - 1.8),
 ]
+
+function signParts(
+  face: { x: number; z: number },
+  normal: { x: number; z: number },
+  along: number,
+  y: number,
+  width: number,
+  accent: string,
+): readonly PropPart[] {
+  return [
+    faceBoxPart(face, normal, along, y, 0, 0.12, width, 0.52, artPalette.plasterCool),
+    faceBoxPart(face, normal, along, y, 0.07, 0.06, width - 0.16, 0.4, artPalette.cream),
+    faceBoxPart(face, normal, along - width * 0.28, y, 0.11, 0.04, 0.24, 0.24, accent),
+    faceBoxPart(face, normal, along + width * 0.28, y, 0.11, 0.04, 0.24, 0.24, artPalette.carrot),
+  ]
+}
+
+function awningParts(
+  face: { x: number; z: number },
+  normal: { x: number; z: number },
+  along: number,
+  y: number,
+  width: number,
+  depth: number,
+  pitch: number,
+  color: string,
+  posts: readonly { along: number; y: number; height: number; color: string }[] = [],
+): readonly PropPart[] {
+  const offset = depth / 2 + 0.05
+  const parts: PropPart[] = [
+    boxPart(
+      along,
+      y,
+      face.z + normal.z * offset,
+      width,
+      0.12,
+      depth,
+      color,
+      [pitch, 0, 0],
+    ),
+  ]
+  for (const post of posts) {
+    parts.push(faceBoxPart(
+      face,
+      normal,
+      along + post.along,
+      post.y,
+      offset,
+      0.08,
+      0.08,
+      post.height,
+      post.color,
+    ))
+  }
+  return parts
+}
 
 /** Overhead signs/awnings: visible authored groups above the player capsule. */
 export const AUTHORED_OVERHEAD: readonly AuthoredOverhead[] = [
-  { id: 'village.school.sign', bottom: 2.29, top: 2.81, renderConsumer: 'village.school' },
-  { id: 'village.school.awning', bottom: 2.04, top: 2.36, renderConsumer: 'village.school' },
-  { id: 'village.factory.sign', bottom: 2.49, top: 3.01, renderConsumer: 'village.factory' },
-  { id: 'village.factory.awning', bottom: 2.26, top: 2.58, renderConsumer: 'village.factory' },
-  { id: 'village.studio.sign', bottom: 1.94, top: 2.46, renderConsumer: 'village.studio' },
-  { id: 'village.studio.awning', bottom: 2.38, top: 2.72, renderConsumer: 'village.studio' },
-  { id: 'village.gallery.plaque', bottom: 2.27, top: 2.89, renderConsumer: 'village.gallery' },
+  {
+    id: 'village.school.sign',
+    scene: 'village',
+    parts: signParts(SCHOOL_FACE, SCHOOL_NORMAL, school.x, 2.55, 1.45, artPalette.leaf),
+    renderConsumer: 'village.school',
+  },
+  {
+    id: 'village.school.awning',
+    scene: 'village',
+    parts: awningParts(
+      SCHOOL_FACE,
+      SCHOOL_NORMAL,
+      school.x,
+      2.2,
+      2.15,
+      0.95,
+      -0.2,
+      artPalette.roofWarm,
+      [
+        { along: -0.85, y: 2.13, height: 0.18, color: artPalette.timberDark },
+        { along: 0.85, y: 2.13, height: 0.18, color: artPalette.timberDark },
+      ],
+    ),
+    renderConsumer: 'village.school',
+  },
+  {
+    id: 'village.factory.sign',
+    scene: 'village',
+    parts: [
+      ...signParts(FACTORY_FACE, FACTORY_NORMAL, factory.x, 2.75, 2, artPalette.carrot),
+      ...[-0.62, 0, 0.62].map((offset, index) => faceBoxPart(
+        FACTORY_FACE,
+        FACTORY_NORMAL,
+        factory.x + offset,
+        2.74,
+        0.11,
+        0.06,
+        0.16,
+        0.55,
+        [artPalette.waxRed, artPalette.waxGreen, artPalette.waxBlue][index] ?? artPalette.waxBlue,
+      )),
+    ],
+    renderConsumer: 'village.factory',
+  },
+  {
+    id: 'village.factory.awning',
+    scene: 'village',
+    parts: awningParts(
+      FACTORY_FACE,
+      FACTORY_NORMAL,
+      factory.x,
+      2.42,
+      2.4,
+      1.1,
+      0.18,
+      artPalette.roofWarm,
+      [
+        { along: -1.1, y: 2.25, height: 0.4, color: artPalette.ink },
+        { along: 1.1, y: 2.25, height: 0.4, color: artPalette.ink },
+      ],
+    ),
+    renderConsumer: 'village.factory',
+  },
+  {
+    id: 'village.factory.west.pipes',
+    scene: 'village',
+    parts: [
+      cylinderPart(
+        factory.x - factory.hw - 0.16,
+        2.45,
+        factory.z + 1.2,
+        0.12,
+        3.8,
+        artPalette.metal,
+        [Math.PI / 2, 0, 0],
+      ),
+      cylinderPart(
+        factory.x - factory.hw - 0.16,
+        2.15,
+        factory.z + 1.2,
+        0.09,
+        3.8,
+        artPalette.metalLight,
+        [Math.PI / 2, 0, 0],
+      ),
+    ],
+    renderConsumer: 'village.factory',
+  },
+  {
+    id: 'village.factory.door.sun',
+    scene: 'village',
+    parts: [
+      spherePart(factory.x + 0.74, 2.3, factory.z - factory.hd - 0.2, 0.09, 0.09, 0.09, artPalette.sun),
+    ],
+    renderConsumer: 'village.factory',
+  },
+  {
+    id: 'village.studio.sign',
+    scene: 'village',
+    parts: signParts(STUDIO_FACE, STUDIO_NORMAL, studio.x + 1.55, 2.2, 1, artPalette.sky),
+    renderConsumer: 'village.studio',
+  },
+  {
+    id: 'village.studio.awning',
+    scene: 'village',
+    parts: [-2.5, -1.9, -1.3, -0.7, -0.1, 0.5].map((offset, index) => boxPart(
+      studio.x + offset,
+      2.55,
+      studio.z - studio.hd - 0.45,
+      0.6,
+      0.1,
+      1.05,
+      index % 2 === 0 ? artPalette.cream : artPalette.sun,
+      [0.22, 0, 0],
+    )),
+    renderConsumer: 'village.studio',
+  },
+  {
+    id: 'village.gallery.plaque',
+    scene: 'village',
+    parts: [
+      ...signParts(
+        { x: gallery.x + gallery.hw, z: gallery.z },
+        { x: 1, z: 0 },
+        gallery.z + 1.9,
+        2.58,
+        1.6,
+        artPalette.leaf,
+      ),
+    ],
+    renderConsumer: 'village.gallery',
+  },
+  {
+    id: 'factory.interior.pipes',
+    scene: 'factory',
+    parts: [-4.5, 4.5].flatMap((x) => [
+      cylinderPart(x, 2.55, 0.6, 0.1, 8.4, artPalette.metal, [Math.PI / 2, 0, 0]),
+      cylinderPart(x, 2.3, 4.3, 0.1, 1.9, artPalette.metalLight, [0, 0, Math.PI / 2]),
+    ]),
+    renderConsumer: 'village.factory',
+  },
 ]
 
 // --- Door step stacks ------------------------------------------------------

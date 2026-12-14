@@ -2,7 +2,7 @@ import { getAsset } from '../assets/registry'
 import type { HeroZoneId } from '../worldLayout'
 import { GardenPlot } from './GardenPlot'
 import { HeroBuilding } from './HeroBuilding'
-import { DoorSteps, ExteriorProps } from './props/ExteriorProp'
+import { AuthoredProps, DoorSteps, ExteriorProps } from './props/ExteriorProp'
 import { Trees } from './props/Tree'
 import { Scenery } from './Scenery'
 import { Terrain } from './Terrain'
@@ -26,6 +26,7 @@ export function Village() {
         <HeroBuilding key={zone} zone={zone} />
       ))}
       <DoorSteps />
+      <AuthoredProps scene="village" />
       <ExteriorProps scene="village" />
       <GardenPlot />
       <Trees />

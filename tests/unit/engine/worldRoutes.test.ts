@@ -31,6 +31,7 @@ import {
   GARDEN_BED_APPROACH,
   GARDEN_BED_HALF_DEPTH,
   GARDEN_BED_HALF_WIDTH,
+  GARDEN_BED_TOP,
   GARDEN_BED_POST_HALF,
   GARDEN_BED_POST_OFFSET_X,
   GARDEN_BED_POST_OFFSET_Z,
@@ -46,6 +47,7 @@ import {
   GARDEN_INTERACT_RANGE,
 } from '../../../src/engine/village/gardenPoints'
 import { partExtents, propRenderParts } from '../../../src/engine/village/props/ExteriorProp'
+import { partsBounds } from '../../../src/engine/props/parts'
 import {
   CLEARANCE_RADIUS,
   FACTORY_DOOR_APPROACH,
@@ -153,14 +155,27 @@ describe('solid village and factory props', () => {
       'village.gallery.window.0',
       'village.gallery.window.1',
       'village.gallery.flowerbox.0',
+      'village.gallery.frame',
     ])
     for (const attachment of AUTHORED_ATTACHMENTS) {
       expect(AUTHORED_RENDER_CONSUMERS, attachment.id).toContain(attachment.renderConsumer)
       const solid = solidById(VILLAGE_MODEL, attachment.id)
-      expect(solid.shape, attachment.id).toEqual(attachment.shape)
-      expect(solid.bottom, attachment.id).toBe(attachment.bottom)
-      expect(solid.top, attachment.id).toBe(attachment.top)
+      const bounds = partsBounds(attachment.parts)
+      expect(solid.shape, attachment.id).toEqual({
+        kind: 'box',
+        x: (bounds.minX + bounds.maxX) / 2,
+        z: (bounds.minZ + bounds.maxZ) / 2,
+        hw: (bounds.maxX - bounds.minX) / 2,
+        hd: (bounds.maxZ - bounds.minZ) / 2,
+      })
+      expect(solid.bottom, attachment.id).toBeCloseTo(bounds.minY, 9)
+      expect(solid.top, attachment.id).toBeCloseTo(bounds.maxY, 9)
       expect(solid.category, attachment.id).toBe(attachment.category)
+      for (const part of attachment.parts) {
+        const half = partExtents(part)
+        expect(part.position[1] - half.hh, `${attachment.id} part bottom`).toBeGreaterThanOrEqual(solid.bottom - 1e-9)
+        expect(part.position[1] + half.hh, `${attachment.id} part top`).toBeLessThanOrEqual(solid.top + 1e-9)
+      }
     }
     for (const prop of [...VILLAGE_PROPS, ...FACTORY_PROPS]) {
       if (prop.render.kind === 'authored') {
@@ -174,15 +189,42 @@ describe('solid village and factory props', () => {
       'village.school.awning',
       'village.factory.sign',
       'village.factory.awning',
+      'village.factory.west.pipes',
+      'village.factory.door.sun',
       'village.studio.sign',
       'village.studio.awning',
       'village.gallery.plaque',
+      'factory.interior.pipes',
     ])
     for (const overhead of AUTHORED_OVERHEAD) {
       expect(AUTHORED_RENDER_CONSUMERS, overhead.id).toContain(overhead.renderConsumer)
-      expect(overhead.bottom, overhead.id).toBeGreaterThanOrEqual(1.7)
-      expect(overhead.top, overhead.id).toBeGreaterThan(overhead.bottom)
+      const bounds = partsBounds(overhead.parts)
+      expect(bounds.minY, overhead.id).toBeGreaterThanOrEqual(1.7)
+      expect(bounds.maxY, overhead.id).toBeGreaterThan(bounds.minY)
     }
+  })
+
+  it('derives WindowZ and WindowX solids from the authored frame and sill', () => {
+    const zWindow = solidById(VILLAGE_MODEL, 'village.school.window.0')
+    if (zWindow.shape.kind !== 'box') throw new Error('window solid must be a box')
+    expect(zWindow.shape.x).toBeCloseTo(-2.2, 9)
+    expect(zWindow.shape.z).toBeCloseTo(-14.53, 9)
+    expect(zWindow.shape.hw).toBeCloseTo(0.95 / 2 + 0.12, 9)
+    expect(zWindow.shape.hd).toBeCloseTo(0.11, 9)
+    expect(zWindow.bottom).toBeCloseTo(1.9 - 0.95 / 2 - 0.13, 9)
+    expect(zWindow.top).toBeCloseTo(1.9 + 0.95 / 2 + 0.08, 9)
+    // Outward face is exactly 0.08 m proud of the wall face; no lower lip.
+    expect(zWindow.shape.z + zWindow.shape.hd).toBeCloseTo(-14.5 + 0.08, 9)
+
+    const xWindow = solidById(VILLAGE_MODEL, 'village.factory.window.2')
+    if (xWindow.shape.kind !== 'box') throw new Error('window solid must be a box')
+    expect(xWindow.shape.x).toBeCloseTo(10.03, 9)
+    expect(xWindow.shape.z).toBeCloseTo(15.8, 9)
+    expect(xWindow.shape.hw).toBeCloseTo(0.11, 9)
+    expect(xWindow.shape.hd).toBeCloseTo(1 / 2 + 0.12, 9)
+    expect(xWindow.bottom).toBeCloseTo(2 - 0.8 / 2 - 0.13, 9)
+    expect(xWindow.top).toBeCloseTo(2 + 0.8 / 2 + 0.08, 9)
+    expect(xWindow.shape.x - xWindow.shape.hw).toBeCloseTo(10 - 0.08, 9)
   })
 
   it('classifies the garden, studio, gallery and factory prop clusters', () => {
@@ -454,6 +496,7 @@ describe('interaction clearance and routes', () => {
       hw: GARDEN_BED_HALF_WIDTH,
       hd: GARDEN_BED_HALF_DEPTH,
     })
+    expect(bed.top).toBe(GARDEN_BED_TOP)
     expect(distanceToPoint(bed.shape, GARDEN_BED_APPROACH)).toBeGreaterThanOrEqual(0.65)
 
     const spoutReach = Math.abs(GARDEN_CAN_SPOUT_CENTER_X)

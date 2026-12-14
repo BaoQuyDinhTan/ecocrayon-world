@@ -1,15 +1,13 @@
 import { Merged } from '@react-three/drei'
 import { artPalette } from '../../../theme'
 import { HERO_FOOTPRINTS } from '../../worldLayout'
-import { VILLAGE_DOORS } from '../doors'
-import { DoorZ, MERGED_MESHES, SignZ, WindowX, WindowZ } from './shared'
+import { MERGED_MESHES } from './shared'
 
 export function Factory() {
   const rect = HERO_FOOTPRINTS.factory
-  const door = VILLAGE_DOORS.factory
   return (
     <Merged meshes={MERGED_MESHES} castShadow receiveShadow>
-      {(Box, Cylinder, Cone, Sphere) => (
+      {(Box, Cylinder, Cone) => (
         <>
           <Box position={[0, 0.16, 0]} scale={[rect.hw * 2 + 0.5, 0.32, rect.hd * 2 + 0.5]} color={artPalette.stone} />
           <Box position={[0, 1.75, 0]} scale={[rect.hw * 2, 3.1, rect.hd * 2]} color={artPalette.plasterWarm} />
@@ -42,40 +40,6 @@ export function Factory() {
             </group>
           ))}
 
-          <DoorZ
-            Box={Box}
-            x={0}
-            z={-rect.hd - 0.08}
-            facing={-1}
-            width={door.width}
-            height={door.height}
-            accent={artPalette.ink}
-          />
-          <WindowZ Box={Box} x={-2.6} y={2.05} z={-rect.hd - 0.08} facing={-1} width={1.05} height={0.85} />
-          <WindowZ Box={Box} x={2.6} y={2.05} z={-rect.hd - 0.08} facing={-1} width={1.05} height={0.85} />
-          <WindowX Box={Box} x={-rect.hw - 0.08} y={2.0} z={0.8} facing={-1} width={1.0} height={0.8} />
-
-          <SignZ Box={Box} x={0} y={2.75} z={-rect.hd - 0.12} facing={-1} width={2.0} accent={artPalette.carrot} />
-          {[-0.62, 0, 0.62].map((x, index) => (
-            <Box
-              key={x}
-              position={[x, 2.74, -rect.hd - 0.2]}
-              rotation={[0, 0, 0.18]}
-              scale={[0.16, 0.55, 0.06]}
-              color={[artPalette.waxRed, artPalette.waxGreen, artPalette.waxBlue][index]}
-            />
-          ))}
-
-          {/* pipes on the west wall; crates and the barrel are shared props */}
-          <Cylinder position={[-rect.hw - 0.16, 2.45, 1.2]} rotation={[Math.PI / 2, 0, 0]} scale={[0.12, 3.8, 0.12]} color={artPalette.metal} />
-          <Cylinder position={[-rect.hw - 0.16, 1.15, 1.2]} rotation={[Math.PI / 2, 0, 0]} scale={[0.09, 3.8, 0.09]} color={artPalette.metalLight} />
-
-          {/* door awning and loading step */}
-          <Box position={[0, 2.42, -rect.hd - 0.55]} rotation={[0.18, 0, 0]} scale={[2.4, 0.12, 1.1]} color={artPalette.roofWarm} />
-          <Box position={[-1.1, 2.25, -rect.hd - 0.55]} scale={[0.08, 0.4, 0.08]} color={artPalette.ink} />
-          <Box position={[1.1, 2.25, -rect.hd - 0.55]} scale={[0.08, 0.4, 0.08]} color={artPalette.ink} />
-
-          <Sphere position={[0.74, 1.32, -rect.hd - 0.2]} scale={[0.09, 0.09, 0.09]} color={artPalette.sun} />
           <Cone position={[-2.2, 3.7, 1.8]} scale={[0.34, 0.45, 0.34]} color={artPalette.roof} />
         </>
       )}

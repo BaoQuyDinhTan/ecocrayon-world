@@ -18,6 +18,7 @@ export const GARDEN_BED_POST_OFFSET_Z = 0.57
 export const GARDEN_BED_POST_HALF = 0.09
 export const GARDEN_BED_HALF_WIDTH = GARDEN_BED_POST_OFFSET_X + GARDEN_BED_POST_HALF
 export const GARDEN_BED_HALF_DEPTH = GARDEN_BED_POST_OFFSET_Z + GARDEN_BED_POST_HALF
+export const GARDEN_BED_TOP = 0.64
 
 /** Authored watering-can parts; the solid covers the tilted spout reach. */
 export const GARDEN_CAN_BODY_RADIUS = 0.3
