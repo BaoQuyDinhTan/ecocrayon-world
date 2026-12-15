@@ -1,6 +1,16 @@
 {
   "id": "generated.stage.lighting",
-  "method": "renderer lighting and contact-shadow configuration",
-  "parts": ["hemisphere-sky-ground", "warm-key", "cool-fill", "tight-1024-shadow-map", "contact-shadow-decals", "fog-depth"],
-  "notes": "One directional shadow map; no postprocessing or new quality setting."
+  "method": "scene-specific storybook lighting, gradient sky and tone mapping",
+  "parts": [
+    "neutral tone mapping",
+    "village warm sun and cool fill",
+    "sand-tinted hemisphere bounce",
+    "factory interior light rig",
+    "gradient sky dome with sun glow",
+    "instanced drifting clouds",
+    "short colored horizon fog",
+    "tight 1024 shadow map",
+    "contact shadow decals"
+  ],
+  "notes": "One directional shadow map outdoors, none indoors; no postprocessing or new quality setting."
 }

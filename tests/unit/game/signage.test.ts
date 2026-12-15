@@ -1,6 +1,12 @@
 import { expect, it } from 'vitest'
 import { COPY } from '../../../src/game/data/copy.vi'
-import { LANDMARK_SIGN_KEYS, SIGN_CANVAS_HEIGHT, drawSignBoard, signCanvasWidth } from '../../../src/engine/village/signage'
+import {
+  LANDMARK_SIGN_KEYS,
+  SIGN_CANVAS_HEIGHT,
+  drawSignBoard,
+  fitSignText,
+  signCanvasWidth,
+} from '../../../src/engine/village/signage'
 
 it('provides the five approved Vietnamese landmark signboards from copy keys', () => {
   expect(Object.fromEntries(
@@ -40,6 +46,36 @@ it('draws every signboard with a Vietnamese-capable heavy font stack and the exa
   expect(fonts.at(-1)).toContain('sans-serif')
 })
 
+
+it('fits and centres text by actual ink bounds including stacked diacritics', () => {
+  const box = { x: 20, y: 24, width: 360, height: 110 }
+  const metrics = (text: string) => (font: string, spacing: number) => {
+    const size = Number(/ (\d+)px/.exec(font)?.[1] ?? 40)
+    const width = text.length * size * 0.58 + Math.max(0, text.length - 1) * spacing
+    return {
+      width,
+      actualBoundingBoxLeft: 2,
+      actualBoundingBoxRight: width + 2,
+      // Vietnamese marks rise well above the cap line.
+      actualBoundingBoxAscent: size * 1.05,
+      actualBoundingBoxDescent: size * 0.24,
+    }
+  }
+  const tall = fitSignText('LỚP HỌC', box, metrics('LỚP HỌC'), { maxFontSize: 140, minFontSize: 20 })
+  expect(tall.inkWidth).toBeLessThanOrEqual(box.width + 0.5)
+  expect(tall.inkHeight).toBeLessThanOrEqual(box.height + 0.5)
+  expect(tall.baselineY - tall.ascent).toBeGreaterThanOrEqual(box.y - 0.5)
+  expect(tall.baselineY + tall.descent).toBeLessThanOrEqual(box.y + box.height + 0.5)
+  const left = tall.anchorX - 2
+  expect(left).toBeGreaterThanOrEqual(box.x - 0.5)
+  expect(left + tall.inkWidth).toBeLessThanOrEqual(box.x + box.width + 0.5)
+  // Vertical optical centring: equal free space above and below the ink box.
+  expect(tall.baselineY - tall.ascent - box.y).toBeCloseTo(box.y + box.height - (tall.baselineY + tall.descent), 4)
+
+  const long = fitSignText('XƯỞNG BÚT MÀU', box, metrics('XƯỞNG BÚT MÀU'), { maxFontSize: 140, minFontSize: 20 })
+  expect(long.fontSize).toBeLessThan(tall.fontSize)
+  expect(long.inkWidth).toBeLessThanOrEqual(box.width + 0.5)
+})
 
 it('sizes every sign canvas to the exact world plane aspect', () => {
   for (const [width, height, expected] of [

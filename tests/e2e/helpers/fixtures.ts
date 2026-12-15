@@ -11,8 +11,25 @@ import type { SaveState } from '../../../src/game/types'
  * when the key is absent so a recovery test observes the save the app persisted
  * after its real interactions instead of the original fixture.
  */
-export async function seedSave(page: Page, save: SaveState): Promise<void> {
-  const envelope = { state: save, version: 1 } as const
+export async function seedSave(
+  page: Page,
+  save: SaveState,
+  options: { camera?: 'drag' | 'preserve' } = {},
+): Promise<void> {
+  // Legacy drag-based navigation helpers opt into drag explicitly so they do
+  // not exercise the free-look default. Tests that verify the default or the
+  // pointer-lock lifecycle pass `preserve` to keep the save's real settings.
+  const camera = options.camera ?? 'drag'
+  const seeded = camera === 'preserve'
+    ? save
+    : {
+        ...save,
+        settings: {
+          ...save.settings,
+          camera: { mode: camera, sensitivity: save.settings.camera?.sensitivity ?? 1 },
+        },
+      }
+  const envelope = { state: seeded, version: 1 } as const
   await page.addInitScript((value) => {
     if (window.localStorage.getItem('ecocrayon-save') === null) {
       window.localStorage.setItem('ecocrayon-save', JSON.stringify(value))

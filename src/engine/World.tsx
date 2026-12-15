@@ -1,10 +1,12 @@
 import { Canvas } from '@react-three/fiber'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { NeutralToneMapping } from 'three'
 import { useActiveScene, type Session } from '../game/session'
 import { useGame } from '../game/store'
 import { isUnlocked } from '../game/world'
 import { useReducedMotion } from '../lib/useReducedMotion'
 import { artPalette } from '../theme'
+import { Clouds, SkyDome } from './art/Sky'
 import {
   CAMERA_FOV,
   CAMERA_NEAR,
@@ -31,10 +33,9 @@ const LazyCollisionDebug = COLLISION_DEBUG_BUILD
   : null
 
 /**
- * The 3D world. The phase-2 camera rig starts in a true third-person view
- * behind the spawn — the camera is primed here so the very first rendered frame
- * is already framed, with no lerp from the Stage 1 overhead placeholder.
- * `frameloop` freezes rendering while a panel is open (panel-over-frozen-3D).
+ * The 3D world. Village and Factory use separate sky/background, fog and light
+ * rigs so the sunny exterior never washes into the enclosed workshop. The
+ * camera rig, world model and player remain shared and unchanged.
  */
 export function World({ frameloop, ...controls }: { frameloop: Session['frameloop'] } & CameraInputProps) {
   const savedReducedMotion = useGame((store) => store.state.settings.reducedMotion)
@@ -76,14 +77,26 @@ export function World({ frameloop, ...controls }: { frameloop: Session['frameloo
       onCreated={({ camera, gl }) => {
         camera.position.set(...INITIAL_CAMERA_POSITION)
         camera.lookAt(...INITIAL_CAMERA_TARGET)
+        // Neutral tone mapping preserves the midtone hue/saturation of the
+        // wax-and-paper palette while compressing sunny highlights.
+        gl.toneMapping = NeutralToneMapping
+        gl.toneMappingExposure = 1.0
         // Read-only counters are exposed only by the hooks build.
         registerRenderer(gl)
       }}
-      flat
     >
-      <color attach="background" args={[artPalette.skyTop]} />
-      <fog attach="fog" args={[artPalette.skyHorizon, 36, 95]} />
-      <Lights />
+      <color
+        attach="background"
+        args={[activeScene === 'village' ? artPalette.skyHorizon : artPalette.plasterCool]}
+      />
+      {activeScene === 'village' && (
+        <>
+          <fog attach="fog" args={[artPalette.fog, 50, 132]} />
+          <SkyDome />
+          <Clouds reducedMotion={reducedMotion} />
+        </>
+      )}
+      <Lights scene={activeScene} />
       <group visible={activeScene === 'village'}>
         <Village />
       </group>

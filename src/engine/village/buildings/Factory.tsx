@@ -14,8 +14,9 @@ export function Factory() {
       {(Box, Cylinder, Cone) => (
         <>
           <Box position={[0, 0.16, 0]} scale={[rect.hw * 2 + 0.5, 0.32, rect.hd * 2 + 0.5]} color={artPalette.stone} />
-          <Box position={[0, 2, 0]} scale={[rect.hw * 2, 4, rect.hd * 2]} color={artPalette.plasterWarm} />
-          <Box position={[0, 0.58, 0]} scale={[rect.hw * 2 + 0.08, 0.75, rect.hd * 2 + 0.08]} color={artPalette.timberDark} />
+          {/* Wall rises from the plinth top; dado rises from the same seam. */}
+          <Box position={[0, 2.15, 0]} scale={[rect.hw * 2, 3.7, rect.hd * 2]} color={artPalette.plasterWarm} />
+          <Box position={[0, 0.6375, 0]} scale={[rect.hw * 2 + 0.08, 0.635, rect.hd * 2 + 0.08]} color={artPalette.timberDark} />
           <Box position={[0, FACTORY_ROOF.deckY, 0]} scale={[rect.hw * 2 + 0.55, FACTORY_ROOF.deckHeight, rect.hd * 2 + 0.55]} color={artPalette.roofDark} />
           <Box position={[0, 3.9, 0]} scale={[rect.hw * 2 + 0.35, 0.12, rect.hd * 2 + 0.35]} color={artPalette.ink} />
           {factoryParapets(rect).map((part) => (

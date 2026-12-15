@@ -56,8 +56,8 @@
     "author": "ECOCRAYON WORLD",
     "license": "PROJECT-OWNED-UNLICENSED",
     "attributionRequired": false,
-    "retrieved": "2026-12-14",
-    "sha256": "169207eec0951dd24c330f91d2c86f4b81581247c0bd9fbb98a159153d9fa2de"
+    "retrieved": "2026-12-15",
+    "sha256": "1028da7da4d1c341a95eebba21883e00c1cb2d62f0559316166468da3add3ef3"
   },
   {
     "id": "generated.props.vegetation",
@@ -106,7 +106,47 @@
     "author": "ECOCRAYON WORLD",
     "license": "PROJECT-OWNED-UNLICENSED",
     "attributionRequired": false,
-    "retrieved": "2026-12-14",
-    "sha256": "eb4d3a0d31f1574c767eec728565ccb30938a672cf7489ec553dbea36ca6b2ed"
+    "retrieved": "2026-12-15",
+    "sha256": "b17aa95473af39f11e923190a19a21b269642dded57c9864048c0f439c1b81c2"
+  },
+  {
+    "id": "font.nunito.vietnamese",
+    "file": "fonts/nunito-vietnamese.woff2",
+    "source": "https://fonts.gstatic.com/s/nunito/v32/XRXV3I6Li01BKofIOuaBXso.woff2",
+    "author": "The Nunito Project Authors",
+    "license": "OFL-1.1",
+    "attributionRequired": false,
+    "retrieved": "2026-12-15",
+    "sha256": "61e5958cf3c731423456b31739aa454317ea3bdcb205dd87090e94f632c3642b"
+  },
+  {
+    "id": "font.nunito.latin-ext",
+    "file": "fonts/nunito-latin-ext.woff2",
+    "source": "https://fonts.gstatic.com/s/nunito/v32/XRXV3I6Li01BKofIO-aBXso.woff2",
+    "author": "The Nunito Project Authors",
+    "license": "OFL-1.1",
+    "attributionRequired": false,
+    "retrieved": "2026-12-15",
+    "sha256": "2c8d792869818ecb253a46bc3c63c7013df7aac2f69291c3c85e5cdc94160960"
+  },
+  {
+    "id": "font.nunito.latin",
+    "file": "fonts/nunito-latin.woff2",
+    "source": "https://fonts.gstatic.com/s/nunito/v32/XRXV3I6Li01BKofINeaB.woff2",
+    "author": "The Nunito Project Authors",
+    "license": "OFL-1.1",
+    "attributionRequired": false,
+    "retrieved": "2026-12-15",
+    "sha256": "ba344451eab25b217a165363b1982048a5e5830a0daf36577973955a04cac793"
+  },
+  {
+    "id": "font.nunito.license",
+    "file": "fonts/OFL.txt",
+    "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/nunito/OFL.txt",
+    "author": "The Nunito Project Authors",
+    "license": "OFL-1.1",
+    "attributionRequired": false,
+    "retrieved": "2026-12-15",
+    "sha256": "580df76c95a1ec5ab878ceb25bb3d85c6a076804e9c970c8c6972aea775fdf65"
   }
 ]

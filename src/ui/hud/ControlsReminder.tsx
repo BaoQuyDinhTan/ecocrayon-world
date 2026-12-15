@@ -24,7 +24,10 @@ export function ControlsReminder({ freeLook, cameraStatus, onCapture }: {
       <li>{COPY['controls.interact']} <kbd className="hud-keycap">{COPY['controls.key.interact']}</kbd></li>
       {!freeLook && <li><DragHint /></li>}
       {freeLook && <li className="hud-camera">
-        {cameraStatus === 'idle' && <DragHint />}
+        {cameraStatus === 'idle' && (
+          <span className="hud-camera-hint">{COPY['controls.captureIdle']}</span>
+        )}
+        {(cameraStatus === 'failed' || cameraStatus === 'unsupported') && <DragHint />}
         <span className="hud-camera-status" data-status={cameraStatus} role="status" aria-live="polite" aria-atomic="true">
           {cameraStatus === 'pending' && COPY['controls.capturePending']}
           {cameraStatus === 'locked' && (

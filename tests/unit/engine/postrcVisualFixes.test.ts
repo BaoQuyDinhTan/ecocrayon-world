@@ -208,6 +208,22 @@ it('keeps factory string-course corners and pilasters clear of coplanar shell fa
 })
 
 
+it('keeps the complete factory exterior stack free of coplanar or near-coplanar faces', () => {
+  const rect = { hw: 4, hd: 3 }
+  const roofDeckTop = FACTORY_ROOF.deckY + FACTORY_ROOF.deckHeight / 2
+  const shell: BoxPart[] = [
+    { position: [0, 0.16, 0], scale: [rect.hw * 2 + 0.5, 0.32, rect.hd * 2 + 0.5], color: 'plinth' },
+    { position: [0, 2.15, 0], scale: [rect.hw * 2, 3.7, rect.hd * 2], color: 'wall' },
+    { position: [0, 0.6375, 0], scale: [rect.hw * 2 + 0.08, 0.635, rect.hd * 2 + 0.08], color: 'dado' },
+    { position: [0, FACTORY_ROOF.deckY, 0], scale: [rect.hw * 2 + 0.55, FACTORY_ROOF.deckHeight, rect.hd * 2 + 0.55], color: 'deck' },
+    { position: [0, 3.9, 0], scale: [rect.hw * 2 + 0.35, 0.12, rect.hd * 2 + 0.35], color: 'cornice' },
+    ...factoryParapets(rect).map((part) => ({ position: part.position, scale: part.scale, color: `parapet-${part.id}` })),
+    ...factoryTrimBoxes(rect).map((part) => ({ position: part.position, scale: part.scale, color: part.id })),
+  ]
+  expect(roofDeckTop).toBeGreaterThan(FACTORY_ROOF.deckY)
+  expect(coplanarConflicts(shell)).toEqual([])
+})
+
 it('keeps the gallery frame full outer bounds while separating bar/post surfaces', () => {
   const frame = AUTHORED_ATTACHMENTS.find((attachment) => attachment.id === 'village.gallery.frame')!
   const timber = unrotatedBoxes(frame.parts).filter((part) => part.color === artPalette.timberDark)

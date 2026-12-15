@@ -45,16 +45,17 @@ export function factoryTrimBoxes(rect: { hw: number; hd: number }): readonly Fac
     ...[-1, 1].flatMap((side): FactoryTrimBox[] => [
       {
         id: `pilaster-${side}`,
-        // Slightly proud of the shell's side face so the corner edge never
-        // shares a coplanar plane with the wall box.
-        position: [side * (rect.hw - 0.11), 2.15, -rect.hd + 0.02],
-        scale: [0.26, 3.3, 0.12],
+        // Rises from the timber dado to the course underside. It stays proud
+        // of both shell faces and the dado face, so no planes coincide.
+        position: [side * (rect.hw - 0.11), 2.1175, -rect.hd],
+        scale: [0.26, 2.325, 0.14],
         color: artPalette.plasterWarm,
       },
       {
         id: `bracket-${side}`,
-        position: [side * (rect.hw - 0.11), 3.84, -rect.hd - 0.06],
-        scale: [0.34, 0.16, 0.22],
+        // Capital directly under the course, projecting further than the shaft.
+        position: [side * (rect.hw - 0.11), 3.355, -rect.hd - 0.02],
+        scale: [0.38, 0.15, 0.2],
         color: artPalette.timberDark,
       },
     ]),

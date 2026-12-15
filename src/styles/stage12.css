@@ -1,0 +1,240 @@
+/* Stage 12 — storybook polish, modal overlays and cohesion adjustments. */
+
+/* Studio clear confirmation: viewport-fixed paper card, never in layout flow. */
+.studio-confirm-backdrop {
+  position: fixed;
+  z-index: 40;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: color-mix(in srgb, var(--notebook-ink) 66%, transparent);
+  backdrop-filter: blur(2px);
+  animation: confirm-fade 140ms ease-out;
+}
+
+.studio-clear-confirm {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  width: min(100%, 27rem);
+  padding: 24px 24px 20px;
+  border: 2px solid var(--notebook-edge);
+  border-radius: 24px;
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--notebook-edge) 7%, transparent) 0 1px, transparent 1px 100%) 0 0 / 24px 24px,
+    var(--notebook-paper);
+  box-shadow: 0 6px 0 #6b563c, 0 20px 42px color-mix(in srgb, #1b2920 42%, transparent);
+  color: var(--notebook-ink);
+  text-align: center;
+  animation: confirm-pop 160ms cubic-bezier(.2, .8, .3, 1.08);
+}
+
+.studio-confirm-stamp {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border: 2px solid #b5432e;
+  border-radius: 50%;
+  background: #fbe8d8;
+  color: #9d3825;
+}
+
+.studio-confirm-stamp .notebook-icon {
+  width: 26px;
+  height: 26px;
+}
+
+.studio-clear-confirm h3 {
+  margin: 2px 0 0;
+  font-size: 1.55rem;
+  font-weight: 900;
+  line-height: 1.2;
+  color: #3e2c20;
+}
+
+.studio-clear-confirm p {
+  max-width: 23rem;
+  margin: 0;
+  color: #5a4a3a;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.studio-confirm-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  width: 100%;
+  margin-top: 10px;
+}
+
+.studio-confirm-actions button {
+  min-height: 56px;
+  min-width: 0;
+  padding: 8px 12px;
+  font-size: 1rem;
+  font-weight: 850;
+}
+
+.studio-confirm-actions .studio-clear-yes[data-variant] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-color: #742718;
+  background: #b5432e;
+  color: #fff8e7;
+  box-shadow: 0 3px 0 #6a2316;
+}
+
+.studio-confirm-actions .studio-clear-yes[data-variant]:hover {
+  background: #c14a34;
+}
+
+.studio-confirm-actions .studio-clear-yes[data-variant]:active {
+  box-shadow: 0 1px 0 #6a2316;
+  transform: translateY(2px);
+}
+
+.studio-confirm-actions .studio-clear-yes .notebook-icon {
+  width: 20px;
+  height: 20px;
+}
+
+@keyframes confirm-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes confirm-pop {
+  from { opacity: 0; transform: translateY(8px) scale(.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (max-width: 440px) {
+  .studio-confirm-actions { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-confirm-backdrop,
+  .studio-clear-confirm {
+    animation: none;
+  }
+}
+
+/* WP7 — quieter, lighter HUD chrome. The scene and objective lead. */
+.world-screen .hud-player,
+.world-screen .hud-rewards,
+.world-screen .hud-map {
+  border-color: color-mix(in srgb, var(--notebook-edge) 55%, transparent);
+  background: color-mix(in srgb, var(--notebook-paper) 90%, transparent);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--notebook-edge) 28%, transparent),
+    0 6px 14px color-mix(in srgb, var(--notebook-ink) 10%, transparent);
+}
+
+.world-screen .hud-location {
+  padding: 4px 18px;
+  border-width: 1px;
+  border-color: color-mix(in srgb, var(--notebook-edge) 70%, transparent);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--notebook-edge) 45%, transparent);
+  font-size: 1rem;
+}
+
+.world-screen .hud-actions {
+  padding: 2px;
+  border-width: 1px;
+  border-color: color-mix(in srgb, var(--notebook-edge) 60%, transparent);
+  background: color-mix(in srgb, var(--notebook-paper) 90%, transparent);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--notebook-edge) 30%, transparent),
+    0 6px 14px color-mix(in srgb, var(--notebook-ink) 10%, transparent);
+}
+
+.world-screen .hud-actions button[data-variant] {
+  min-height: 52px;
+}
+
+.world-screen .hud-objective {
+  padding: 7px 16px;
+  border-width: 2px;
+  border-inline-start-width: 5px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, color-mix(in srgb, #ffe28a 55%, var(--notebook-paper)), var(--notebook-action));
+  box-shadow: 0 3px 0 var(--notebook-edge), 0 8px 18px color-mix(in srgb, var(--notebook-ink) 14%, transparent);
+  font-size: 1.0625rem;
+}
+
+.world-screen .hud-lower {
+  gap: 5px;
+}
+
+.world-screen .hud-controls {
+  width: auto;
+  padding: 4px 12px 5px;
+  border-width: 1px;
+  border-color: color-mix(in srgb, var(--notebook-edge) 42%, transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--notebook-paper) 84%, transparent);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--notebook-edge) 22%, transparent),
+    0 6px 14px color-mix(in srgb, var(--notebook-ink) 9%, transparent);
+  gap: 3px 11px;
+  font-size: .75rem;
+}
+
+.world-screen .hud-controls:has(.hud-camera) {
+  width: min(100%, 37rem);
+}
+
+.world-screen .hud-camera {
+  min-height: 0;
+  padding: 3px 0 0;
+  gap: 6px;
+  flex-wrap: nowrap;
+  border-top-color: color-mix(in srgb, var(--notebook-seam) 72%, transparent);
+}
+
+.hud-camera-hint {
+  flex: 1 1 auto;
+  color: var(--notebook-quiet);
+  font-size: .74rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.world-screen .hud-camera button[data-variant] {
+  min-height: 56px;
+  padding: 4px 12px;
+  border-width: 1px;
+  border-radius: 12px;
+  background: var(--notebook-action);
+  box-shadow: 0 2px 0 var(--notebook-edge);
+  font-size: .78rem;
+  white-space: nowrap;
+}
+
+.world-screen .hud-camera-status:not(:empty) {
+  min-height: 40px;
+  padding: 4px 12px;
+  font-size: .76rem;
+  flex: 1 1 auto;
+}
+
+.world-screen .hud-camera-status[data-status='locked'] {
+  min-height: 40px;
+}
+
+.world-screen .hud-drag-hint {
+  font-size: .74rem;
+}
+
+@media (max-width: 720px) {
+  .world-screen .hud-camera {
+    flex-wrap: wrap;
+  }
+  .hud-camera-hint {
+    flex-basis: 100%;
+  }
+}

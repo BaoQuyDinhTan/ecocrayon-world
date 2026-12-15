@@ -36,6 +36,8 @@ export interface Session {
   practiceBaseline: SaveState | null
   /** True while the app routes an explicit restart through avatar setup. */
   restartRequested: boolean
+  /** One-shot entry intent armed by a trusted Start/Continue/Enter gesture. */
+  lookEntryRequested: boolean
   /** HUD minimap visibility survives panel flows and in-session restarts. */
   mapVisible: boolean
   openPanel: (panel: PanelId) => void
@@ -55,6 +57,8 @@ export interface Session {
   requestRestart: () => void
   clearRestartRequest: () => void
   toggleMap: () => void
+  armLookEntry: () => void
+  consumeLookEntry: () => boolean
   resetWorld: () => void
 }
 
@@ -75,6 +79,7 @@ export const useSession = create<Session>()((set, get) => ({
   practiceReturn: null,
   practiceBaseline: null,
   restartRequested: false,
+  lookEntryRequested: false,
   mapVisible: true,
   openPanel: (panel) => set({
     panel,
@@ -180,9 +185,16 @@ export const useSession = create<Session>()((set, get) => ({
     factoryColour: null,
     lockedAttempt: null,
     restartRequested: true,
+    lookEntryRequested: false,
   }),
   clearRestartRequest: () => set({ restartRequested: false }),
   toggleMap: () => set(({ mapVisible }) => ({ mapVisible: !mapVisible })),
+  armLookEntry: () => set({ lookEntryRequested: true }),
+  consumeLookEntry: () => {
+    if (!get().lookEntryRequested) return false
+    set({ lookEntryRequested: false })
+    return true
+  },
   resetWorld: () => set(({ worldEpoch }) => ({
     worldEpoch: worldEpoch + 1,
     mode: 'quest',
@@ -198,6 +210,7 @@ export const useSession = create<Session>()((set, get) => ({
     factoryColour: null,
     lockedAttempt: null,
     restartRequested: false,
+    lookEntryRequested: false,
   })),
 }))
 

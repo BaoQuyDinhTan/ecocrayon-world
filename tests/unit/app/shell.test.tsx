@@ -970,7 +970,7 @@ it('keeps the movement, run, camera and interaction reminder after dismissing th
   expect(container.querySelector('.hud-guide')).toBeNull()
   expect(container.querySelector('.hud-controls')).toBe(reminder)
   const controls = find('.hud-controls').textContent
-  for (const hint of ['WASD', 'mũi tên', 'Shift', 'Chạy', 'Kéo chuột', 'E', 'Tương tác']) {
+  for (const hint of ['WASD', 'mũi tên', 'Shift', 'Chạy', COPY['controls.captureIdle'], 'E', 'Tương tác']) {
     expect(controls).toContain(hint)
   }
 })

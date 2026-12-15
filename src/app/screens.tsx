@@ -2,11 +2,13 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { World, type CameraInput, type CameraStatus } from '../engine/World'
 import { getPlayerPose, requestInteract, resetPlayerPose, SPAWN_PLAYER_POSE } from '../engine/player/pose'
 import { HERO_FOOTPRINTS, WORLD_BOUNDS, ZONE_ANCHORS } from '../engine/worldLayout'
+import { DEFAULT_CAMERA_SETTINGS } from '../game/cameraSettings'
 import { COPY } from '../game/data/copy.vi'
 import { activeSave } from '../game/practice'
 import { applyActiveEvent, useActiveScene, useSession } from '../game/session'
 import { useGame } from '../game/store'
 import { entryFor, isUnlocked } from '../game/world'
+import { hasTransientUserActivation } from '../lib/userActivation'
 import { isWorldEnter } from '../lib/worldEnter'
 import { Button } from '../ui/common/Button'
 import { RewardFlight } from '../ui/common/RewardFlight'
@@ -90,10 +92,23 @@ function WorldScreen() {
   const chapter = useGame((store) => store.state.quest.chapter)
   const [tutorialDoneForEpoch, setTutorialDoneForEpoch] = useState<number | null>(null)
   const mapVisible = useSession((session) => session.mapVisible)
-  const cameraMode = useGame((store) => store.state.settings.camera?.mode ?? 'drag')
+  const cameraMode = useGame((store) => (store.state.settings.camera ?? DEFAULT_CAMERA_SETTINGS).mode)
   const [cameraStatus, setCameraStatus] = useState<CameraStatus>('idle')
   const cameraInput = useRef<CameraInput | null>(null)
   const heading = useRef<HTMLHeadingElement>(null)
+  const tutorialOpen = chapter === 'intro' && tutorialDoneForEpoch !== worldEpoch
+  const pendingLookEntry = useRef(false)
+  const lookEntryState = useRef({ cameraMode, tutorialOpen })
+  lookEntryState.current = { cameraMode, tutorialOpen }
+
+  const tryEntryCapture = () => {
+    if (!pendingLookEntry.current || cameraInput.current === null) return
+    const state = lookEntryState.current
+    pendingLookEntry.current = false
+    if (state.cameraMode !== 'free-look' || state.tutorialOpen) return
+    if (!hasTransientUserActivation()) return
+    cameraInput.current.request()
+  }
 
   useEffect(() => {
     heading.current?.focus()
@@ -107,16 +122,41 @@ function WorldScreen() {
       const session = useSession.getState()
       event.preventDefault()
       if (session.panel !== null) session.closePanel()
-      else if (session.frameloop === 'always' && !cameraInput.current?.release()) session.openPanel('pause')
+      else if (session.frameloop === 'always') {
+        // A release we initiated is enough; a release the browser just made
+        // (pointerlockchange before this keydown) must not also open Pause.
+        if (cameraInput.current?.release()) return
+        if (cameraInput.current?.consumeNativeUnlock?.()) return
+        session.openPanel('pause')
+      }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [])
 
+  // One trusted Title/Continue/Avatar gesture arms capture. Try once as soon
+  // as the canvas is ready only if the entry activation is still live; if the
+  // onboarding tutorial or browser policy blocks it, the visible single-click
+  // capture control takes over without retrying in a loop.
+  useEffect(() => {
+    const armed = useSession.getState().consumeLookEntry()
+    if (!armed || cameraMode !== 'free-look' || tutorialOpen) return
+    pendingLookEntry.current = true
+    // If the R3F canvas mounted first this succeeds now; otherwise the
+    // onCameraReady callback runs the same one-shot attempt when input binds.
+    tryEntryCapture()
+  }, [worldEpoch, cameraMode, tutorialOpen])
+
   return (
     <main className="world-screen" aria-labelledby="world-heading">
       <div className="world-scene">
-        <World key={worldEpoch} frameloop={frameloop} cameraInputRef={cameraInput} onCameraStatus={setCameraStatus} />
+        <World
+          key={worldEpoch}
+          frameloop={frameloop}
+          cameraInputRef={cameraInput}
+          onCameraStatus={setCameraStatus}
+          onCameraReady={tryEntryCapture}
+        />
       </div>
       <h1 id="world-heading" className="hud-chip hud-location" tabIndex={-1} ref={heading}>
         {activeScene === 'factory' ? COPY['hud.factory'] : COPY['hud.plaza']}
@@ -144,11 +184,14 @@ function WorldScreen() {
           heading.current?.focus()
         }} />
       </div>
-      {chapter === 'intro' && tutorialDoneForEpoch !== worldEpoch && (
+      {tutorialOpen && (
         <TutorialSequence key={worldEpoch} zoneClaimsEnter={zoneClaimsEnter} onComplete={() => {
           applyActiveEvent({ type: 'TUTORIAL_DONE' })
           setTutorialDoneForEpoch(worldEpoch)
           heading.current?.focus()
+          // The final tutorial button is the first play-focused trusted
+          // gesture, so free-look capture can begin here.
+          if (cameraMode === 'free-look') cameraInput.current?.request()
         }} />
       )}
       <RewardFlight />
@@ -162,6 +205,8 @@ export function Screens() {
   const hasProfile = useGame((store) => Boolean(store.state.player.name.trim()))
   const restartRequested = useSession((session) => session.restartRequested)
 
+  const armLookEntry = () => useSession.getState().armLookEntry()
+
   if (restartRequested) {
     return (
       <AvatarSetup
@@ -169,7 +214,10 @@ export function Screens() {
           useSession.getState().clearRestartRequest()
           setScreen('title')
         }}
-        onReady={() => setScreen('world')}
+        onReady={() => {
+          armLookEntry()
+          setScreen('world')
+        }}
       />
     )
   }
@@ -179,12 +227,26 @@ export function Screens() {
       return (
         <Title
           hasProfile={hasProfile}
-          onPlay={() => setScreen(hasProfile ? 'world' : 'avatar')}
-          onNewGame={() => setScreen('avatar')}
+          onPlay={() => {
+            armLookEntry()
+            setScreen(hasProfile ? 'world' : 'avatar')
+          }}
+          onNewGame={() => {
+            armLookEntry()
+            setScreen('avatar')
+          }}
         />
       )
     case 'avatar':
-      return <AvatarSetup onBack={() => setScreen('title')} onReady={() => setScreen('world')} />
+      return (
+        <AvatarSetup
+          onBack={() => setScreen('title')}
+          onReady={() => {
+            armLookEntry()
+            setScreen('world')
+          }}
+        />
+      )
     case 'world':
       return <WorldScreen />
   }

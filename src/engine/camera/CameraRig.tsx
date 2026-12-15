@@ -55,7 +55,7 @@ function clampDt(dt: number): number {
  * is the actual raycast hit, so the camera can never enter geometry. Manual
  * drag sets the orbit, and the wheel and `-`/`=` zoom.
  */
-export function CameraRig({ reducedMotion, orbitRef, keysRef, cameraInputRef, onCameraStatus }: {
+export function CameraRig({ reducedMotion, orbitRef, keysRef, cameraInputRef, onCameraStatus, onCameraReady }: {
   reducedMotion: boolean
   orbitRef: RefObject<Orbit>
   keysRef: RefObject<Set<string>>
@@ -79,6 +79,7 @@ export function CameraRig({ reducedMotion, orbitRef, keysRef, cameraInputRef, on
   const desiredRef = useRef(DEFAULT_DISTANCE)
   const distanceRef = useRef(DEFAULT_DISTANCE)
   const notify = useRef(onCameraStatus)
+  const ready = useRef(onCameraReady)
   const vignetteRef = useRef<HTMLDivElement | null>(null)
   const vignetteOpacityRef = useRef(0)
 
@@ -90,6 +91,7 @@ export function CameraRig({ reducedMotion, orbitRef, keysRef, cameraInputRef, on
   }, [activeScene, gardenUnlocked])
 
   useLayoutEffect(() => { notify.current = onCameraStatus }, [onCameraStatus])
+  useLayoutEffect(() => { ready.current = onCameraReady }, [onCameraReady])
   const canvas = gl.domElement
   useLayoutEffect(() => {
     const input = bindCameraInput(canvas, orbitRef.current, keysRef.current,
@@ -97,6 +99,9 @@ export function CameraRig({ reducedMotion, orbitRef, keysRef, cameraInputRef, on
       step => { desiredRef.current = clampDistance(desiredRef.current + step * WHEEL_STEP) },
     )
     if (cameraInputRef) cameraInputRef.current = input
+    // R3F renders Canvas children in a separate root, so this can run after the
+    // DOM WorldScreen effect; notify it once the input is actually bound.
+    ready.current?.()
     return () => {
       if (cameraInputRef?.current === input) cameraInputRef.current = null
       input.dispose()

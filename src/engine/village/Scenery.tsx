@@ -15,16 +15,17 @@ interface HillSpot {
 
 function hillSpots(): HillSpot[] {
   const rand = mulberry32(0x4a11)
-  return Array.from({ length: 10 }, (_, index) => {
-    const angle = (index / 10) * Math.PI * 2 + rand() * 0.28
-    const radius = 56 + rand() * 10
+  const tones = ['#72B495', '#84C1A6', '#8EC4CF', '#A4D2C3'] as const
+  return Array.from({ length: 14 }, (_, index) => {
+    const angle = (index / 14) * Math.PI * 2 + rand() * 0.22
+    const radius = 55 + rand() * 18
     return {
       x: Math.cos(angle) * radius,
       z: Math.sin(angle) * radius,
-      sx: 6 + rand() * 4,
-      sy: 2.6 + rand() * 3.2,
-      sz: 6 + rand() * 4,
-      color: index % 2 === 0 ? artPalette.distant : artPalette.distantFar,
+      sx: 6.5 + rand() * 4.5,
+      sy: 2.8 + rand() * 3.6,
+      sz: 6.5 + rand() * 4.5,
+      color: tones[index % tones.length] ?? artPalette.distant,
     }
   })
 }
@@ -75,7 +76,7 @@ function lineTreeSpots(): LineTree[] {
       z,
       height: 3.4 + rand() * 2.4,
       width: 1.2 + rand() * 1.2,
-      color: index % 3 === 0 ? artPalette.distantFar : artPalette.distant,
+      color: index % 3 === 0 ? '#6FB18D' : '#4F9A76',
     }
   })
 }
@@ -110,7 +111,7 @@ function TreeLine() {
             y: tree.height * 0.78,
             width: tree.width * 0.68,
             height: tree.height * 0.44,
-            color: index % 2 === 0 ? artPalette.distant : artPalette.distantFar,
+            color: index % 2 === 0 ? '#62A985' : '#7FBE9C',
           },
         ].map((tier, part) => (
           <Instance

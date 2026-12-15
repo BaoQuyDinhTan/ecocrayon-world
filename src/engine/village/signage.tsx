@@ -31,6 +31,85 @@ export function signCanvasWidth(width: number, height: number): number {
 }
 const SIGN_FONT = '"Nunito", "Baloo 2", "Quicksand", "Trebuchet MS", "Adwaita Sans", "Noto Sans", sans-serif'
 
+export interface SignTextMetrics {
+  width: number
+  actualBoundingBoxLeft?: number
+  actualBoundingBoxRight?: number
+  actualBoundingBoxAscent?: number
+  actualBoundingBoxDescent?: number
+}
+
+export interface SignTextBox {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+export interface SignTextLayout {
+  font: string
+  fontSize: number
+  letterSpacing: number
+  anchorX: number
+  baselineY: number
+  inkWidth: number
+  inkHeight: number
+  ascent: number
+  descent: number
+}
+
+/**
+ * Fit and centre text by its actual ink bounds, not nominal font metrics.
+ * Vietnamese stacked diacritics extend above cap height, so vertical centring
+ * uses the measured ink box; long labels shrink deterministically to fit.
+ */
+export function fitSignText(
+  text: string,
+  box: SignTextBox,
+  measure: (font: string, letterSpacing: number) => SignTextMetrics,
+  options: {
+    maxFontSize?: number
+    minFontSize?: number
+    weight?: number
+    family?: string
+    tracking?: number
+  } = {},
+): SignTextLayout {
+  const weight = options.weight ?? 900
+  const family = options.family ?? SIGN_FONT
+  const tracking = options.tracking ?? 0.045
+  const maxFontSize = Math.max(18, Math.round(options.maxFontSize ?? box.height * 1.08))
+  const minFontSize = Math.max(16, Math.round(options.minFontSize ?? 24))
+  let best: SignTextLayout | null = null
+
+  for (let fontSize = maxFontSize; fontSize >= minFontSize; fontSize -= 2) {
+    const letterSpacing = Math.round(fontSize * tracking)
+    const font = `${weight} ${fontSize}px ${family}`
+    const metrics = measure(font, letterSpacing)
+    const left = metrics.actualBoundingBoxLeft ?? 0
+    const right = metrics.actualBoundingBoxRight ?? metrics.width
+    const ascent = metrics.actualBoundingBoxAscent ?? fontSize * 0.76
+    const descent = metrics.actualBoundingBoxDescent ?? fontSize * 0.24
+    const inkWidth = Math.max(metrics.width, left + right)
+    const inkHeight = ascent + descent
+    const anchorX = box.x + (box.width - inkWidth) / 2 + left
+    const baselineY = box.y + (box.height - inkHeight) / 2 + ascent
+    best = {
+      font,
+      fontSize,
+      letterSpacing,
+      anchorX,
+      baselineY,
+      inkWidth,
+      inkHeight,
+      ascent,
+      descent,
+    }
+    if (inkWidth <= box.width + 0.5 && inkHeight <= box.height + 0.5) break
+  }
+  return best!
+}
+
 function roundedRect(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -69,57 +148,69 @@ export function drawSignBoard(canvas: HTMLCanvasElement, text: string, accent: s
   const width = canvas.width
   const height = canvas.height
   ctx.clearRect(0, 0, width, height)
-  roundedRect(ctx, 10, 10, width - 20, height - 20, 44)
+
+  // Warm timber edge, paper face and a fine inset seam.
+  roundedRect(ctx, 8, 8, width - 16, height - 16, 42)
+  ctx.fillStyle = SIGN_BORDER
+  ctx.fill()
+  roundedRect(ctx, 20, 20, width - 40, height - 40, 32)
   ctx.fillStyle = SIGN_BACKGROUND
   ctx.fill()
-  ctx.lineWidth = 16
-  ctx.strokeStyle = SIGN_BORDER
-  ctx.stroke()
-  roundedRect(ctx, 30, 30, width - 60, height - 60, 28)
+  roundedRect(ctx, 34, 34, width - 68, height - 68, 22)
   ctx.lineWidth = 3
   ctx.strokeStyle = SIGN_SEAM
   ctx.stroke()
 
-  // Subtle paper tooth keeps the board from reading as a flat UI chip.
-  ctx.globalAlpha = 0.16
+  // Gentle crayon hatching in the lower margin, kept clear of the lettering.
+  ctx.globalAlpha = 0.22
   ctx.strokeStyle = accent
   ctx.lineWidth = 4
-  for (let x = 54; x < width - 54; x += 34) {
+  ctx.lineCap = 'round'
+  for (let x = 62; x < width - 62; x += 38) {
     ctx.beginPath()
-    ctx.moveTo(x, height - 66)
-    ctx.lineTo(x + 18, height - 52)
+    ctx.moveTo(x, height - 42)
+    ctx.lineTo(x + 15, height - 54)
     ctx.stroke()
   }
   ctx.globalAlpha = 1
 
-  let fontSize = Math.round(height * 0.62)
-  const fontFor = (size: number) => `900 ${size}px ${SIGN_FONT}`
-  const spacing = 'letterSpacing' in ctx
-  const setFont = (size: number) => {
-    ctx.font = fontFor(size)
-    if (spacing) (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = `${Math.round(size * 0.055)}px`
+  const textBox: SignTextBox = {
+    x: width * 0.075,
+    y: height * 0.124,
+    width: width * 0.85,
+    height: height * 0.65,
   }
-  setFont(fontSize)
-  while (fontSize > 32 && ctx.measureText(text).width > width - 112) {
-    fontSize -= 4
-    setFont(fontSize)
-  }
-  ctx.fillStyle = SIGN_INK
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  // A soft warm offset keeps the heavy display lettering crisp on the grain.
-  ctx.fillStyle = SIGN_SEAM
-  ctx.fillText(text, width / 2, height / 2 - 14)
-  ctx.fillStyle = SIGN_INK
-  ctx.fillText(text, width / 2, height / 2 - 18)
-  if (spacing) (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = '0px'
+  const layout = fitSignText(text, textBox, (font, letterSpacing) => {
+    ctx.font = font
+    if ('letterSpacing' in ctx) {
+      (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = `${letterSpacing}px`
+    }
+    return ctx.measureText(text)
+  }, { maxFontSize: Math.round(height * 0.7), family: SIGN_FONT })
 
-  // Four wax dots are a quiet landmark accent rather than extra copy.
+  ctx.font = layout.font
+  if ('letterSpacing' in ctx) {
+    (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = `${layout.letterSpacing}px`
+  }
+  ctx.textAlign = 'left'
+  ctx.textBaseline = 'alphabetic'
+  // Soft warm offset keeps the heavy rounded lettering crisp on paper.
+  const shadow = Math.max(2, Math.round(layout.fontSize * 0.035))
+  ctx.fillStyle = SIGN_SEAM
+  ctx.fillText(text, layout.anchorX + shadow * 0.5, layout.baselineY + shadow)
+  ctx.fillStyle = SIGN_INK
+  ctx.fillText(text, layout.anchorX, layout.baselineY)
+  if ('letterSpacing' in ctx) {
+    (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = '0px'
+  }
+
+  // Four wax dots sit in their own reserved footer zone.
   const dots = [palette.leaf, palette.sun, palette.carrot, palette.sky]
+  const dotY = height - 35
   dots.forEach((colour, index) => {
     ctx.beginPath()
     ctx.fillStyle = colour
-    ctx.arc(width / 2 + (index - 1.5) * 30, height - 56, 9, 0, Math.PI * 2)
+    ctx.arc(width / 2 + (index - 1.5) * 28, dotY, 7.5, 0, Math.PI * 2)
     ctx.fill()
   })
   return true
@@ -131,15 +222,21 @@ export function drawGalleryMural(canvas: HTMLCanvasElement): boolean {
   const width = canvas.width
   const height = canvas.height
   const sky = ctx.createLinearGradient(0, 0, 0, height * 0.72)
-  sky.addColorStop(0, '#9BD8F1')
-  sky.addColorStop(1, '#F8E8C0')
+  sky.addColorStop(0, '#6FC4F0')
+  sky.addColorStop(0.62, '#BFE7F8')
+  sky.addColorStop(1, '#FFEAC2')
   ctx.fillStyle = sky
   ctx.fillRect(0, 0, width, height)
-  ctx.fillStyle = palette.sun
+  ctx.fillStyle = '#FFD45A'
   ctx.beginPath()
-  ctx.arc(width * 0.72, height * 0.25, height * 0.115, 0, Math.PI * 2)
+  ctx.arc(width * 0.72, height * 0.24, height * 0.115, 0, Math.PI * 2)
   ctx.fill()
-  ctx.fillStyle = artPalette.distant
+  ctx.fillStyle = '#FFFDF6'
+  ctx.beginPath()
+  ctx.ellipse(width * 0.25, height * 0.2, width * 0.11, height * 0.045, 0, 0, Math.PI * 2)
+  ctx.ellipse(width * 0.31, height * 0.185, width * 0.075, height * 0.055, 0, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.fillStyle = '#8EC4B4'
   ctx.beginPath()
   ctx.moveTo(0, height * 0.62)
   ctx.quadraticCurveTo(width * 0.24, height * 0.4, width * 0.5, height * 0.58)
@@ -148,7 +245,7 @@ export function drawGalleryMural(canvas: HTMLCanvasElement): boolean {
   ctx.lineTo(0, height)
   ctx.closePath()
   ctx.fill()
-  ctx.fillStyle = artPalette.meadow
+  ctx.fillStyle = '#7DC269'
   ctx.beginPath()
   ctx.moveTo(0, height * 0.72)
   ctx.quadraticCurveTo(width * 0.36, height * 0.62, width * 0.66, height * 0.72)
@@ -157,7 +254,7 @@ export function drawGalleryMural(canvas: HTMLCanvasElement): boolean {
   ctx.lineTo(0, height)
   ctx.closePath()
   ctx.fill()
-  ctx.strokeStyle = artPalette.leafDark
+  ctx.strokeStyle = '#348642'
   ctx.lineWidth = 14
   ctx.lineCap = 'round'
   ctx.beginPath()
@@ -165,7 +262,7 @@ export function drawGalleryMural(canvas: HTMLCanvasElement): boolean {
   ctx.quadraticCurveTo(width * 0.34, height * 0.54, width * 0.6, height * 0.44)
   ctx.stroke()
   for (let i = 0; i < 5; i += 1) {
-    ctx.fillStyle = i % 2 === 0 ? artPalette.leaf : artPalette.leafLight
+    ctx.fillStyle = i % 2 === 0 ? '#4CAF50' : '#7DCF67'
     ctx.beginPath()
     ctx.ellipse(
       width * (0.22 + i * 0.08),
@@ -196,21 +293,44 @@ export function drawGalleryMural(canvas: HTMLCanvasElement): boolean {
   return true
 }
 
-function useCanvasTexture(draw: (canvas: HTMLCanvasElement) => boolean, width: number, height: number, deps: readonly unknown[]) {
-  const texture = useMemo(() => {
+function useCanvasTexture(
+  draw: (canvas: HTMLCanvasElement) => boolean,
+  width: number,
+  height: number,
+  deps: readonly unknown[],
+  fontText?: string,
+) {
+  const surface = useMemo(() => {
     if (typeof document === 'undefined') return null
     const canvas = document.createElement('canvas')
     canvas.width = width
     canvas.height = height
     if (!draw(canvas)) return null
-    const next = new CanvasTexture(canvas)
-    next.colorSpace = SRGBColorSpace
-    next.anisotropy = 4
-    next.needsUpdate = true
-    return next
+    const texture = new CanvasTexture(canvas)
+    texture.colorSpace = SRGBColorSpace
+    texture.anisotropy = 4
+    texture.needsUpdate = true
+    return { canvas, texture }
   }, deps)
-  useEffect(() => () => texture?.dispose(), [texture])
-  return texture
+
+  useEffect(() => () => surface?.texture.dispose(), [surface])
+
+  useEffect(() => {
+    if (!surface || fontText === undefined || typeof document === 'undefined' || !document.fonts?.load) return
+    let cancelled = false
+    document.fonts.load('900 72px "Nunito"', fontText)
+      .then(() => document.fonts.ready)
+      .then(() => {
+        if (cancelled) return
+        if (draw(surface.canvas)) surface.texture.needsUpdate = true
+      })
+      .catch(() => {
+        // Fallback stack already rendered; keep it if the font cannot load.
+      })
+    return () => { cancelled = true }
+  }, [surface, fontText])
+
+  return surface?.texture ?? null
 }
 
 /** Textured signboard plane mounted over the authored wooden sign geometry. */
@@ -232,6 +352,7 @@ export function LandmarkSign({ zone, width, height, position, rotation = [0, 0, 
     canvasWidth,
     canvasHeight,
     [text, accent, canvasWidth],
+    text,
   )
   return (
     <mesh position={position} rotation={rotation}>

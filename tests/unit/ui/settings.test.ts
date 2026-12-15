@@ -356,32 +356,38 @@ it('disarms the inline restart confirmation when leaving Trò chơi', () => {
   expectAdventureUnchanged()
 })
 
-it('exposes both camera mode controls and the sensitivity slider with legacy defaults', () => {
+it('exposes both camera mode controls with free-look as the implicit default', () => {
   renderSettings()
 
   const drag = control('radio', COPY['settings.cameraDrag'])
   const freeLook = control('radio', COPY['settings.cameraFreeLook'])
   const sensitivity = control('slider', COPY['settings.cameraSensitivity'])
-  expect(drag.checked).toBe(true)
-  expect(freeLook.checked).toBe(false)
+  expect(freeLook.checked).toBe(true)
+  expect(drag.checked).toBe(false)
   expect(sensitivity).toMatchObject({ min: '0.5', max: '2', step: '0.1', value: '1' })
   expect(container.textContent).toContain('1.0×')
+  // Showing the default never writes a preference into the save.
   expect(useGame.getState().state.settings).not.toHaveProperty('camera')
 })
 
-it('writes complete camera preferences from both controls and keeps the slider shared', () => {
+it('writes complete camera preferences from both controls and preserves an explicit drag choice', () => {
   renderSettings()
 
-  act(() => control('radio', COPY['settings.cameraFreeLook']).click())
+  const drag = control('radio', COPY['settings.cameraDrag'])
+  const freeLook = control('radio', COPY['settings.cameraFreeLook'])
+  act(() => drag.click())
+  expect(useGame.getState().state.settings.camera).toEqual({ mode: 'drag', sensitivity: 1 })
+  expect(drag.checked).toBe(true)
+  act(() => freeLook.click())
   expect(useGame.getState().state.settings.camera).toEqual({ mode: 'free-look', sensitivity: 1 })
-  expect(control('radio', COPY['settings.cameraFreeLook']).checked).toBe(true)
+  expect(freeLook.checked).toBe(true)
 
   const sensitivity = control('slider', COPY['settings.cameraSensitivity'])
   act(() => setRange(sensitivity, '1.4'))
   expect(useGame.getState().state.settings.camera).toEqual({ mode: 'free-look', sensitivity: 1.4 })
   expect(container.textContent).toContain('1.4×')
 
-  act(() => control('radio', COPY['settings.cameraDrag']).click())
+  act(() => drag.click())
   expect(useGame.getState().state.settings.camera).toEqual({ mode: 'drag', sensitivity: 1.4 })
   expect(control('slider', COPY['settings.cameraSensitivity']).value).toBe('1.4')
 })
