@@ -1,20 +1,22 @@
 import { expect, it } from 'vitest'
 import { distanceToPoint } from '../../../src/engine/collision/colliders'
+import { VILLAGE_MODEL, modelForScene } from '../../../src/engine/collision/worldModels'
 import {
   PLAZA_RADIUS,
   TREE_SPOTS,
-  VILLAGE_COLLIDERS,
   VILLAGE_PATHS,
   WORLD_BOUNDS,
   ZONE_ANCHORS,
 } from '../../../src/engine/worldLayout'
-import type { Collider } from '../../../src/game/types'
 
-// --- Verbatim from the plan (Task 8, Step 1) ---
+// --- Verbatim intent from the plan (Task 8, Step 1; migrated to the model) ---
 
 it('keeps the plaza free of colliders', () => {
-  for (const c of VILLAGE_COLLIDERS) expect(distanceToPoint(c, { x: 0, z: 0 })).toBeGreaterThan(3)
+  for (const solid of VILLAGE_MODEL.solids) {
+    expect(distanceToPoint(solid.shape, { x: 0, z: 0 }), solid.id).toBeGreaterThan(3)
+  }
 })
+
 it('places every zone anchor inside the bounds', () => {
   for (const a of Object.values(ZONE_ANCHORS)) {
     expect(Math.abs(a.x)).toBeLessThanOrEqual(28)
@@ -26,6 +28,7 @@ it('places every zone anchor inside the bounds', () => {
 
 it('bounds the village to 60 × 60', () => {
   expect(WORLD_BOUNDS).toEqual({ minX: -30, maxX: 30, minZ: -30, maxZ: 30 })
+  expect(VILLAGE_MODEL.bounds).toBe(WORLD_BOUNDS)
 })
 
 it('anchors all six zones exactly once', () => {
@@ -33,15 +36,19 @@ it('anchors all six zones exactly once', () => {
 })
 
 it('lets the player stand at every zone anchor', () => {
+  const model = modelForScene('village', true)
   for (const a of Object.values(ZONE_ANCHORS)) {
-    for (const c of VILLAGE_COLLIDERS) {
-      expect(distanceToPoint(c, a)).toBeGreaterThanOrEqual(0.4)
+    for (const solid of model.solids) {
+      expect(distanceToPoint(solid.shape, a), `${solid.id} at anchor`).toBeGreaterThanOrEqual(0.4)
     }
   }
 })
 
-/** Separation between two collider footprints; > 0 means they do not overlap. */
-function footprintGap(a: Collider, b: Collider): number {
+/** Separation between two solid footprints; > 0 means they do not overlap. */
+function footprintGap(
+  a: (typeof VILLAGE_MODEL)['solids'][number]['shape'],
+  b: (typeof VILLAGE_MODEL)['solids'][number]['shape'],
+): number {
   if (a.kind === 'circle' && b.kind === 'circle') {
     return Math.hypot(a.x - b.x, a.z - b.z) - a.r - b.r
   }
@@ -50,20 +57,38 @@ function footprintGap(a: Collider, b: Collider): number {
     const dz = Math.max(Math.abs(a.z - b.z) - a.hd - b.hd, 0)
     return Math.hypot(dx, dz)
   }
-  const box = a.kind === 'box' ? a : (b as Extract<Collider, { kind: 'box' }>)
-  const circle = a.kind === 'circle' ? a : (b as Extract<Collider, { kind: 'circle' }>)
+  const box = a.kind === 'box' ? a : b
+  const circle = a.kind === 'circle' ? a : b
+  if (box.kind !== 'box' || circle.kind !== 'circle') throw new Error('mixed footprints expected')
   const dx = Math.max(Math.abs(circle.x - box.x) - box.hw, 0)
   const dz = Math.max(Math.abs(circle.z - box.z) - box.hd, 0)
   return Math.hypot(dx, dz) - circle.r
 }
 
-it('keeps colliders from overlapping each other', () => {
-  // Task 6 review ruling: sequential per-collider push-out is only sound when
-  // colliders never overlap, so the village must ship disjoint footprints.
-  for (const [i, a] of VILLAGE_COLLIDERS.entries()) {
-    for (const b of VILLAGE_COLLIDERS.slice(i + 1)) {
-      expect(footprintGap(a, b)).toBeGreaterThan(0)
+it('keeps structural solids from overlapping each other', () => {
+  // The iterative solver now resolves overlapping prop clusters, but building,
+  // fence, pillar and tree footprints remain a clean structural skeleton.
+  const structural = VILLAGE_MODEL.solids.filter(({ id, category }) => (
+    category === 'building' || category === 'fence' || id.startsWith('village.tree.')
+  ))
+  for (const [index, first] of structural.entries()) {
+    for (const second of structural.slice(index + 1)) {
+      expect(
+        footprintGap(first.shape, second.shape),
+        `${first.id} vs ${second.id}`,
+      ).toBeGreaterThan(0)
     }
+  }
+})
+
+it('keeps every village solid inside the world bounds', () => {
+  for (const { id, shape } of VILLAGE_MODEL.solids) {
+    const hw = shape.kind === 'box' ? shape.hw : shape.r
+    const hd = shape.kind === 'box' ? shape.hd : shape.r
+    expect(shape.x - hw, id).toBeGreaterThanOrEqual(WORLD_BOUNDS.minX)
+    expect(shape.x + hw, id).toBeLessThanOrEqual(WORLD_BOUNDS.maxX)
+    expect(shape.z - hd, id).toBeGreaterThanOrEqual(WORLD_BOUNDS.minZ)
+    expect(shape.z + hd, id).toBeLessThanOrEqual(WORLD_BOUNDS.maxZ)
   }
 })
 

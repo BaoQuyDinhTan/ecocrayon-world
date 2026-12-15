@@ -49,10 +49,8 @@ export function Settings() {
     updateSettings({ camera: { ...camera, ...change } })
   }
 
-  function restartAdventure() {
-    useGame.getState().restartAdventure()
-    useSession.getState().resetWorld()
-    closePanel()
+  function requestRestart() {
+    useSession.getState().requestRestart()
   }
 
   function selectTab(next: SettingsTab) {
@@ -210,7 +208,7 @@ export function Settings() {
           <Button variant="plain" onClick={() => setConfirming(!confirming)}>
             {COPY[confirming ? 'settings.cancel' : 'settings.reset']}
           </Button>
-          {confirming && <Button aria-describedby="reset-question" onClick={restartAdventure}>{COPY['settings.confirm']}</Button>}
+          {confirming && <Button aria-describedby="reset-question" onClick={requestRestart}>{COPY['settings.confirm']}</Button>}
         </div>
       </div>
 

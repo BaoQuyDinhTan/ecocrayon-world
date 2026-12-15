@@ -93,8 +93,10 @@ it('requests only from the labelled click, restores world focus and presents tru
   expect(input.request).not.toHaveBeenCalled()
   const capture = button('Bật nhìn bằng chuột')
   expect(capture).toBeDefined()
-  const dragHints = () => container.querySelector('.hud-controls')?.textContent?.match(/Kéo chuột để nhìn quanh/g) ?? []
-  expect(dragHints()).toHaveLength(1)
+  const dragHints = () => container.querySelectorAll('.hud-controls .hud-drag-hint').length
+  const controlsText = () => container.querySelector('.hud-controls')?.textContent ?? ''
+  expect(controlsText()).toContain(COPY['controls.captureIdle'])
+  expect(dragHints()).toBe(0)
   let inClick = false
   vi.mocked(input.request).mockImplementation(() => expect(inClick).toBe(true))
   act(() => {
@@ -105,19 +107,22 @@ it('requests only from the labelled click, restores world focus and presents tru
   expect(input.request).toHaveBeenCalledOnce()
   expect(document.activeElement?.id).toBe('world-heading')
   status('pending')
-  expect(dragHints()).toHaveLength(0)
+  expect(controlsText()).not.toContain(COPY['controls.captureIdle'])
+  expect(dragHints()).toBe(0)
   expect(button('Bật nhìn bằng chuột')).toBeUndefined()
   status('locked')
   expect(container.textContent).toContain('Nhấn Esc để thả chuột.')
-  expect(container.querySelector('.hud-controls')?.textContent).not.toContain('Kéo chuột')
+  expect(controlsText()).not.toContain(COPY['controls.captureIdle'])
   status('failed')
-  expect(dragHints()).toHaveLength(1)
+  expect(controlsText()).toContain(COPY['controls.captureFailed'])
+  expect(dragHints()).toBe(1)
   expect(button('Bật nhìn bằng chuột')).toBeDefined()
   status('unsupported')
-  expect(dragHints()).toHaveLength(1)
+  expect(controlsText()).toContain(COPY['controls.captureUnsupported'])
+  expect(dragHints()).toBe(1)
   expect(button('Bật nhìn bằng chuột')).toBeUndefined()
   status('idle')
-  expect(dragHints()).toHaveLength(1)
+  expect(controlsText()).toContain(COPY['controls.captureIdle'])
   expect(button('Bật nhìn bằng chuột')).toBeDefined()
 })
 
@@ -170,4 +175,70 @@ it('does not request capture or write the save when navigating Settings in free-
   expect(useSession.getState().panel).toBeNull()
   expect(input.request).not.toHaveBeenCalled()
   expect(localStorage.getItem('ecocrayon-save')).toBe(saved)
+})
+
+
+it('defaults a save with no camera preference to free-look without writing it', async () => {
+  useGame.getState().setSave((save) => ({ ...save, player: { name: 'Bin', preset: 0 } }))
+  await act(async () => root.render(<App />))
+  act(() => container.querySelector('button')?.click())
+  expect(container.querySelector('.hud-camera')).not.toBeNull()
+  expect(useGame.getState().state.settings.camera).toBeUndefined()
+  expect(localStorage.getItem('ecocrayon-save')).not.toContain('"camera"')
+})
+
+it('attempts capture once from a trusted Continue gesture only while activation is live', async () => {
+  const activation = { isActive: true }
+  Object.defineProperty(navigator, 'userActivation', { configurable: true, get: () => activation })
+  try {
+    useGame.setState({
+      state: {
+        ...useGame.getState().state,
+        player: { name: 'Bin', preset: 0 },
+        quest: { chapter: 'school' },
+        settings: { ...useGame.getState().state.settings, camera: { mode: 'free-look', sensitivity: 1 } },
+      },
+    })
+    await act(async () => root.render(<App />))
+    await act(async () => {
+      container.querySelector('button')?.click()
+      await Promise.resolve()
+    })
+    expect(input.request).toHaveBeenCalledTimes(1)
+    expect(useSession.getState().lookEntryRequested).toBe(false)
+  } finally {
+    Reflect.deleteProperty(navigator, 'userActivation')
+  }
+})
+
+it('shows the single-click prompt instead of requesting when entry activation has expired', async () => {
+  const activation = { isActive: false }
+  Object.defineProperty(navigator, 'userActivation', { configurable: true, get: () => activation })
+  try {
+    useGame.getState().setSave((save) => ({
+      ...save, player: { name: 'Bin', preset: 0 },
+      settings: { ...save.settings, camera: { mode: 'free-look', sensitivity: 1 } },
+    }))
+    await act(async () => root.render(<App />))
+    await act(async () => {
+      container.querySelector('button')?.click()
+      await Promise.resolve()
+    })
+    expect(input.request).not.toHaveBeenCalled()
+    expect(useSession.getState().lookEntryRequested).toBe(false)
+    expect(container.querySelector('.hud-controls')?.textContent).toContain(COPY['controls.captureIdle'])
+  } finally {
+    Reflect.deleteProperty(navigator, 'userActivation')
+  }
+})
+
+it('does not open Pause when Escape follows a browser-native pointer-lock release', async () => {
+  await enter('free-look')
+  const world = container.querySelector('#world-heading')!
+  vi.mocked(input.release).mockReturnValueOnce(false)
+  ;(input as CameraInput).consumeNativeUnlock = vi.fn(() => true)
+  expect(escape(world)).toBe(true)
+  expect(useSession.getState().panel).toBeNull()
+  expect(input.release).toHaveBeenCalledOnce()
+  delete (input as CameraInput).consumeNativeUnlock
 })

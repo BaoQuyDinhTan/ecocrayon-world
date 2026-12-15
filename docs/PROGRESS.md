@@ -895,3 +895,250 @@ The final both-project run is the release gate; results are appended below.
 - Approved copy restored; painting reload proof; studio 56 px; settings-vs-
   practice comparison; manual acceptance guide added.
 - Next: final documentation commit and `stage-10` tag.
+
+### 2026-12-14 — Stage 11A foundation fix round 1
+
+Addressed all eight Important review findings and cheap Minors 9–14/16/17:
+- Factory walls: collision and rendered slabs now share `FACTORY_WALL_RENDER_BOXES`
+  (five exact wall segments); exact wall footprints, doorway clearance and
+  stop/reachability tests added.
+- Model audits now build independent factory camera expectations and assert every
+  interaction clearance circle is free of every solid.
+- Added a real practice-exit integration test proving a non-zero derived pose
+  leaves `SaveState.world.positions.*.y` at 0 and durable bytes unchanged.
+- Collision debug overlay is dynamically imported only in DEV/hooks builds, has a
+  dev-only count legend, and is excluded from the production bundle; production
+  E2E asserts `?collisionDebug=1` is ignored. Route waypoints stay deferred to
+  11A.6 when the clearance graph exists.
+- Debug component tests now assert descriptor counts, colours, positions and the
+  player-marker frame branch.
+- Step-down snaps to the highest lower surface; huge finite deltas are truncated
+  to a legal substep budget; concave-corner and inside-start solver cases plus
+  exact 0.30/0.3001 m and non-finite feet/body-height coverage added.
+- Corrected camera/player/model authority comments and recorded that 11A.4 owns
+  deriving/removing `VILLAGE_COLLIDERS` and 11B.1 owns camera model migration.
+- Plan checkboxes for Tasks 11A.1–11A.3 are checked; the garden wording now says
+  four walled buildings plus the fence/pillars.
+
+Verification: `npm run typecheck`, `npm run lint`, full unit suite
+(`NODE_OPTIONS=--no-experimental-webstorage`) 70 files / 806 tests; coverage
+99.08% statements / 97.14% branches / 100% functions / 99.86% lines; production
+Playwright project 2/2 (bundle contains no collision-debug or collisionDebug
+string). Node 26 still needs the webstorage workaround for plain `npm run test`.
+
+Fix commits: `d4469c0`, `79cd002`, `94706f2`, `da6ddcf`, `fb4bfc5`, `3741164`,
+`2c4e4dd`; docs commit recorded with this entry.
+
+### 2026-12-14 — Stage 11A.4/5 fix round 1 (C1/I1–I6)
+
+- C1: round prop parts are now geometry-aware. `propRenderParts` uses radius on
+  x/z for cylinders/cones and radii for spheres; the new `partExtents` helper
+  drives containment tests. Added factory-barrel inner-wall and village-barrel
+  outside-building-face audits.
+- I1: added `AUTHORED_ATTACHMENTS` for all door/window trim and flower boxes,
+  moved those authored parts inside the manifest, and removed the old invisible
+  `factory.door.stop`. The factory doorway now has a visible closed-door
+  descriptor solid, so the widened-bounds test proves the door/wall solids stop
+  the body.
+- I2: added `src/engine/village/doors.ts` as the single door/trigger/approach/
+  step source consumed by `ZoneTrigger`, routes, descriptors and building
+  components. `CLEARANCE_RADIUS`, station clearance and factory door approach
+  now derive from `PLAYER_RADIUS`, station half-depth and wall thickness.
+- I3: bed solids now cover the authored post/trim extents; the can solid covers
+  its spout reach; the can trigger uses `GARDEN_CAN_APPROACH` like the bed.
+  Routing/can staging in the garden E2E now avoids the larger solid.
+- I4: measured factory negative-input E2E on base `7c5fa00` and the branch:
+  both reached the final 6/8 assertion but exceeded the old 120 s ceiling
+  (base ~126–132 s, branch ~126–131 s; traces on). Raised only the factory file
+  ceiling to 150 s, with the comparison recorded in the spec comment; no
+  assertion changed. Factory file is now 4/4.
+- I5: render containment uses geometry-aware extents; exact closed-door and
+  wall footprints are pinned; widened-bounds `stepPlayer` proves shell solids;
+  BFS requires the exact nearest cell and free route waypoints; door approach
+  test imports the real `VILLAGE_ZONE_TRIGGERS`.
+- I6: plan checkboxes remain complete for 11A.4/5; 11A.6 collision/steps specs,
+  before/after evidence and route-waypoint overlay are still pending.
+- Minor cleanup: studio plant moved clear of the studio footprint, factory
+  storage props made disjoint, threshold moved fully onto the floor, misleading
+  `render: false` replaced by `{ kind: 'authored', authoredBy }`.
+
+Verification so far: focused model/route/factory/render suites pass; full unit
+suite 71 files / 841 tests with `NODE_OPTIONS=--no-experimental-webstorage`;
+typecheck, lint, build, coverage (99.08% statements / 96.98% branches / 100%
+functions / 99.86% lines) pass. E2E: factory 4/4, garden 2/2, persistence 4/4,
+revisit 1/1. Full journey not rerun in this fix round.
+- Final test commit `600816f` pins each riser's relative rise to
+  `MAX_STEP_UP`, asserts the 0.32 m landing is not a direct ground step, and
+  keeps the full suite at 841 tests / 71 files.
+
+### 2026-12-14 — Stage 11A.4/5 fix round 2 (R1 + I1 open)
+
+- R1: window attachment solids now derive from authored window y/height/frame/sill
+  parts. The fixed 0.8–2.4 m slab and invisible lower lip are gone; WindowX's
+  frame was pulled in to the same 0.08 m protrusion as WindowZ. Exact WindowZ and
+  WindowX span/protrusion tests pin the result.
+- I1: authored attachment/overhead manifests now carry world-space render parts;
+  a real `AuthoredProps` consumer renders doors, windows, flower boxes, signs,
+  awnings, the gallery frame and pipes. Building components no longer hold
+  duplicate door/window/sign geometry. Solid bounds for attachments derive from
+  `partsBounds`, so render/model misalignment is testable.
+- Added/removed body-height geometry: gallery frame is a manifest solid; factory
+  west pipes, door-face sun and interior pipes are overhead render entries above
+  the capsule; school awning posts are raised; the locked garden gate sign is a
+  locked-model solid; bed solid top matches the authored post top; door visual
+  width matches its solid.
+- Verification: focused worldRoutes/collision/factory/garden suites pass; full
+  unit suite 71 files / 842 tests with `NODE_OPTIONS=--no-experimental-webstorage`;
+  typecheck, lint, build pass; garden E2E 2/2. Factory E2E was not rerun because
+  the round-2 changes do not affect factory gameplay assertions (11A.6 owns the
+  full browser gate).
+
+
+## 2026-12-14 — Stage 11A.6 browser collision and step evidence
+
+- Added `tests/e2e/collision.spec.ts`, `tests/e2e/steps.spec.ts` and the frame-accurate `helpers/collision.ts`; both are in the `chromium-hooks` testMatch.
+- Real keyboard/mouse routes now prove locked-gate, garden can/bed/fence, factory exterior crate, factory walls/corner/station/door, studio bench/planter, gallery bench/corner, published door routes, five door step stacks, and the factory threshold.
+- Derived `playerPosition().y` is exposed read-only; durable save positions remain y=0.
+- Collision debug overlay now renders cyan route waypoints from `VILLAGE_ROUTE_PATHS`/`FACTORY_ROUTE_PATHS`.
+- `CAPTURE_EVIDENCE=1` produced E02/E04/E05/E09/E10/E12 after images at 1280×720 and 1920×1080; supplied human screenshots are the before set.
+- Results: 13/13 new browser tests passed; full unit suite 71 files / 842 tests passed with `NODE_OPTIONS=--no-experimental-webstorage`; typecheck, lint and build passed.
+- Software-GL note: the collision/steps specs run with `trace: off` because trace capture races context teardown on this host. The factory file retains its evidence-based 150 s ceiling.
+- Next: independent 11A.6 review, then 11B camera.
+
+## 2026-12-14 — Stage 11A.6 follow-up hardening
+
+- Added console-error assertions to both new browser specs, split the published-route proof into school and factory route walks, and added a unit parity test for the serialized distance oracle.
+- Shared the engine's `PLAYER_RADIUS`, `PLAYER_HEIGHT`, and `BODY_FOOT_EPSILON` with the recorder; `walkTo` now clears stale movement keys and reports yaw/focus on timeout.
+- Reframed E02 and E04 after shots with a real mouse orbit; added review-scaled 1280×720 and 1920×1080 pairs for the supplied human `before` screenshots.
+- Results on HEAD: new specs 14/14 passed; unit suite 72 files / 843 tests passed with `NODE_OPTIONS=--no-experimental-webstorage`; typecheck and lint passed. Garden (2/2) and factory (4/4) passed earlier on this branch; a later combined rerun on the degraded software-GL host hit intermittent movement stalls and timeouts, and full-journey still stalls in the walk helper near the garden gate.
+- No gameplay code changed in this follow-up. Existing helper navigation flakiness remains a follow-up concern; browser specs use `trace: off` because trace capture races software-GL teardown on this host.
+
+## 2026-12-14 — Stage 11A exit gate
+
+- Independent A6 review findings addressed: `testMatch` anchored to `.spec.ts` (Playwright collection now lists 42 tests), console/page-error guards, route/debug coverage, shared engine constants + parity test, locked-gate contact, model-derived risers, wall-slide, before/after evidence pairs with explicit same-pose recapture waiver.
+- Added the north-side garden dogleg to `VILLAGE_ROUTE_PATHS` and staged older E2E approach points around the new solid props/steps. `walkTo` timeout raised to 60 s for software-GL simulation headroom; factory/full-journey ceilings are evidence-based. No assertions weakened.
+- Final 11A results: collision+steps 14/14 (6.2 min); factory 4/4, garden 2/2, full journey 1/1 (12.9 min combined); unit 72 files / 843 tests; `NODE_OPTIONS=--no-experimental-webstorage npm run verify` (coverage 99.09% statements, build); asset audit 0; typecheck/lint pass.
+- Stage 11A verified. Next: 11B camera.
+
+## 2026-12-14 — Stage 11B camera overhaul
+
+- Camera blockers now project `WorldModel.cameraVolumes` plus camera-flagged solids; factory ceiling and keep-inside room volume are included.
+- `CameraRig` uses a 3-ray finite-radius sweep (0.20 radius + 0.10 clearance), keeps the factory camera inside the room volume, hides the avatar below 1.8 m, and publishes read-only camera position/distance/mode for tests.
+- Added `cameraVolume.ts`, unit enclosure grid (`cameraEnclosure.test.ts`, `cameraVolume.test.ts`), and `tests/e2e/camera.spec.ts` (continuous 360° orbit + representative positions/pitch extremes).
+- Unit suite: 74 files / 847 tests (in progress); camera E2E 2/2 passed in 1.9 min; typecheck/lint pass.
+- Next: commit 11B and proceed to 11C geometry.
+
+## 2026-12-14 — Stage 11C geometry corrections
+
+- School: added closed triangular gable ends (`Gable.tsx`), plaster soffit under the eaves, and kept the ridge/fascia; the attic no longer shows sky.
+- Factory: added an opaque timber ceiling with beams and frosted skylight panels (`FactoryCeiling.tsx`), raised the exterior wall/roof deck to match the 4 m interior, and moved vents/belts clear of the roof plane. Camera ceiling blocker and room volume match the visible shell.
+- Unit suite: 74 files / 847 tests passed; typecheck and lint passed. Geometry evidence capture continues with the 11H evidence pass.
+- Next: 11D School UX.
+
+## 2026-12-14 — Stage 11D School learning experience
+
+- Replaced the three-column overview with one sequential lesson at a time, 1/3–3/3 progress dots, large carrot illustration/outline, short Vietnamese instructions and a completion stamp.
+- Lesson 1 keeps pronunciation audio (hidden when unsupported); lesson 2 is direct colour-click fill (no lift/drop); lesson 3 uses unlabelled large silhouettes with accessible `aria-label`s.
+- Added `CarrotArt`, new copy keys, `currentLessonIndex`, and stage11 school layout CSS.
+- Updated school shell/unit and journey E2E tests; unit suite 74 files / 847 tests passed; journey-school E2E 1/1 (21.9s); typecheck/lint pass.
+- Next: 11E factory contextual labels/tracker.
+
+## 2026-12-14 — Stage 11E Factory contextual guidance
+
+- Removed all persistent Drei Html station labels; stations now carry only a compact 3D accent ring (current larger/emissive; completed/upcoming smaller).
+- Replaced bottom dots with a left contextual eight-row process rail: number, station name, done/current/upcoming state, current education line, `x/8 bước`, `aria-current="step"` and one polite live region.
+- Updated factory progress/Station unit tests; full unit suite 74 files / 847 tests passed; typecheck/lint pass.
+- Next: 11F studio workspace.
+
+## 2026-12-14 — Stage 11F Art Studio workspace
+
+- Reworked the studio into a two-column workspace: large responsive 3:2 canvas (target 640×427 at 720p, 900×600 at 1080p), 18 rem tool rail, and pinned footer save/close actions.
+- Tools grouped into Màu sáp (4×2 labelled swatches with selected check), Cỡ cọ (visual dots + labels), and Công cụ (eraser/undo/clear). Eraser has explicit active copy; clear confirmation and save status remain.
+- Logical 900×600 canvas, stroke model, undo, WebP/duplicate/blank protection and practice isolation untouched.
+- Studio unit tests 10/10; typecheck/lint pass.
+- Next: 11G gallery.
+
+## 2026-12-14 — Stage 11G Art Gallery exhibition and visitor mode
+
+- Rebuilt the gallery panel as a warm exhibition wall: dominant player frame with ribbon/plaque, smaller framed samples, compact form/actions, completion status.
+- Completed gallery revisits now open the normal read-only gallery directly with `Tham quan phòng tranh`; no gallery practice clone or hang form. Other zones keep practice semantics.
+- Updated gallery/interact/ZoneTrigger copy paths and unit tests; full unit suite 74 files / 847 tests passed; typecheck/lint pass.
+- Next: 11H overall visual refinement and final evidence/verification.
+
+## 2026-12-15 — Stage 11H visual refinement, review fixes and release candidate
+
+- H1: refined child silhouette/appearance (warm skin/hair tokens, face with highlights/brows/nose, leaf/cloud/sun hats, sleeves/bare forearms, apron straps/crayon pocket, back pigment patch, rounded shoes with visible soles) and grounded distance-aware walk/idle/turn/cheer via pure `src/engine/player/motion.ts`; reduced motion snaps; `PLAYER_HEAD_HEIGHT`/presets preserved.
+- H2: calmer audited ground tokens, warmer key/fill/shadow tuning, fuller varied canopies; visible window glass/crossbars and panelled doors; school gable oculus/corner/fascia trim; factory string course/pilasters/downpipes and wall head above the exit door closing the sky hole; studio fascia/wax pennants; gallery lintel/frieze/storybook mural; garden pitched arbor/vines/signpost; code-generated copy-key signboards (`LỚP HỌC`, `KHU VƯỜN`, `XƯỞNG BÚT MÀU`, `XƯỞNG VẼ`, `PHÒNG TRANH`). No collision, anchor or gameplay-model behavior edits (render-only door-head box added to the factory wall renderer).
+- H3: dominant sun-paper objective, connected 56 px toolbar, quieter map/controls/player card; original station glyphs in rail/prompts, eraser/bin/speaker icons; classroom-board school header; school targets ≥64/≥160 px, wrong-colour retry beat + reduced-motion snap + happy face, focus moved to new lesson/completion with visible ring; easel-framed studio with 18/19 rem rail and 900×600 canvas at 1920; exhibition-wall gallery.
+- Runtime warnings: fixed `PCFSoftShadowMap` removal warning with `shadows="percentage"`; fixed `MachineFx` key warning root cause in the test jsx-dev mock with zero-console-error assertion; remaining `THREE.Clock` deprecation is upstream R3F 9.8.2 vs three r187.
+- Evidence: production `scripts/stage11-evidence.mjs` captures E01/E03/E06/E07/E08/E11/E13/E14, landmarks/player sets and E07/H1 sequences cleanly; collision/steps E2E recaptured E02/E04/E05/E09/E10/E12 with `CAPTURE_EVIDENCE=1` from the final build. Independent audit found Critical factory sky hole + Important gallery bar, school, studio, evidence and doc issues; all were addressed.
+- Unit/integration: 78 files / 857 tests passed (`NODE_OPTIONS=--no-experimental-webstorage npm run verify`); typecheck/lint/coverage/build pass; coverage 99.09/96.82/100/99.86; production build JS 385.94 kB / CSS 10.67 kB gzip; asset audit 0 errors; bundle 387.6 kB gzip; benchmark 108 village / 101 factory draw calls (software GL, warning recorded); diff check clean.
+- Focused E2E: studio 10/10 (including new both-size canvas/rail/footer fit test), persistence 4/4, journey-school 1/1, revisit 1/1, collision+steps 14/14 (capture run).
+- Final gates on final source: `npm run verify` 78 files / 857 tests, coverage 99.09/96.82/100/99.86, production JS 385.94 kB / CSS 10.67 kB gzip; full Playwright 47/47 passed in 28.2 min (45 chromium-hooks + 2 production); evidence script 15 production sessions cleanly after final build; `npm run audit:assets` 0 errors; `npm run check:bundle` 387.6 kB gzip; `git diff --check` clean; benchmark 108 village / 101 factory draw calls (software GL, over-80 warning recorded; hooks 393.0 kB / production 387.6 kB gzip).
+- Independent audit + fix round completed: C1 factory sky hole closed (render-only wall head), gallery doorway bar removed, school target/retry/focus fixed, studio 1920 900×600/19 rem rail, evidence refreshed/framing/fixture/naming fixed, persistence/revisit routes staged; re-check confirmed no remaining Critical/Important. Human aesthetic sign-off and real-GPU certification remain pending.
+
+## 2026-12-15 — Stage 11 post-RC human-acceptance fix round
+
+- Resolved only the six reported human-acceptance issue groups while preserving save schema v1, painting storage key, rewards/practice invariants, collision alignment, no new dependencies/assets/fonts, and copy-key-only Vietnamese content:
+  1. Character body continuity, hair, idle/walk: added shared `src/engine/player/rig.ts` proportions (pelvis/shorts/belt overlap, torso hem/neck, refined limbs/shoes) and full hair shell/fringe/temple/side tufts under all hats; motion/presets/collision capsule preserved.
+  2. School roof/gable holes and rear protrusion: new `schoolRoof.ts` Z-ridge slabs derived from gable slopes, eave/gable overhang, ridge cap, centered bell tower, roof-anchored flagpole, layered oculus (`SCHOOL_OCULUS`), widened classroom band clear of corner boards; old mismatched slabs/eaves/soffit removed.
+  3. Garden signpost/typography: slim inset post ending at board bottom, removed protruding leaf box, Vietnamese-capable heavy fallback stack, exact-aspect `signCanvasWidth`, larger display lettering/spacing, arch foliage clear of board.
+  4. Factory/barrel/building-corner/studio-door edge flicker: split door frame/recessed leaf/raised panels/handle, staggered window glass/mullions, inset barrel body under proud hoops/rims, seated parapets/abutted corners (`factoryRoof.ts`), full-depth string-course corners/proud pilasters (`factoryTrim.ts`), full-height gallery frame posts with inset bars, lowered lintel, render-only factory door-head start at 2.45 m. Original solids/bounds unchanged.
+  5. Studio readability/layout: 19 rem rail at both target sizes, larger/bolder group/swatch/brush/action/hint/status type, canvas/footers still fit at 720p and 1080p.
+  6. Restart/New Game: Title keeps Continue primary and adds `Chơi ván mới`; New Game and confirmed Settings restart route through prefilled `AvatarSetup`; submit commits fresh save via `restartAdventure` + `resetWorld`, preserves settings, clears progress/paintings; Back/Quay lại preserves old save and paintings. No SaveState field added; map visibility/session request kept ephemeral.
+- Evidence: preserved baseline build of `2785249` produced `before/postrc/` (42 PNGs); final production capture refreshed `after/` plus `after/postrc/` (72 PNGs total: 48 stills + 24 sequence frames across 1280×720/1920×1080, including 6-frame real-drag factory and studio-door orbits). Capture completed cleanly (`captured 32 page sessions cleanly`).
+- Independent review: no Critical issues, no functional/invariant defects. One Important (evidence/docs readiness) closed by completed capture and reconciliation; four Minor fixed (gallery frame corners, signboard aspect, school oculus overlap, manual step-2/Back-flow wording).
+- Final local verification on current source:
+  - `NODE_OPTIONS=--no-experimental-webstorage npm run verify`: typecheck, lint, 80 files / 875 tests, coverage 99.1% statements / 96.83% branches / 100% functions / 99.86% lines, production build JS 387.55 kB gzip / CSS 10.78 kB gzip.
+  - Full Playwright: 48/48 passed in 13.8 min (46 chromium-hooks + 2 production) with `ECOCRAYON_CHROMIUM_CHANNEL=chromium CAPTURE_EVIDENCE=1 npx playwright test --reporter=list --trace off`; `test-results/.last-run.json` passed; no source/test/config edits after the run.
+  - Focused gates also passed: Studio 10/10 (3.8 min); persistence 5/5 + garden 2/2 + journey-school 1/1 combined 8/8 (2.6 min); collision/steps targeted route checks passed.
+  - `npm run audit:assets`: `ok: 0 errors`; `npm run check:bundle`: 389.3 kB gzip (max 6 MB); `git diff --check`: clean.
+  - `npm run benchmark`: regenerated `docs/perf-report.md`: software-GL village 106 draw calls / 47,326 triangles, factory 101 / 7,970; hooks 394.7 kB gzip, production 389.3 kB gzip. FPS sample (1.2 / 2.1) was under heavy unrelated host CPU load (load average ~27) and is not meaningful; over-80 draw-call warning recorded, not real-GPU certification.
+- Local commit created on `ecocrayon-stage-11`; original `stage-11` tag preserved at `2785249`; history not rewritten; Draft PR #1 remains open/unmerged. GitHub Actions remains enabled (`enabled: true`, CI active) with monthly quota nearly exhausted, so push/PR update was withheld to avoid triggering automatic CI; no workflows triggered/edited, no billing changes.
+- Blocker: none for local handoff. Next: human aesthetic acceptance at 1280×720 and 1920×1080 (`docs/MANUAL-ACCEPTANCE.md` §3/§8), reference-machine real-GPU certification (§5), and push/update Draft PR #1 when Actions quota allows.
+
+## 2026-12-15 — Stage 12: Step Into the Cover (release candidate)
+
+- **Recovery/baseline:** Work stayed in the existing `ecocrayon-stage-11` worktree (branch `ecocrayon-stage-11`, baseline `b41e667`; `stage-11` tag preserved at `2785249`). Approved design/checklist and the eight human screenshots were committed at `626c777` before production edits. No master-worktree or session-log files were touched.
+- **WP1 geometry:** Confirmed pilaster/dado coplanar faces at `z = -hd - 0.04`; rebuilt shaft/capital above the dado with real relief and full-shell coplanar regression. School roof/steps/collision untouched.
+- **WP2 world foundation:** Neutral tone mapping; scene-specific village/factory light rigs; gradient sky dome + two-tone instanced clouds; short blue-tinted fog, colored hills, vertex-painted meadow, rounded instanced canopies/bushes/poplars. HUD secondary cards/control row compacted; avatar badges redrawn; Nunito Vietnamese self-hosted/registered.
+- **WP3 characters:** Sculpted vertex-coloured BufferGeometry system with one mesh per rigid joint; prototype-first leaf avatar refined before cloud/sun. No external mesh assets/GLB/dependencies. Preserved rig anchors (`headY 1.21`), collision envelope and movement timing.
+- **WP4 signs:** `fitSignText` measures actual ink bounds/diacritics, centres on ink width and redraws after font readiness; all five landmark signs fit with padding; OFL Nunito subsets vendored with license/registry/credits/audit (`OFL-1.1` allowed).
+- **WP5 Studio dialog:** Centered viewport-fixed paper `alertdialog`, safe focused Hủy, distinct Xóa hẳn, inert workspace, focus trap/return, capture-level Escape cancel, scrim keeps focus; no layout shift; existing clear/undo/practice/save semantics preserved. E2E covers 1280×720, 1366×768, 1920×1080 and 640×360 (200%-zoom-equivalent).
+- **WP6 mouse-look:** Missing preference resolves free-look, stored drag preserved; one-shot trusted entry intent + canvas-ready readiness; explicit click capture; Escape-native unlock guard (no Pause/recapture); releases for panels/map/blur/visibility/mode/world; unsupported/failed drag fallback. Fixed R3F Canvas separate-root timing via `onCameraReady`; deferred entry attempt by one microtask for React StrictMode. Production controls evidence (`after/controls/capture-log.json`) records actual `pointerLockElement === CANVAS` on Continue, Escape release with no Pause, idle prompt, Settings free-look without save mutation.
+- **WP7 cohesion + budget pass:** Brighter storybook world/HUD and Factory interior; internal review then led to LOD/shadow optimization: avatar ≤10k tris each (asserted), cloud clusters/puffs/segments reduced, terrain/hills/poplars simplified, torso-only avatar shadow. Final benchmark: **village 97 calls / 58,772 tris**, **Factory 98 / 7,474**, production transfer **489.1 kB gzip** (JS 389.4 + CSS 11.7 + Nunito 85.8 + OFL 1.9 + HTML 0.3), audit 0 errors.
+- **Evidence:** Human before set preserved; pre-LOD `after/` stills labeled historical; final-build refresh under `after/final/` (world/landmarks/Factory interior, gameplay/close avatars, signs, reported corner, Studio dialog), refreshed motion strips and production controls log; contact sheets composed.
+- **Review:** One independent integrated review: no Critical; Important budget/StrictMode/reduced-motion/zoom coverage/handoff-overclaim findings and two Minor findings (avatar 1.7 m envelope, sign ink-centre math) all fixed with tests/evidence; details in `docs/STAGE-12-REPORT.md`.
+- **E2E stabilization:** Full suite initially exposed test-harness (not gameplay) issues: `driveToward` could read the pre-first-frame SPAWN pose after Continue before hydrated pose publication; fixed by waiting for first published `cameraPosition().y` (cameraDistance is legitimately 0 at obstructed doors). A manual preview server on 4173 had been reused by Playwright and was killed before final runs. `walkAndInteract` approach became distance/stall-based rather than a fixed 20-frame burst now that rendering is faster; factory station helpers return to a clear lane; practice watering presses wait a frame between distinct E edges; seedSave returns the seeded state for durable-snapshot comparisons. No collision/step/camera/gameplay rules changed.
+- **Final verification (final source/test revision):** `NODE_OPTIONS=--no-experimental-webstorage npm run verify` exit 0 — 82 files / **891 tests**, coverage 99.1/96.85/100/99.86, production build pass; focused factory step test 5/5 repeats, whole steps group 8/8 repeats; full Playwright **53/53 passed in 9.5 min** (51 chromium-hooks + 2 production) on fresh servers; audit 0 errors; bundle check 489.1 kB gzip; `git diff --check` clean. Final local commit/tag and remote/Actions status are recorded in `docs/STAGE-12-REPORT.md` §11.
+- **Pending:** human aesthetic acceptance, real-GPU performance certification, and push/PR update only if repository Actions status permits under the CI cost policy.
+
+## 2026-12-15/16 — Stage 12 RC2 post-human-acceptance visual fix pass
+
+- **Scope/baseline:** Resumed on `ecocrayon-stage-11` from `stage-12-rc1` (`c871110`), preserving `stage-11` (`2785249`). Treated the new human findings as blocking visual issues; did not reopen gameplay, save schema, collision/steps, pointer-lock/camera behavior, signboards, Factory anti-glitch fix or Studio clear dialog. Work stayed in the existing `ecocrayon-stage-11` worktree.
+- **Primary human references:** Copied the four new screenshots to `docs/design/evidence/stage12/before/rc2/human/` and captured matched pre-RC2 build evidence from preserved `c871110` `dist/` into `before/rc2/build/` (32 images, 14 sessions, 0 console warnings/errors).
+- **Character root cause and fixes:** Descending-ring `loftGeometry` calls (arms, cuffs, elbows/hands, shorts legs, shins, socks) were inward-facing, creating hollow/see-through limbs and false seams; `loftGeometry` now auto-orients closed volumes by signed volume, with a regression test asserting positive outward volume for every limb/joint. Rebuilt arm sleeves/rolled cuffs/continuous elbow-to-mitten limbs, rounded shorts hems, cleaner rolled socks and wider boot collars; recentred extruded boots under each leg (was shifted ~+0.07 m sideways), tapered the shaft, palette toe caps, boot-shade collars; new shoe-centre regression test. Hair: leaf swept fringe/short temple/nape tufts; cloud 12 larger fused curls; sun continuous chin-length bob shell + side-swept fringe + temple strands. Slimmer bib/pockets, fabric neckerchief tails, sun front-left pouch replaced arm-overlapping hip blob. Preserved rig anchors/envelope and ≤10k tris/avatar.
+- **Avatar setup previews:** Added engine `CharacterPreview` (same geometry/material, studio portrait lighting/camera, `frameloop="demand"`) composed into `AvatarSetup` via app-level `renderPreview` slot (UI→engine boundary preserved). Pastel sun/hill cards with live 3D portraits replace flat icons; native radios/focus/selected check and HUD `AvatarBadge` retained; shell test asserts distinct preview canvases.
+- **Environment:** New `canopyGeometry.ts` smooth vertex-coloured geometries (4-lobe broadleaf, 3-tier lathe firs, teardrop lathe poplars, 2-lobe bushes) with baked top-light gradients, per-tree colour/rotation variation, collision spots unchanged; School/Studio sage louver shutters, Factory blue shutters + sun/wax medallion, Garden arch plinths/cream collars/lintel. Canopy reduction after first benchmark (village 60,640 >60k) brought village to 58,680 while keeping visual improvement.
+- **HUD:** Stats+actions unified into one translucent paper panel; quiet location pill/player/minimap; lighter objective ribbon; compact but readable controls reminder; restyled Factory rail. All labels/live regions and 56 px interactive targets preserved; focus outlines unclipped (`hud-pocket` no overflow hidden).
+- **Evidence:** Final RC2 production captures in `after/rc2/` (32 images, 14 sessions, 0 warnings/errors); `after/rc2/characters/sequences/` (18 walk/run frames, 0 warnings/errors; plaza-offset spawn keeps run frames unobstructed); before/after contact sheets for setup/HUD/world/all avatars + motion montage via `scripts/stage12-rc2-contact-sheets.py`. Updated evidence README/report/art-direction/design-system/visual-debt/manual acceptance/checklist; RC1 evidence clearly labeled historical.
+- **Verification (final source):**
+  - `NODE_OPTIONS=--no-experimental-webstorage npm run verify`: exit 0 — **83 files / 894 tests**, coverage **99.1% statements / 96.85% branches / 100% functions / 99.86% lines**, typecheck/lint/build pass; build JS `index-yj6QR4Dm.js` 400.67 kB gzip (1424.97 raw), CSS `index-uR7OPvBA.css` 13.41 kB gzip (74.32 raw).
+  - Targeted Playwright fresh servers: **10/10 chromium-hooks in 2.1 min** (5 persistence incl. avatar reset/New Game, 4 look-controls lifecycle, 1 clean-start full journey) + **2/2 production** (6.2 s). No fixed gameplay sleeps/shortcuts added.
+  - `npm run audit:assets`: `ok: 0 errors`; `npm run check:bundle`: **492.4 kB gzip** (JS 391.3 + CSS 13.1 + Nunito 85.8 + OFL 1.9 + HTML 0.3); `git diff --check` clean.
+  - `npm run benchmark` (`docs/perf-report.md` regenerated): **Village 97 draw calls / 58,680 tris** (28/4.0s, 6.9 software-GL FPS sample); **Factory 98 / 7,474** (48/4.1s, 11.7 sample). Approved ≤60k/≤15k targets met; >80 draw-call warning remains documented debt; not real-GPU certification.
+- **Checkpoint/remote:** Final RC2 changes committed as `fix: polish stage 12 characters, environment and HUD`; successor tag `stage-12-rc2` created preserving `stage-12-rc1` at `c871110` and `stage-11` at `2785249`. Read-only Actions API returned `enabled:false` before pushing, so branch and new tag synced to `origin/ecocrayon-stage-11` without triggering CI, and Draft PR #1 received an RC2 comment; `main` untouched.
+- **Pending / limits:** Human aesthetic acceptance at 1280×720 and 1920×1080 and reference-machine real-GPU FPS/frame-time/heap certification remain pending. Residual artistic limits: rigid garment-overlap joints (no skin/cloth/foot IK), strict-profile eye protrusion, smooth sun bob shell, stylized fused cloud curls and code-generated storybook trees/buildings. No Stage 13 work started; Stage 12 not claimed finally accepted.
+
+## 2026-12-16 — Stage 12 RC2 handoff, cross-platform audit and merge to main
+
+- **Authorization:** The project owner manually reviewed Stage 12 RC2, accepted the game as satisfactory for project handoff, and explicitly authorized integrating the completed implementation into `main` and pushing to GitHub while preserving all commits, branches, worktrees and historical release tags. No graphics/gameplay/stage work was reopened.
+- **State reviewed:** branch `ecocrayon-stage-11` at `45f92a5` (tag `stage-12-rc2`, `origin/ecocrayon-stage-11` synced); `stage-12-rc1` (`c871110`), `stage-11` (`2785249`), all Stage 1–10 branches/worktrees and tags preserved; Draft PR #1 inspected (open, draft, base `main`, head `ecocrayon-stage-11`, mergeable/clean, no branch protection); repository default branch `main`; GitHub Actions permissions `enabled:false` confirmed read-only before pushing.
+- **README/docs:** Replaced the outdated English root `README.md` with a Vietnamese primary handoff README covering introduction/educational objectives, latest RC2 screenshots, features and 5-zone + 8-step progression, tech stack, supported Node `engines` (`^20 || ^22 || >=24`), Windows PowerShell/Linux/macOS installation, dev/build/preview commands, controls, localStorage save behavior, installation/WebGL troubleshooting, asset licensing/credits, known limitations, and verification; kept dev-only tooling separated and explicitly noted ordinary users do not need OpenCode/AI/API keys/MCP/agent skills/Python/Blender/backend/database. Recorded owner handoff approval in `docs/MANUAL-ACCEPTANCE.md` and `docs/STAGE-12-REPORT.md`. README image paths all tracked.
+- **Cross-platform audit/fixes:** Removed Linux-only `VAR=1 npm ...` prefixes from `playwright.config.ts` by passing `VITE_TEST_HOOKS` via Playwright `webServer.env`; added `tests/setup.ts` in-memory `Storage` for jsdom on Node 24+ where experimental WebStorage shadowed jsdom `localStorage`, wired via `vite.config.ts` `setupFiles` so `npm run verify` works without `NODE_OPTIONS` on Windows/Linux/macOS; updated `scripts/benchmark.mjs` to invoke npm through `process.execPath` + `npm_execpath` with Windows `npm.cmd` fallback. Audited tracked non-historical files for absolute dev paths/Linux-only env syntax/case issues: none in runtime/install paths; package-lock includes win32/darwin/linux native optional packages. Windows/macOS commands were audited but not directly executed (verification host is Linux).
+- **Final verification (working tree on Node.js 26.15.0, Linux):**
+  - `npm run verify` (no NODE_OPTIONS): typecheck, lint, **83 files / 894 tests**, coverage **99.1% statements / 96.85% branches / 100% functions / 99.86% lines**, production build pass (JS `index-yj6QR4Dm.js` 400.67 kB gzip / CSS `index-uR7OPvBA.css` 13.41 kB gzip).
+  - Complete Playwright suite once against final source, fresh servers: **53/53 passed in 9.5 min** (51 `chromium-hooks` + 2 `production`), including clean-start full journey, persistence/reset/New Game, school/garden/factory/studio/gallery, collision/steps/camera, accessibility, look-controls and production test-hook isolation.
+  - `npm run benchmark` (with cross-platform npm spawn helper): village **97 draw calls / 58,680 triangles**, Factory **98 / 7,474**; `docs/perf-report.md` regenerated (software-GL samples only). `npm run check:bundle`: **492.4 kB gzip** (limit 6 MB). `npm run audit:assets`: **0 errors**. `git diff --check`: clean.
+- **Integration:** Final documentation/compatibility changes committed on `ecocrayon-stage-11`; branch pushed without force-push; PR #1 retitled/updated for RC2 handoff, marked ready for review and merged into `main` with a merge commit (no squash/rebase, branch retained); remote `main` verified to contain the reviewed implementation, default branch confirmed `main`, existing tags/branches/worktrees preserved. Fresh clone from `main` verified for clean `npm ci`, production build and preview smoke. Exact merge commit hash is recorded in the final handoff report.
+- **Remaining limits:** No automatic reference-machine GPU FPS/frame-time/heap certification; software-GL benchmark samples only; desktop-oriented keyboard/mouse experience; local-only save with max 2 WebP paintings; stylized rigid-rig/storybook art and draw calls above the 80-call warning; Windows/macOS not directly tested on those OSes; no source-code open-source license file (asset licensing recorded separately; Nunito OFL 1.1; project-owned descriptors internal designation only).

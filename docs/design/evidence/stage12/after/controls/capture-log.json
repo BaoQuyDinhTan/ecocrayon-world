@@ -1,0 +1,37 @@
+{
+  "observed": {
+    "afterContinue": {
+      "pointerLock": "CANVAS",
+      "status": "locked",
+      "statusText": "EscNhấn Esc để thả chuột.",
+      "controlsText": "Đi: WASD hoặc phím mũi tên ↑ ← ↓ →Chạy: giữ ShiftTương tác: EEscNhấn Esc để thả chuột.",
+      "panel": null,
+      "savedCamera": null
+    },
+    "afterEscape": {
+      "pointerLock": null,
+      "status": "idle",
+      "statusText": "",
+      "controlsText": "Đi: WASD hoặc phím mũi tên ↑ ← ↓ →Chạy: giữ ShiftTương tác: ENhấn để xoay bằng chuột, hoặc kéo để xoay.Bật nhìn bằng chuột",
+      "panel": null,
+      "savedCamera": null
+    },
+    "settingsOpen": {
+      "pointerLock": null,
+      "status": "idle",
+      "statusText": "",
+      "controlsText": "Đi: WASD hoặc phím mũi tên ↑ ← ↓ →Chạy: giữ ShiftTương tác: ENhấn để xoay bằng chuột, hoặc kéo để xoay.Bật nhìn bằng chuột",
+      "panel": "dialog",
+      "savedCamera": null
+    },
+    "afterSettingsClose": {
+      "pointerLock": null,
+      "status": "idle",
+      "statusText": "",
+      "controlsText": "Đi: WASD hoặc phím mũi tên ↑ ← ↓ →Chạy: giữ ShiftTương tác: ENhấn để xoay bằng chuột, hoặc kéo để xoay.Bật nhìn bằng chuột",
+      "panel": null,
+      "savedCamera": null
+    }
+  },
+  "logs": []
+}

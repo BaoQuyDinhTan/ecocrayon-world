@@ -13,11 +13,17 @@ import { installTestHooks, type TestHooksApi } from './testHooks'
 if (import.meta.env.VITE_TEST_HOOKS === '1') {
   const hooks: TestHooksApi = {
     playerPosition: () => {
-      const { x, z } = getPlayerPose()
-      return { x, y: 0, z }
+      // Runtime feet height is derived every frame (spec §2.5). The saved
+      // ground pose stays flat; this hook is the only place tests can observe
+      // the derived step lift without reading engine internals.
+      const { x, y, z } = getPlayerPose()
+      return { x, y: y ?? 0, z }
     },
     playerYaw: () => getPlayerPose().yaw,
     cameraYaw: () => cameraState.yaw,
+    cameraPosition: () => ({ ...cameraState.position }),
+    cameraDistance: () => cameraState.distance,
+    cameraMode: () => cameraState.mode,
     gardenAction: () => useSession.getState().nearbyGarden,
     snapshot: () => structuredClone(useGame.getState().state),
     chapter: () => useGame.getState().state.quest.chapter,

@@ -1,54 +1,46 @@
-import { FACTORY_CAMERA_BLOCKERS } from '../factory/roomColliders'
-import {
-  boxFromFootprint,
-  GARDEN_ARCH_BOX,
-  GARDEN_GATE_BOX,
-  GARDEN_GATE_SIGN_BOX,
-  GARDEN_GATE_SIGN_DOT,
-  GARDEN_GATE_SIGN_STEM,
-  GARDEN_GATE_TRIM_BOXES,
-  GARDEN_POST_BOXES,
-  GARDEN_POST_CAP_BOXES,
-  GARDEN_RAIL_BOXES,
-  HERO_FOOTPRINTS,
-  type LayoutBox,
-  type Rectangle,
-} from '../worldLayout'
+import type { CameraVolume, SolidVolume } from '../collision/modelTypes'
+import { modelForScene } from '../collision/worldModels'
+import type { LayoutBox } from '../worldLayout'
 
-function groundBox(rect: Rectangle, height: number): LayoutBox {
-  return boxFromFootprint(rect, height / 2, height)
+function volumeBox(volume: CameraVolume): LayoutBox {
+  return {
+    position: [volume.position[0], volume.position[1], volume.position[2]],
+    size: [volume.size[0], volume.size[1], volume.size[2]],
+  }
 }
 
-// Only solid geometry the arm may not pass through. Foliage, the player, the
-// ground and the soft world fence are deliberately absent.
-const OPEN_GARDEN_BLOCKERS = [
-  groundBox(HERO_FOOTPRINTS.school, 6.9),
-  groundBox(HERO_FOOTPRINTS.factory, 6.9),
-  groundBox(HERO_FOOTPRINTS.studio, 5.2),
-  groundBox(HERO_FOOTPRINTS.gallery, 3.4),
-  ...GARDEN_RAIL_BOXES,
-  ...GARDEN_POST_BOXES,
-  ...GARDEN_POST_CAP_BOXES,
-  GARDEN_ARCH_BOX,
-]
-
-const LOCKED_GARDEN_BLOCKERS = [
-  ...OPEN_GARDEN_BLOCKERS,
-  GARDEN_GATE_BOX,
-  ...GARDEN_GATE_TRIM_BOXES,
-  GARDEN_GATE_SIGN_BOX,
-  GARDEN_GATE_SIGN_STEM,
-  GARDEN_GATE_SIGN_DOT,
-]
-
-export function cameraBlockerBoxes(gardenUnlocked: boolean): readonly LayoutBox[] {
-  return gardenUnlocked ? OPEN_GARDEN_BLOCKERS : LOCKED_GARDEN_BLOCKERS
+function solidBox(solid: SolidVolume): LayoutBox {
+  const height = Math.max(0.02, solid.top - solid.bottom)
+  const y = solid.bottom + height / 2
+  if (solid.shape.kind === 'box') {
+    return {
+      position: [solid.shape.x, y, solid.shape.z],
+      size: [solid.shape.hw * 2, height, solid.shape.hd * 2],
+    }
+  }
+  return {
+    position: [solid.shape.x, y, solid.shape.z],
+    size: [solid.shape.r * 2, height, solid.shape.r * 2],
+  }
 }
 
-/** Blocker set for the active scene; the factory never includes the floor. */
+/** Camera blockers are the model's blocker volumes plus camera-flagged solids. */
 export function sceneCameraBlockerBoxes(
   sceneId: 'village' | 'factory',
   gardenUnlocked: boolean,
 ): readonly LayoutBox[] {
-  return sceneId === 'factory' ? FACTORY_CAMERA_BLOCKERS : cameraBlockerBoxes(gardenUnlocked)
+  const model = modelForScene(sceneId, gardenUnlocked)
+  return [
+    ...model.cameraVolumes.filter(({ mode }) => mode === 'blocker').map(volumeBox),
+    ...model.solids.filter(({ camera }) => camera).map(solidBox),
+  ]
+}
+
+export function cameraBlockerBoxes(gardenUnlocked: boolean): readonly LayoutBox[] {
+  return sceneCameraBlockerBoxes('village', gardenUnlocked)
+}
+
+export function sceneCameraKeepInside(sceneId: 'village' | 'factory'): CameraVolume | null {
+  const model = modelForScene(sceneId, true)
+  return model.cameraVolumes.find(({ mode }) => mode === 'keep-inside') ?? null
 }

@@ -36,6 +36,13 @@ export const FACTORY_STATIONS: readonly FactoryStationPoint[] = [
   { id: 'pack', x: 5.6, z: -3.4 },
 ]
 
+/** Wall slab thickness; inner faces sit half a thickness inside the bounds. */
+export const FACTORY_WALL_THICKNESS = 0.3
+
+/** Stand footprint half extents, shared by collision, camera and render. */
+export const FACTORY_STATION_HALF_WIDTH = 0.65
+export const FACTORY_STATION_HALF_DEPTH = 0.5
+
 export const FACTORY_INTERACT_RANGE = 2.2
 export const FACTORY_INTERACT_HALF_ANGLE = Math.PI / 4
 

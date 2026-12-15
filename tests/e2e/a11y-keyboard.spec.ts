@@ -37,7 +37,7 @@ test('keyboard-only school keeps focus trapped and live objective', async ({ pag
     page,
     { x: 0, z: -14.5 },
     async () => page.evaluate(() => document.querySelector('[role="dialog"]') !== null),
-    { stage: { x: 0, z: -8 } },
+    { stage: { x: 0, z: -13 } },
   )
   const choice = page.getByRole('dialog')
   await expect(choice).toHaveAccessibleName(COPY['practice.title'])

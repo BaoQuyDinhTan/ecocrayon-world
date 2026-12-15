@@ -66,6 +66,7 @@ it('offers the E action for the current receive station', async () => {
 
   expectKeycap(pill)
   expect(pill?.querySelector('svg.notebook-icon')).not.toBeNull()
+  expect(pill?.querySelector('svg[data-icon="tray"]')).not.toBeNull()
   expect(pill?.textContent).toContain(COPY['factory.station.receive'])
   expect(pill?.textContent).toContain(COPY['factory.action.receive'])
   expect(pill?.textContent).not.toContain(COPY['factory.station.locked'])

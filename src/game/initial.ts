@@ -19,11 +19,11 @@ export function initialSave(): SaveState {
   }
 }
 
-export function restartSave(previous: SaveState): SaveState {
+export function restartSave(previous: SaveState, profile?: SaveState['player']): SaveState {
   const fresh = initialSave()
   return {
     ...fresh,
-    player: { ...fresh.player, ...structuredClone(previous.player) },
+    player: structuredClone(profile ?? previous.player),
     settings: { ...fresh.settings, ...structuredClone(previous.settings) },
   }
 }

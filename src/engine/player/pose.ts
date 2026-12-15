@@ -6,10 +6,19 @@
 export interface PlayerPose {
   x: number
   z: number
+  /** Derived feet height; callers may omit it and get ground level. */
+  y?: number
   yaw: number
 }
 
-export const SPAWN_PLAYER_POSE: Readonly<PlayerPose> = { x: 0, z: 0, yaw: 0 }
+export const SPAWN_PLAYER_POSE: Readonly<PlayerPose> = { x: 0, y: 0, z: 0, yaw: 0 }
+
+/** Camera arm pivot above the derived feet height (Stage 11 spec §2.5). */
+export const CAMERA_PIVOT_HEIGHT = 1.4
+
+export function cameraPivotY(feetY: number): number {
+  return (Number.isFinite(feetY) ? feetY : 0) + CAMERA_PIVOT_HEIGHT
+}
 
 let pose: PlayerPose = SPAWN_PLAYER_POSE
 let pendingTeleport: PlayerTeleport | null = null
@@ -33,7 +42,7 @@ export function setPlayerPose(next: PlayerPose): void {
   pose = next
 }
 
-/** Latest known player pose (position on the ground plane and heading). */
+/** Latest known player pose (derived feet height, ground plane and heading). */
 export function getPlayerPose(): PlayerPose {
   return pose
 }

@@ -1,109 +1,74 @@
-import { useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { COPY } from '../../../game/data/copy.vi'
 import type { ColorLesson } from '../../../game/data/lessons'
-import type { DraftAnswer } from '../../../game/lessons'
 import { Button } from '../../common/Button'
 import { NotebookIcon } from '../../common/NotebookIcon'
+import { CarrotArt } from './CarrotArt'
 
 /**
- * Approved select-target simplification (§2.1): click the item then a target,
- * or focus the item and press Enter to lift, arrows to change target, Enter to
- * drop. Lifting keeps only a target chosen beforehand, so a bare lift and drop
- * makes no answer. A wrong drop reports a retry and never changes the save.
+ * Direct colour-fill lesson: one colour click applies it to the large outline.
+ * The approved simplification replaces drag-and-drop; keyboard users get the
+ * same native colour buttons.
  */
-export function ColorMatch({ lesson, done, onAnswer }: {
+export function ColorMatch({ lesson, done, onAnswer, reducedMotion = false }: {
   lesson: ColorLesson
   done: boolean
   onAnswer: (targetId: string) => void
+  reducedMotion?: boolean
 }) {
-  const [draft, setDraft] = useState<DraftAnswer>({ lifted: null, target: null })
+  const [applied, setApplied] = useState<string | null>(null)
+  const retryTimer = useRef<number | null>(null)
+  const appliedTarget = lesson.targets.find((target) => target.id === applied)
+  const correctApplied = applied === lesson.correctTarget
 
-  function lift() {
+  useEffect(() => () => {
+    if (retryTimer.current !== null) window.clearTimeout(retryTimer.current)
+  }, [])
+
+  function choose(targetId: string) {
     if (done) return
-    setDraft((current) => ({ lifted: lesson.item.id, target: current.target }))
-  }
-
-  function move(step: number) {
-    if (done || lesson.targets.length === 0 || step === 0) return
-    setDraft((current) => {
-      if (current.lifted === null) return current
-      const ids = lesson.targets.map((target) => target.id)
-      if (current.target === null) {
-        const index = step > 0 ? 0 : ids.length - 1
-        const target = ids[index]
-        return target === undefined ? current : { ...current, target }
-      }
-      const index = Math.max(0, ids.indexOf(current.target))
-      const next = ids[(index + step + ids.length) % ids.length]
-      return next === undefined ? current : { ...current, target: next }
-    })
-  }
-
-  function chooseTarget(targetId: string) {
-    if (done) return
-    if (draft.lifted !== null) {
-      drop(targetId)
-      return
+    if (retryTimer.current !== null) {
+      window.clearTimeout(retryTimer.current)
+      retryTimer.current = null
     }
-    setDraft({ lifted: null, target: targetId })
-  }
-
-  function drop(targetId: string | null = draft.target) {
-    if (done || draft.lifted === null || targetId === null) return
+    setApplied(targetId)
     onAnswer(targetId)
-    setDraft({ lifted: null, target: targetId })
-  }
-
-  function onItemKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault()
-      if (draft.lifted === null) lift()
-      else drop()
+    if (targetId === lesson.correctTarget) return
+    if (reducedMotion) {
+      setApplied(null)
       return
     }
-    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
-      event.preventDefault()
-      move(1)
-    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
-      event.preventDefault()
-      move(-1)
-    }
+    retryTimer.current = window.setTimeout(() => {
+      retryTimer.current = null
+      setApplied(null)
+    }, 520)
   }
 
   return (
-    <article className="lesson-card" data-lesson={lesson.id} data-done={done}>
-      <h3>{COPY[lesson.promptKey]}</h3>
-      <p className="lesson-help">{COPY[lesson.helpKey]}</p>
-      <Button
-        variant="plain"
-        className="colour-item"
-        aria-pressed={draft.lifted !== null}
-        disabled={done}
-        onClick={() => {
-          if (draft.lifted === null) lift()
-          else setDraft({ lifted: null, target: draft.target })
-        }}
-        onKeyDown={onItemKeyDown}
-      >
-        <NotebookIcon name="carrot" />
-        {COPY[lesson.item.labelKey]}
-      </Button>
-      <div className="colour-targets">
-        {lesson.targets.map((target) => (
-          <Button
-            key={target.id}
-            variant="plain"
-            className="colour-target"
-            aria-pressed={draft.target === target.id}
-            disabled={done}
-            onClick={() => chooseTarget(target.id)}
-          >
-            <span className="colour-swatch" aria-hidden="true" style={{ background: target.swatch }} />
-            {COPY[target.labelKey]}
-          </Button>
-        ))}
+    <article className="lesson-card lesson-stage-card" data-lesson={lesson.id} data-done={done}>
+      <div className="lesson-illustration">
+        <CarrotArt variant="outline" fill={appliedTarget?.swatch} showFace={done || correctApplied} />
       </div>
-      {done && <p className="lesson-done"><NotebookIcon name="check" />{COPY['school.lessonDone']}</p>}
+      <div className="lesson-copy">
+        <p className="lesson-kicker">{COPY['school.instruction.color']}</p>
+        <h3 tabIndex={-1}>{COPY[lesson.promptKey]}</h3>
+        <div className="colour-targets colour-grid">
+          {lesson.targets.map((target) => (
+            <Button
+              key={target.id}
+              variant="plain"
+              className="colour-target"
+              aria-pressed={applied === target.id}
+              disabled={done}
+              onClick={() => choose(target.id)}
+            >
+              <span className="colour-swatch" aria-hidden="true" style={{ background: target.swatch }} />
+              {COPY[target.labelKey]}
+            </Button>
+          ))}
+        </div>
+        {done && <p className="lesson-done"><NotebookIcon name="check" />{COPY['school.lessonDone']}</p>}
+      </div>
     </article>
   )
 }

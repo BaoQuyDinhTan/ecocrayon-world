@@ -57,7 +57,14 @@ button[data-variant]:active:not(:disabled) {
   font-weight: 650;
 }
 
-.title-page > button[data-variant] {
+.title-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.title-actions button[data-variant] {
   min-width: 13rem;
   justify-content: center;
   font-size: 1.15rem;

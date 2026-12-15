@@ -9,10 +9,14 @@ export type CameraStatus = 'idle' | 'pending' | 'locked' | 'failed' | 'unsupport
 export interface CameraInput {
   request(): void
   release(): boolean
+  /** True once after the browser itself released pointer lock (Escape/OS). */
+  consumeNativeUnlock?: () => boolean
 }
 export interface CameraInputProps {
   cameraInputRef?: RefObject<CameraInput | null>
   onCameraStatus?: (status: CameraStatus) => void
+  /** Fires once the canvas input is bound inside the R3F root. */
+  onCameraReady?: () => void
 }
 
 const settings = () => useGame.getState().state.settings.camera ?? DEFAULT_CAMERA_SETTINGS
@@ -40,6 +44,7 @@ export function bindCameraInput(
   let disposed = false
   let exiting = false
   let drag: { id: number; x: number; y: number } | null = null
+  let nativeUnlockAt = 0
   notify(status)
 
   function publish(next: CameraStatus) {
@@ -85,7 +90,18 @@ export function bindCameraInput(
   function lockChanged() {
     if (owns()) return
     exiting = false
-    if (status === 'locked') invalidate()
+    if (status === 'locked') {
+      // The browser released the lock itself (Escape, OS gesture). Remember
+      // it briefly so the Escape keydown does not also open Pause.
+      nativeUnlockAt = Date.now()
+      invalidate()
+    }
+  }
+
+  function consumeNativeUnlock() {
+    if (nativeUnlockAt === 0 || Date.now() - nativeUnlockAt > 600) return false
+    nativeUnlockAt = 0
+    return true
   }
 
   function request() {
@@ -150,6 +166,13 @@ export function bindCameraInput(
   function startDrag(event: PointerEvent) {
     if (frozen() || doc.pointerLockElement || status === 'pending') return
     if (event.pointerType === 'mouse' && event.button !== 0) return
+    // Free-look default: the first trusted mouse press on the scene asks for
+    // pointer lock. If that was denied/unsupported, or after an explicit
+    // release, the same gesture falls through to drag compatibility.
+    if (event.pointerType === 'mouse' && settings().mode === 'free-look' && status === 'idle' && !owns()) {
+      request()
+      return
+    }
     drag = { id: event.pointerId, x: event.clientX, y: event.clientY }
     canvas.setPointerCapture(event.pointerId)
   }
@@ -171,13 +194,20 @@ export function bindCameraInput(
   const unsubscribeSession = useSession.subscribe((next, prev) => {
     if (next.panel !== prev.panel || next.frameloop !== prev.frameloop || next.worldEpoch !== prev.worldEpoch) {
       invalidate()
+    } else if (next.mapVisible && !prev.mapVisible) {
+      // Opening the map hands the cursor back to the HUD.
+      invalidate()
     }
   })
+  const onVisibility = () => {
+    if (doc.visibilityState === 'hidden') invalidate()
+  }
   const unsubscribeGame = useGame.subscribe((next, prev) => {
     const before = prev.state.settings.camera ?? DEFAULT_CAMERA_SETTINGS
     if ((next.state.settings.camera ?? DEFAULT_CAMERA_SETTINGS).mode !== before.mode) invalidate()
   })
   window.addEventListener('blur', invalidate)
+  doc.addEventListener('visibilitychange', onVisibility)
   doc.addEventListener('pointerlockchange', lockChanged)
   doc.addEventListener('mousemove', mouseMove)
   canvas.addEventListener('wheel', wheel, { passive: false })
@@ -193,6 +223,7 @@ export function bindCameraInput(
     unsubscribeSession()
     unsubscribeGame()
     window.removeEventListener('blur', invalidate)
+    doc.removeEventListener('visibilitychange', onVisibility)
     doc.removeEventListener('pointerlockchange', lockChanged)
     doc.removeEventListener('mousemove', mouseMove)
     canvas.removeEventListener('wheel', wheel)
@@ -202,5 +233,5 @@ export function bindCameraInput(
     canvas.removeEventListener('pointercancel', endDrag)
     canvas.removeEventListener('lostpointercapture', endDrag)
   }
-  return { request, release, dispose }
+  return { request, release, consumeNativeUnlock, dispose }
 }

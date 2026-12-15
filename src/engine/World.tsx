@@ -1,9 +1,12 @@
 import { Canvas } from '@react-three/fiber'
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { NeutralToneMapping } from 'three'
 import { useActiveScene, type Session } from '../game/session'
 import { useGame } from '../game/store'
+import { isUnlocked } from '../game/world'
 import { useReducedMotion } from '../lib/useReducedMotion'
 import { artPalette } from '../theme'
+import { Clouds, SkyDome } from './art/Sky'
 import {
   CAMERA_FOV,
   CAMERA_NEAR,
@@ -14,6 +17,7 @@ import {
 import { INITIAL_ORBIT } from './camera/orbit'
 import type { CameraInputProps } from './camera/cameraInput'
 export type { CameraInput, CameraStatus } from './camera/cameraInput'
+import { FACTORY_MODEL, modelForScene } from './collision/worldModels'
 import { FactoryRoom } from './factory/FactoryRoom'
 import { FactoryTrigger } from './factory/FactoryTrigger'
 import { Lights } from './Lights'
@@ -21,16 +25,27 @@ import { Player } from './player/Player'
 import { registerRenderer } from './rendererInfo'
 import { Village } from './village/Village'
 
+// Production builds compile the debug overlay out entirely; dev/hooks builds
+// load its chunk only when the URL opts in.
+const COLLISION_DEBUG_BUILD = import.meta.env.DEV || import.meta.env.VITE_TEST_HOOKS === '1'
+const LazyCollisionDebug = COLLISION_DEBUG_BUILD
+  ? lazy(() => import('./collision/CollisionDebug').then((module) => ({ default: module.CollisionDebug })))
+  : null
+
 /**
- * The 3D world. The phase-2 camera rig starts in a true third-person view
- * behind the spawn — the camera is primed here so the very first rendered frame
- * is already framed, with no lerp from the Stage 1 overhead placeholder.
- * `frameloop` freezes rendering while a panel is open (panel-over-frozen-3D).
+ * The 3D world. Village and Factory use separate sky/background, fog and light
+ * rigs so the sunny exterior never washes into the enclosed workshop. The
+ * camera rig, world model and player remain shared and unchanged.
  */
 export function World({ frameloop, ...controls }: { frameloop: Session['frameloop'] } & CameraInputProps) {
   const savedReducedMotion = useGame((store) => store.state.settings.reducedMotion)
   const reducedMotion = useReducedMotion(savedReducedMotion)
   const activeScene = useActiveScene()
+  const gardenUnlocked = useGame((store) => isUnlocked(store.state, 'garden'))
+  const worldModel = activeScene === 'factory' ? FACTORY_MODEL : modelForScene('village', gardenUnlocked)
+  const showCollisionDebug = COLLISION_DEBUG_BUILD
+    && typeof window !== 'undefined'
+    && window.location.search.includes('collisionDebug=1')
   const orbitRef = useRef({
     ...INITIAL_ORBIT,
     yaw: activeScene === 'factory' ? Math.PI : INITIAL_ORBIT.yaw,
@@ -55,21 +70,33 @@ export function World({ frameloop, ...controls }: { frameloop: Session['frameloo
   return (
     <Canvas
       aria-hidden="true"
-      shadows
+      shadows="percentage"
       dpr={[1, 2]}
       frameloop={frameloop}
       camera={{ position: INITIAL_CAMERA_POSITION, fov: CAMERA_FOV, near: CAMERA_NEAR }}
       onCreated={({ camera, gl }) => {
         camera.position.set(...INITIAL_CAMERA_POSITION)
         camera.lookAt(...INITIAL_CAMERA_TARGET)
+        // Neutral tone mapping preserves the midtone hue/saturation of the
+        // wax-and-paper palette while compressing sunny highlights.
+        gl.toneMapping = NeutralToneMapping
+        gl.toneMappingExposure = 1.0
         // Read-only counters are exposed only by the hooks build.
         registerRenderer(gl)
       }}
-      flat
     >
-      <color attach="background" args={[artPalette.skyTop]} />
-      <fog attach="fog" args={[artPalette.skyHorizon, 36, 95]} />
-      <Lights />
+      <color
+        attach="background"
+        args={[activeScene === 'village' ? artPalette.skyHorizon : artPalette.plasterCool]}
+      />
+      {activeScene === 'village' && (
+        <>
+          <fog attach="fog" args={[artPalette.fog, 50, 132]} />
+          <SkyDome />
+          <Clouds reducedMotion={reducedMotion} />
+        </>
+      )}
+      <Lights scene={activeScene} />
       <group visible={activeScene === 'village'}>
         <Village />
       </group>
@@ -78,6 +105,11 @@ export function World({ frameloop, ...controls }: { frameloop: Session['frameloo
           <FactoryRoom />
           <FactoryTrigger />
         </group>
+      )}
+      {showCollisionDebug && LazyCollisionDebug && (
+        <Suspense fallback={null}>
+          <LazyCollisionDebug model={worldModel} />
+        </Suspense>
       )}
       {/* Camera resolves the obstruction before Player reads hidePlayer, so the
           avatar never remains visible for a frame at the closest rung. */}

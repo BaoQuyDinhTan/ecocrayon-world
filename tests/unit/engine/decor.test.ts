@@ -1,8 +1,13 @@
 import { expect, it } from 'vitest'
 import {
+  BUSH_SOLID_HEIGHT,
   DECOR,
   DECOR_CLEARANCE,
+  LARGE_STONE_MIN_RADIUS,
+  bushSolidRadius,
   generateDecor,
+  isLargeStone,
+  stoneSolidRadius,
   treeVariant,
 } from '../../../src/engine/village/decor'
 import {
@@ -18,6 +23,11 @@ import {
   WORLD_HALF,
   ZONE_ANCHORS,
 } from '../../../src/engine/worldLayout'
+import {
+  ROUTE_CLEARANCE,
+  VILLAGE_CLEARANCES,
+  VILLAGE_ROUTE_PATHS,
+} from '../../../src/engine/worldRoutes'
 
 const KINDS = ['bushes', 'flowers', 'stones', 'grass'] as const
 
@@ -96,6 +106,54 @@ it('leaves the garden gate corridor free of decoration', () => {
       ).toBeGreaterThan(DECOR_CLEARANCE[kind].building)
     }
   }
+})
+
+it('keeps every solid bush and large stone clear of the required routes', () => {
+  const solidPoints = [
+    ...DECOR.bushes.map((point) => ({ kind: 'bush', point, radius: bushSolidRadius(point) })),
+    ...DECOR.stones
+      .filter(isLargeStone)
+      .map((point) => ({ kind: 'stone', point, radius: stoneSolidRadius(point) })),
+  ]
+  expect(solidPoints.length).toBeGreaterThan(0)
+  for (const { kind, point, radius } of solidPoints) {
+    for (const path of VILLAGE_ROUTE_PATHS) {
+      for (let index = 0; index < path.points.length - 1; index += 1) {
+        const from = path.points[index]
+        const to = path.points[index + 1]
+        if (!from || !to) continue
+        expect(
+          distanceToSegment(point.x, point.z, from.x, from.z, to.x, to.z),
+          `${kind} at ${point.x.toFixed(2)},${point.z.toFixed(2)} on ${path.id}`,
+        ).toBeGreaterThanOrEqual(ROUTE_CLEARANCE + radius - 1e-9)
+      }
+    }
+  }
+})
+
+it('keeps every solid bush and large stone clear of every interaction clearance', () => {
+  const solidPoints = [
+    ...DECOR.bushes.map((point) => ({ radius: bushSolidRadius(point), point })),
+    ...DECOR.stones.filter(isLargeStone).map((point) => ({ radius: stoneSolidRadius(point), point })),
+  ]
+  for (const { radius, point } of solidPoints) {
+    for (const clearance of VILLAGE_CLEARANCES) {
+      expect(
+        Math.hypot(clearance.x - point.x, clearance.z - point.z),
+        `${point.x.toFixed(2)},${point.z.toFixed(2)} vs ${clearance.id}`,
+      ).toBeGreaterThan(ROUTE_CLEARANCE + radius - 1e-9)
+    }
+  }
+})
+
+it('classifies bushes as solid and only large stones above the threshold', () => {
+  expect(BUSH_SOLID_HEIGHT).toBeGreaterThan(0)
+  expect(LARGE_STONE_MIN_RADIUS).toBeGreaterThan(0)
+  for (const stone of DECOR.stones) {
+    expect(isLargeStone(stone)).toBe(stoneSolidRadius(stone) >= LARGE_STONE_MIN_RADIUS)
+  }
+  expect(DECOR.stones.some(isLargeStone)).toBe(true)
+  for (const bush of DECOR.bushes) expect(bushSolidRadius(bush)).toBeGreaterThan(0)
 })
 
 it('distributes decoration around the village rather than one corner', () => {

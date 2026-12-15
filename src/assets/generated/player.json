@@ -1,21 +1,39 @@
 {
   "id": "generated.player",
-  "method": "palette-coloured rounded primitives",
+  "method": "sculpted vertex-coloured BufferGeometry baked per joint group",
   "presets": 3,
+  "characters": [
+    {
+      "id": "leaf",
+      "name": "Mầm Xanh",
+      "silhouette": "leaf-sprout field cap and boxy explorer smock",
+      "hair": "chestnut swept fringe, temple and nape locks",
+      "outfit": "leaf smock, cream bib with crayon pocket, moss shorts, tan boots"
+    },
+    {
+      "id": "cloud",
+      "name": "Mây Xanh",
+      "silhouette": "puffy cloud beret and round vest",
+      "hair": "clustered short curls around hairline and nape",
+      "outfit": "sky vest, cream roll-sleeve shirt, sunny neckerchief, sand shorts, navy boots"
+    },
+    {
+      "id": "sun",
+      "name": "Mặt Trời",
+      "silhouette": "wide sun hat with bob hair and painter satchel",
+      "hair": "auburn swept fringe with chin-length side and back bob",
+      "outfit": "sunny smock, cream pocket, diagonal satchel strap, terracotta boots"
+    }
+  ],
   "parts": [
-    "body",
-    "apron",
-    "pigment-patch",
-    "head",
-    "cheeks",
-    "eyes",
-    "smile",
-    "leaf-cap",
-    "cloud-cap",
-    "sun-hat",
-    "jointed-arms",
-    "jointed-legs",
-    "chunky-shoes"
+    "continuous lofted head and body",
+    "hairline-conforming hair cap with swept locks",
+    "conforming hat crowns, bands and brims",
+    "sculpted face, ears, brows and smile",
+    "cuffed arms with mitten hands",
+    "profile-extruded boots with soles",
+    "back emblems",
+    "hierarchical joints"
   ],
   "animation": ["idle-breath", "walk-limb-swing", "cheer"],
   "reaction": "one-shot cheer on badge or star gain",

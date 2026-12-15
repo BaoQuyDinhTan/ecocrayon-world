@@ -63,3 +63,57 @@ See [design system](DESIGN-SYSTEM.md), [proposal and implementation priorities](
 - **Factory:** layered interior, runner/hazard marks, high windows/process band, practical lamps, eight distinct station machines, vertical dry gauge, mix/pour/pack composition.
 - **Budgets:** hooks-build renderer report: village **77 draw calls / ~35k triangles**, factory **67 draw calls / ~4.2k triangles**, under the 80-call warning and 150k-triangle target. Production build CSS 6.62 kB gzip and JS ~377 kB gzip (before the final UI stages). No GLB/texture transfer.
 - **Evidence:** [before/after village, landmarks, garden stages, factory stations and player presets](evidence/stage8). The screenshots are visual acceptance evidence, not reference-machine performance certification.
+
+## Stage 12 outcome (2026-12-15) — Step Into the Cover
+
+Approved design and evidence index: [Stage 12 design](../superpowers/specs/2026-12-15-ecocrayon-stage-12-design.md) and [Stage 12 evidence](evidence/stage12/README.md).
+
+- **Identity anchor:** the existing title illustration's paper/ink/wax palette, rounded storybook forms and sunny hills became the 3D target rather than a separate UI skin.
+- **Light and sky:** the `flat`/`NoToneMapping` world was replaced by calibrated `NeutralToneMapping`, a scene-specific village rig (warm high sun, cool fill, sand-tinted hemisphere bounce, tight 1024 shadow map), gradient sky dome with sun glow, instanced two-tone cloud clusters and short blue-tinted horizon fog. The enclosed Factory uses its own warm-neutral interior rig instead of exterior fog/sun.
+- **Terrain and vegetation:** the single smooth vertex-colored meadow, layered colored hills/tree line, rounded multi-clump instanced canopies and layered poplars/pines replace flat circular patches and crystalline foliage. Landmark identities stay within the original footprints, routes, anchors and colliders.
+- **Characters:** three original sculpted code-generated avatars replace primitive part stacks. Continuous lofted faces/torsos, hairline-conforming hair caps with swept/sculpted locks, conforming hat crowns/brims, mitten hands, profile-extruded boots and distinct back emblems are baked into one vertex-colored mesh per rigid joint (existing hierarchical rig preserved). Mầm Xanh (leaf field cap, chestnut swept fringe, cream bib/crayon smock), Mây Xanh (cloud beret, clustered curls, sunny neckerchief, cream rolled sleeves) and Mặt Trời (wide sun hat, auburn bob, painter smock/satchel, freckles) share a child-explorer design language without copying reference-game characters.
+- **Typography:** self-hosted Nunito (OFL 1.1, Vietnamese/latin-ext/latin WOFF2 subsets) now supplies the UI and canvas sign lettering. Signboards fit/centre by measured ink bounds including stacked diacritics and redraw when the font is ready.
+- **Interface:** Village Notebook remains; HUD secondary chrome is lighter/translucent, the objective stays dominant, controls are compact, avatar portraits match the 3D characters, Studio clear confirmation is a centered paper alertdialog, and free mouse-look is the default with pointer-lock lifecycle + drag fallback.
+
+Remaining artistic limitations: human aesthetic acceptance is pending; low-poly faceted trees remain an intentional style choice; character joint transitions are solved with overlapping garment volumes rather than skin deformation; software-GL/FPS numbers are not real-GPU certification.
+
+## Stage 12 RC2 post-human-acceptance refinement (2026-12-15)
+
+Human playtesting of `stage-12-rc1` still rejected the setup previews, limb/shoe
+seams, hair naturalness and block-assembled character read, and left trees,
+architecture and HUD harmony unverified. RC2 treats those as blocking visual
+issues and keeps the existing storybook village identity:
+
+- **Character construction:** fixed the inverted winding on descending-ring
+  loft meshes (the root cause of hollow/see-through limbs and joints), revolved
+  limb/hand/hair/shoe forms into cohesive volumes, re-centred the extruded boots
+  under each leg with a tapered ankle shaft and visible toe cap, added cleaner
+  rolled sock/cuff transitions, and replaced the sun avatar's hanging locks with
+  a continuous chin-length auburn bob shell. Cloud curls are fewer, larger fused
+  lobes; leaf keeps a swept fringe, short temple locks and layered nape tufts.
+  Outfits keep their identities (leaf bib/crayons/back leaf, cloud neckerchief/
+  pockets/back cloud, sun painter pouch/strap/sunburst) with slimmer conforming
+  appliqués; the sun satchel moved to a small front-left hip pouch instead of
+  overlapping the arm.
+- **Setup previews:** the flat miniature setup icons were replaced by live
+  studio-lit 3D portraits of the actual rigged avatars inside pastel sun/hill
+  cards, so the preview is no longer a downgraded thumbnail. `AvatarBadge`
+  remains the HUD portrait.
+- **Vegetation:** smooth-shaded vertex-coloured canopy geometry replaced faceted
+  primitives: four-lobe broadleaf crowns, soft three-tier lathe firs, single
+  teardrop poplars and two-lobe bushes, with baked upper-light/lower-shade
+  gradients and per-tree colour variation. Tree colliders and placement are
+  unchanged.
+- **Architecture:** cohesive painted-louver shutter motif on School and Studio
+  (sage) and Factory (blue), a warm sun/wax medallion above the Factory sign,
+  and stone plinths, cream post collars and a lintel line on the Garden arch.
+  Footprints, custom properties, signs and camera blockers are untouched.
+- **HUD:** the right-side stats and four actions now share one compact
+  translucent paper panel; location chip, player card, minimap, objective
+  ribbon, controls reminder and Factory rail were softened/reduced in weight
+  while keeping all information, native controls, focus and reduced-motion
+  behavior.
+
+Remaining limits: human aesthetic acceptance and real-GPU certification remain
+pending; geometry is still intentionally stylized smooth-shaded code-generated
+art with rigid garment-overlap joints rather than skinned/cloth simulation.

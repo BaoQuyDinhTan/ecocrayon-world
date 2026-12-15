@@ -16,8 +16,28 @@ import {
   HERO_FOOTPRINTS,
   type LayoutBox,
 } from '../../worldLayout'
-import { GARDEN_BED_LOCAL, GARDEN_CAN_LOCAL } from '../gardenPoints'
+import {
+  GARDEN_BED_LOCALS,
+  GARDEN_BED_POST_HALF,
+  GARDEN_BED_POST_OFFSET_X,
+  GARDEN_BED_POST_OFFSET_Z,
+  GARDEN_BED_SOIL_HALF_DEPTH,
+  GARDEN_BED_SOIL_HALF_WIDTH,
+  GARDEN_BED_TRIM_HALF_DEPTH,
+  GARDEN_BED_TRIM_HALF_WIDTH,
+  GARDEN_CAN_BODY_RADIUS,
+  GARDEN_CAN_HANDLE_DEPTH,
+  GARDEN_CAN_HANDLE_Z,
+  GARDEN_CAN_LOCAL,
+  GARDEN_CAN_SPOUT_CENTER_X,
+  GARDEN_CAN_SPOUT_CENTER_Y,
+  GARDEN_CAN_SPOUT_LENGTH,
+  GARDEN_CAN_SPOUT_RADIUS,
+  GARDEN_CAN_SPOUT_TILT,
+  GARDEN_TRELLIS_LOCAL_X,
+} from '../gardenPoints'
 import { MERGED_MESHES, type Part } from './shared'
+import { LandmarkSign } from '../signage'
 
 const gardenRect = HERO_FOOTPRINTS.garden
 
@@ -35,13 +55,10 @@ function GardenRail({ Box, box, color }: {
 
 export function Garden() {
   const gardenUnlocked = useGame((store) => isUnlocked(store.state, 'garden'))
-  const beds: Array<[number, number]> = [
-    [GARDEN_BED_LOCAL.x, GARDEN_BED_LOCAL.z],
-    [1.8, 1.8],
-    [3, 0],
-  ]
+  const beds: Array<[number, number]> = GARDEN_BED_LOCALS.map(({ x, z }) => [x, z])
 
   return (
+    <>
     <Merged meshes={MERGED_MESHES} castShadow receiveShadow>
       {(Box, Cylinder, Cone, Sphere) => (
         <>
@@ -55,6 +72,35 @@ export function Garden() {
             <GardenRail key={`cap-${index}`} Box={Box} box={box} color={artPalette.leaf} />
           ))}
           <GardenRail Box={Box} box={GARDEN_ARCH_BOX} color={artPalette.leaf} />
+          {/* shallow pitched arbor roof above the gate */}
+          <Box position={[GARDEN_ARCH_BOX.position[0] - gardenRect.x, 3.06, -0.76]} rotation={[-0.24, 0, 0]} scale={[0.5, 0.14, 1.7]} color={artPalette.leafDark} />
+          <Box position={[GARDEN_ARCH_BOX.position[0] - gardenRect.x, 3.06, 0.76]} rotation={[0.24, 0, 0]} scale={[0.5, 0.14, 1.7]} color={artPalette.leafDark} />
+          <Sphere position={[GARDEN_ARCH_BOX.position[0] - gardenRect.x, 3.44, 0]} scale={[0.2, 0.14, 0.3]} color={artPalette.leaf} />
+          {/* Cream lintel line beneath the leafy arch beam plus stone plinths
+              and cream collars ground the timber posts into the garden. */}
+          <Box position={[GARDEN_ARCH_BOX.position[0] - gardenRect.x - 0.27, 2.5, 0]} scale={[0.1, 0.09, 3.3]} color={artPalette.plasterCool} />
+          {[-1.35, 1.35].map((z) => (
+            <group key={`arch-post-trim-${z}`}>
+              <Box position={[GARDEN_ARCH_BOX.position[0] - gardenRect.x, 0.16, z]} scale={[0.86, 0.32, 0.86]} color={artPalette.stone} />
+              <Box position={[GARDEN_ARCH_BOX.position[0] - gardenRect.x, 2.32, z]} scale={[0.79, 0.1, 0.79]} color={artPalette.plasterCool} />
+            </group>
+          ))}
+          {[-1.3, -0.55, 0.55, 1.3].map((z, index) => (
+            <group key={z}>
+              <Sphere
+                position={[GARDEN_ARCH_BOX.position[0] - gardenRect.x - 0.22, 3.06 - Math.abs(z) * 0.035, z]}
+                scale={[0.22, 0.16, 0.24]}
+                color={index % 2 === 0 ? artPalette.leaf : artPalette.leafLight}
+              />
+              {index % 2 === 0 && (
+                <Sphere
+                  position={[GARDEN_ARCH_BOX.position[0] - gardenRect.x - 0.34, 3.0, z + 0.12]}
+                  scale={[0.09, 0.09, 0.09]}
+                  color={artPalette.flowerPink}
+                />
+              )}
+            </group>
+          ))}
 
           {/* pickets give the collider rails a readable fence silhouette */}
           {GARDEN_FENCE.flatMap((rail, railIndex) => {
@@ -79,17 +125,46 @@ export function Garden() {
 
           {beds.map(([x, z], index) => (
             <group key={index}>
-              <Box position={[x, 0.28, z]} scale={[1.95, 0.5, 1.05]} color={artPalette.soil} />
-              <Box position={[x, 0.54, z]} scale={[1.82, 0.08, 0.94]} color={artPalette.soilLight} />
-              <Box position={[x, 0.55, z - 0.57]} scale={[2.12, 0.16, 0.16]} color={artPalette.timber} />
-              <Box position={[x, 0.55, z + 0.57]} scale={[2.12, 0.16, 0.16]} color={artPalette.timberLight} />
-              <Box position={[x - 1.02, 0.55, z]} scale={[0.16, 0.16, 1.18]} color={artPalette.timber} />
-              <Box position={[x + 1.02, 0.55, z]} scale={[0.16, 0.16, 1.18]} color={artPalette.timberLight} />
-              {[[-1.02, -0.57], [-1.02, 0.57], [1.02, -0.57], [1.02, 0.57]].map(([cx, cz], corner) => (
+              <Box
+                position={[x, 0.28, z]}
+                scale={[GARDEN_BED_SOIL_HALF_WIDTH * 2, 0.5, GARDEN_BED_SOIL_HALF_DEPTH * 2]}
+                color={artPalette.soil}
+              />
+              <Box
+                position={[x, 0.54, z]}
+                scale={[(GARDEN_BED_TRIM_HALF_WIDTH - 0.15) * 2, 0.08, (GARDEN_BED_TRIM_HALF_DEPTH - 0.12) * 2]}
+                color={artPalette.soilLight}
+              />
+              <Box
+                position={[x, 0.55, z - GARDEN_BED_POST_OFFSET_Z]}
+                scale={[GARDEN_BED_TRIM_HALF_WIDTH * 2, 0.16, GARDEN_BED_POST_HALF * 1.8]}
+                color={artPalette.timber}
+              />
+              <Box
+                position={[x, 0.55, z + GARDEN_BED_POST_OFFSET_Z]}
+                scale={[GARDEN_BED_TRIM_HALF_WIDTH * 2, 0.16, GARDEN_BED_POST_HALF * 1.8]}
+                color={artPalette.timberLight}
+              />
+              <Box
+                position={[x - GARDEN_BED_POST_OFFSET_X, 0.55, z]}
+                scale={[GARDEN_BED_POST_HALF * 1.8, 0.16, GARDEN_BED_TRIM_HALF_DEPTH * 2]}
+                color={artPalette.timber}
+              />
+              <Box
+                position={[x + GARDEN_BED_POST_OFFSET_X, 0.55, z]}
+                scale={[GARDEN_BED_POST_HALF * 1.8, 0.16, GARDEN_BED_TRIM_HALF_DEPTH * 2]}
+                color={artPalette.timberLight}
+              />
+              {[
+                [-GARDEN_BED_POST_OFFSET_X, -GARDEN_BED_POST_OFFSET_Z],
+                [-GARDEN_BED_POST_OFFSET_X, GARDEN_BED_POST_OFFSET_Z],
+                [GARDEN_BED_POST_OFFSET_X, -GARDEN_BED_POST_OFFSET_Z],
+                [GARDEN_BED_POST_OFFSET_X, GARDEN_BED_POST_OFFSET_Z],
+              ].map(([cx, cz], corner) => (
                 <Box
                   key={corner}
                   position={[x + (cx ?? 0), 0.32, z + (cz ?? 0)]}
-                  scale={[0.18, 0.64, 0.18]}
+                  scale={[GARDEN_BED_POST_HALF * 2, 0.64, GARDEN_BED_POST_HALF * 2]}
                   color={artPalette.timberDark}
                 />
               ))}
@@ -117,15 +192,16 @@ export function Garden() {
             </group>
           ))}
 
-          {/* trellis and vines behind the working bed */}
-          {[-1.5, 0, 1.5].map((offset) => (
-            <Box key={offset} position={[3.65, 1.18, offset]} scale={[0.1, 2.36, 0.1]} color={artPalette.timber} />
-          ))}
-          <Box position={[3.65, 2.3, 0]} scale={[0.1, 0.1, 3.3]} color={artPalette.timberLight} />
+          {/* trellis beam and vines; the posts are shared solid props */}
+          <Box
+            position={[GARDEN_TRELLIS_LOCAL_X, 2.3, 0]}
+            scale={[0.1, 0.1, 3.3]}
+            color={artPalette.timberLight}
+          />
           {[-1.2, -0.4, 0.4, 1.2].map((offset, index) => (
             <Sphere
               key={offset}
-              position={[3.58, 1.45 + (index % 2) * 0.55, offset]}
+              position={[GARDEN_TRELLIS_LOCAL_X - 0.07, 1.45 + (index % 2) * 0.55, offset]}
               scale={[0.13, 0.32, 0.13]}
               color={index % 2 === 0 ? artPalette.leaf : artPalette.leafLight}
             />
@@ -145,23 +221,28 @@ export function Garden() {
 
           {/* watering can: body, lid, spout and handle */}
           <group position={[GARDEN_CAN_LOCAL.x, 0, GARDEN_CAN_LOCAL.z]}>
-            <Cylinder position={[0, 0.3, 0]} scale={[0.3, 0.56, 0.3]} color={artPalette.water} />
-            <Cylinder position={[0, 0.62, 0]} scale={[0.33, 0.1, 0.33]} color={artPalette.waterDeep} />
-            <Cylinder position={[-0.36, 0.48, 0]} rotation={[0, 0, 0.8]} scale={[0.05, 0.55, 0.05]} color={artPalette.water} />
-            <Box position={[0, 0.52, 0.3]} scale={[0.18, 0.32, 0.06]} color={artPalette.waterDeep} />
-          </group>
-
-          {/* seed packets and a small garden bench */}
-          <Box position={[-2.4, 0.25, 1.9]} scale={[1.4, 0.5, 0.5]} color={artPalette.timber} />
-          {[-0.4, 0, 0.4].map((offset, index) => (
-            <Box
-              key={offset}
-              position={[-2.4 + offset, 0.58, 1.9]}
-              rotation={[0, index * 0.3, 0.1]}
-              scale={[0.28, 0.36, 0.06]}
-              color={[artPalette.flowerYellow, artPalette.leaf, artPalette.carrot][index] ?? artPalette.carrot}
+            <Cylinder
+              position={[0, 0.3, 0]}
+              scale={[GARDEN_CAN_BODY_RADIUS, 0.56, GARDEN_CAN_BODY_RADIUS]}
+              color={artPalette.water}
             />
-          ))}
+            <Cylinder
+              position={[0, 0.62, 0]}
+              scale={[GARDEN_CAN_BODY_RADIUS + 0.03, 0.1, GARDEN_CAN_BODY_RADIUS + 0.03]}
+              color={artPalette.waterDeep}
+            />
+            <Cylinder
+              position={[GARDEN_CAN_SPOUT_CENTER_X, GARDEN_CAN_SPOUT_CENTER_Y, 0]}
+              rotation={[0, 0, GARDEN_CAN_SPOUT_TILT]}
+              scale={[GARDEN_CAN_SPOUT_RADIUS, GARDEN_CAN_SPOUT_LENGTH, GARDEN_CAN_SPOUT_RADIUS]}
+              color={artPalette.water}
+            />
+            <Box
+              position={[0, 0.52, GARDEN_CAN_HANDLE_Z]}
+              scale={[0.18, 0.32, GARDEN_CAN_HANDLE_DEPTH]}
+              color={artPalette.waterDeep}
+            />
+          </group>
 
           {!gardenUnlocked && (
             <>
@@ -183,15 +264,24 @@ export function Garden() {
             </>
           )}
 
-          {/* gate sign on a post beside the open entrance */}
-          <Box position={[-4.05, 1.05, -3]} scale={[0.08, 1.4, 0.08]} color={artPalette.timberDark} />
-          <Box position={[-4.02, 1.6, -3]} scale={[0.1, 0.62, 0.95]} color={artPalette.cream} />
-          <Sphere position={[-3.95, 1.62, -3]} scale={[0.06, 0.22, 0.15]} color={artPalette.leaf} />
-          <Sphere position={[-3.95, 1.72, -3]} scale={[0.04, 0.08, 0.05]} color={artPalette.leafDark} />
-          <Cylinder position={[-3.94, 1.38, -3]} rotation={[0, 0, Math.PI / 2]} scale={[0.035, 0.16, 0.035]} color={artPalette.timberDark} />
         </>
       )}
     </Merged>
+    <LandmarkSign
+      zone="garden"
+      position={[GARDEN_ARCH_BOX.position[0] - gardenRect.x - GARDEN_ARCH_BOX.size[0] / 2 - 0.015, 2.68, 0]}
+      rotation={[0, -Math.PI / 2, 0]}
+      width={2.5}
+      height={0.32}
+    />
+    <LandmarkSign
+      zone="garden"
+      position={[-4.05 - 0.085, 1.6, -3]}
+      rotation={[0, -Math.PI / 2, 0]}
+      width={0.82}
+      height={0.38}
+    />
+    </>
   )
 }
 

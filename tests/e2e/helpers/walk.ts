@@ -2,6 +2,23 @@ import { expect, type Locator, type Page } from '@playwright/test'
 import { COPY } from '../../../src/game/data/copy.vi'
 import type { Chapter, PanelId } from '../../../src/game/types'
 
+/** Every code a movement helper can leave held across a scene or panel swap. */
+const MOVEMENT_CODES = [
+  'KeyW', 'KeyA', 'KeyS', 'KeyD',
+  'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight',
+  'ShiftLeft', 'ShiftRight',
+] as const
+
+/**
+ * Clear movement keys before a new walk. A scene switch or panel can swallow a
+ * keyup while the app's key set is rebuilt; a stale opposing key would then
+ * cancel the next walk without any collision. Dispatching keyup for keys that
+ * are not held is a no-op for the app's set.
+ */
+export async function releaseMovementKeys(page: Page): Promise<void> {
+  for (const code of MOVEMENT_CODES) await page.keyboard.up(code)
+}
+
 /**
  * Closed-loop camera-relative steering. Each tick reads the ground position and
  * camera yaw from the read-only hook, picks the W/A/S/D quadrant that points at
@@ -12,13 +29,16 @@ import type { Chapter, PanelId } from '../../../src/game/types'
 export async function walkTo(
   page: Page,
   target: { x: number; z: number },
-  opts: { timeout?: number } = {},
+  opts: { timeout?: number; run?: boolean } = {},
 ): Promise<void> {
-  const timeout = opts.timeout ?? 20_000
+  // Software-GL runners advance the simulation slowly; this is wall-clock
+  // headroom for a still-moving avatar, not a collision or gameplay timeout.
+  const timeout = opts.timeout ?? 60_000
   const deadline = Date.now() + timeout
   let last: { x: number; z: number } | null = null
   let previous: { x: number; z: number } | null = null
   const keys = new Set<string>()
+  await releaseMovementKeys(page)
   try {
     while (true) {
       const state = await page.evaluate(([tx, tz]: [number, number]) => {
@@ -34,15 +54,26 @@ export async function walkTo(
       last = position
       if (Math.hypot(state.x, state.z) < 0.9) break
       if (Date.now() > deadline) {
+        const diagnostic = await page.evaluate(() => {
+          const api = window.__ECOCRAYON__
+          return {
+            playerYaw: api?.playerYaw() ?? null,
+            cameraYaw: api?.cameraYaw() ?? null,
+            focus: document.activeElement?.tagName ?? null,
+          }
+        })
         throw new Error(
           `walkTo timed out after ${timeout} ms toward (${target.x}, ${target.z}); ` +
-          `last position (${last.x.toFixed(2)}, ${last.z.toFixed(2)})`,
+          `last position (${last.x.toFixed(2)}, ${last.z.toFixed(2)}), ` +
+          `playerYaw ${diagnostic.playerYaw}, cameraYaw ${diagnostic.cameraYaw}, ` +
+          `focus ${diagnostic.focus}`,
         )
       }
       const desired = Math.atan2(-state.x, -state.z) // world direction to target
       const rel = Math.atan2(Math.sin(desired - state.yaw), Math.cos(desired - state.yaw))
       const sector = Math.round(rel / (Math.PI / 4)) // 0 fwd, ±1 diagonal, ±2 side, ±3 diagonal, ±4 back
       const next = new Set([
+        opts.run ? 'ShiftLeft' : '',
         Math.abs(sector) <= 1 ? 'KeyW' : '',
         Math.abs(sector) >= 3 ? 'KeyS' : '',
         sector === 1 || sector === 2 || sector === 3 ? 'KeyA' : '',
@@ -77,7 +108,7 @@ export async function walkToPrompt(
   page: Page,
   target: { x: number; z: number },
   prompt: string,
-  opts: { timeout?: number } = {},
+  opts: { timeout?: number; run?: boolean } = {},
 ): Promise<void> {
   await walkTo(page, target, opts)
   for (let attempt = 0; attempt < 10; attempt += 1) {
@@ -109,6 +140,54 @@ export async function walkToPrompt(
     `playerYaw ${diagnostic?.playerYaw.toFixed(2)}, cameraYaw ${diagnostic?.cameraYaw.toFixed(2)}, ` +
     `gardenAction ${diagnostic?.gardenAction}, prompt "${diagnostic?.prompt}"`,
   )
+}
+
+/**
+ * Hold camera-relative movement toward the target until the avatar reaches the
+ * interaction distance, stalls against the target collider, or reaches the
+ * frame ceiling. Distance-based in simulated frames so the approach works at
+ * both slow software-GL rates and fast 60 fps runs (a fixed 20-frame burst
+ * covers far less ground at 60 fps).
+ */
+async function holdToward(page: Page, target: { x: number; z: number }, maxFrames: number): Promise<void> {
+  const state = await page.evaluate(([tx, tz]: [number, number]) => {
+    const api = window.__ECOCRAYON__
+    if (!api) return null
+    const p = api.playerPosition()
+    return { x: p.x - tx, z: p.z - tz, yaw: api.cameraYaw() }
+  }, [target.x, target.z] as [number, number])
+  if (!state) return
+  const desired = Math.atan2(-state.x, -state.z)
+  const rel = Math.atan2(Math.sin(desired - state.yaw), Math.cos(desired - state.yaw))
+  const sector = Math.round(rel / (Math.PI / 4))
+  const keys = [
+    Math.abs(sector) <= 1 ? 'KeyW' : '',
+    Math.abs(sector) >= 3 ? 'KeyS' : '',
+    sector === 1 || sector === 2 || sector === 3 ? 'KeyA' : '',
+    sector === -1 || sector === -2 || sector === -3 ? 'KeyD' : '',
+  ].filter(Boolean)
+  if (keys.length === 0) return
+  for (const key of keys) await page.keyboard.down(key)
+  let previous = Number.POSITIVE_INFINITY
+  let stalled = 0
+  try {
+    for (let frame = 0; frame < maxFrames; frame += 1) {
+      await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())))
+      const remaining = await page.evaluate(([tx, tz]: [number, number]) => {
+        const p = window.__ECOCRAYON__?.playerPosition()
+        return p ? Math.hypot(p.x - tx, p.z - tz) : null
+      }, [target.x, target.z] as [number, number])
+      if (remaining === null) break
+      if (remaining < 0.42) break
+      if (previous - remaining < 0.002) stalled += 1
+      else stalled = 0
+      previous = remaining
+      if (frame >= 6 && stalled >= 8) break
+    }
+  } finally {
+    for (const key of keys) await page.keyboard.up(key)
+  }
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())))
 }
 
 /** One short camera-relative step toward the target to settle the heading. */
@@ -216,8 +295,12 @@ export async function walkAndInteract(
   done: () => Promise<boolean>,
   opts: { timeout?: number; stage?: { x: number; z: number }; extraKeys?: readonly string[]; press?: boolean } = {},
 ): Promise<void> {
+  await releaseMovementKeys(page)
   await walkTo(page, opts.stage ?? target, opts)
   await settlePlayer(page)
+  // Hold the actual approach for a short burst: one-frame nudges repeatedly
+  // reset acceleration and can leave the avatar outside the facing cone.
+  await holdToward(page, target, 140)
   const deadline = Date.now() + (opts.timeout ?? 15_000)
   const held = new Set<string>()
   try {
@@ -246,6 +329,7 @@ export async function walkAndInteract(
         for (let press = 0; press < 3; press += 1) {
           for (const key of opts.extraKeys ?? []) await page.keyboard.press(key)
           await page.keyboard.press('KeyE')
+          await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())))
           if (await done()) return
         }
       }
@@ -256,7 +340,7 @@ export async function walkAndInteract(
 
       // Some stations complete on a timer after the press (the factory dry
       // bar). Stay put and poll before backing out; leaving would reset it.
-      const waitDeadline = Date.now() + 3_500
+      const waitDeadline = Date.now() + 8_000
       while (Date.now() <= waitDeadline) {
         await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())))
         if (await done()) return
@@ -289,13 +373,14 @@ export async function walkAndInteract(
       x: p.x,
       z: p.z,
       yaw: api.playerYaw(),
+      cameraYaw: api.cameraYaw(),
       prompt: document.querySelector('.hud-interact')?.textContent ?? '',
     }
   })
   throw new Error(
     `walkAndInteract did not complete near (${target.x}, ${target.z}); ` +
     `last position (${diagnostic?.x.toFixed(2)}, ${diagnostic?.z.toFixed(2)}), ` +
-    `yaw ${diagnostic?.yaw.toFixed(2)}, prompt "${diagnostic?.prompt}"`,
+    `yaw ${diagnostic?.yaw.toFixed(2)}, cameraYaw ${diagnostic?.cameraYaw.toFixed(2)}, prompt "${diagnostic?.prompt}"`,
   )
 }
 

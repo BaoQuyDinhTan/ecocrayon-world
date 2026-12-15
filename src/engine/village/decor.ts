@@ -12,6 +12,11 @@ import {
   WORLD_HALF,
   ZONE_ANCHORS,
 } from '../worldLayout'
+import {
+  ROUTE_CLEARANCE,
+  VILLAGE_CLEARANCES,
+  VILLAGE_ROUTE_PATHS,
+} from '../worldRoutes'
 
 export type TreeVariant = 'broadleaf' | 'pine' | 'poplar'
 
@@ -48,16 +53,61 @@ interface Clearance {
 }
 
 export const DECOR_CLEARANCE: Record<DecorKind, Clearance> = {
-  bushes: { radius: 0.46, path: 2.0, plaza: PLAZA_RADIUS + 0.4, building: 1.4, spacing: 1.0 },
+  // Bushes and large stones are solid; their clearance radius is the largest
+  // visual footprint so the generator keeps the whole mesh off a route.
+  bushes: { radius: 0.7, path: 2.0, plaza: PLAZA_RADIUS + 0.4, building: 1.4, spacing: 1.0 },
   flowers: { radius: 0.18, path: 1.25, plaza: PLAZA_RADIUS + 0.1, building: 0.8, spacing: 0.45 },
-  stones: { radius: 0.24, path: 1.35, plaza: PLAZA_RADIUS + 0.1, building: 0.9, spacing: 0.55 },
+  stones: { radius: 0.33, path: 1.35, plaza: PLAZA_RADIUS + 0.1, building: 0.9, spacing: 0.55 },
   grass: { radius: 0.12, path: 0.95, plaza: PLAZA_RADIUS + 0.05, building: 0.7, spacing: 0.32 },
+}
+
+/** Solid bush volume: top height scaled by the instance size. */
+export const BUSH_SOLID_HEIGHT = 0.72
+const BUSH_SOLID_RADIUS_SCALE = 0.55
+
+/** Stones below this solid radius stay decorative rather than becoming bodies. */
+export const LARGE_STONE_MIN_RADIUS = 0.2
+const STONE_SOLID_RADIUS_SCALE = 0.26
+
+/** Solid stone height, scaled by the instance size. */
+export const STONE_SOLID_HEIGHT = 0.25
+
+export function bushSolidRadius(point: DecorPoint): number {
+  return BUSH_SOLID_RADIUS_SCALE * point.s
+}
+
+export function stoneSolidRadius(point: DecorPoint): number {
+  return STONE_SOLID_RADIUS_SCALE * point.s
+}
+
+export function isLargeStone(point: DecorPoint): boolean {
+  return stoneSolidRadius(point) >= LARGE_STONE_MIN_RADIUS
+}
+
+const SOLID_DECOR: ReadonlySet<DecorKind> = new Set(['bushes', 'stones'])
+
+/** True when a solid decor point would narrow a required interaction route. */
+function blocksRequiredRoute(x: number, z: number, radius: number): boolean {
+  for (const clearance of VILLAGE_CLEARANCES) {
+    if (Math.hypot(clearance.x - x, clearance.z - z) < ROUTE_CLEARANCE + radius) return true
+  }
+  for (const path of VILLAGE_ROUTE_PATHS) {
+    for (let index = 0; index < path.points.length - 1; index += 1) {
+      const from = path.points[index]
+      const to = path.points[index + 1]
+      if (!from || !to) continue
+      if (distanceToSegment(x, z, from.x, from.z, to.x, to.z) < ROUTE_CLEARANCE + radius) {
+        return true
+      }
+    }
+  }
+  return false
 }
 
 const CLUSTERS: Record<DecorKind, { count: number; min: number; max: number }> = {
   bushes: { count: 14, min: 1, max: 1 },
   flowers: { count: 12, min: 3, max: 5 },
-  stones: { count: 10, min: 3, max: 5 },
+  stones: { count: 14, min: 3, max: 5 },
   grass: { count: 16, min: 3, max: 6 },
 }
 
@@ -84,6 +134,7 @@ function nearFixedBlocker(
     return true
   }
   if (Math.abs(z) > WORLD_HALF - clearance.radius - 1) return true
+  if (SOLID_DECOR.has(kind) && blocksRequiredRoute(x, z, clearance.radius)) return true
 
   for (const rect of [
     ...Object.values(HERO_FOOTPRINTS),
@@ -103,20 +154,24 @@ function nearFixedBlocker(
   for (const tree of TREE_SPOTS) {
     if (Math.hypot(tree.x - x, tree.z - z) < 0.9 + clearance.radius) return true
   }
-  // Keep kinds legible from each other: a flower may sit beside a stone, but
-  // bushes and other same-kind clusters must not merge into an unreadable blob.
-  for (const other of [...placed.bushes, ...placed.stones]) {
-    if (Math.hypot(other.x - x, other.z - z) < (kind === 'bushes' ? 1.2 : clearance.spacing)) {
-      return true
-    }
+  // Solid bushes and stones must not overlap each other or merge into an
+  // unreadable blob; flowers and grass may nestle beside either.
+  for (const other of placed.bushes) {
+    const spacing = kind === 'bushes' ? 1.2 : SOLID_DECOR.has(kind) ? 1.1 : clearance.spacing
+    if (Math.hypot(other.x - x, other.z - z) < spacing) return true
+  }
+  for (const other of placed.stones) {
+    const spacing = kind === 'bushes' ? 1.1 : SOLID_DECOR.has(kind) ? 0.7 : clearance.spacing
+    if (Math.hypot(other.x - x, other.z - z) < spacing) return true
   }
   return false
 }
 
 /**
- * Deterministic non-solid set dressing. Every point clears the plaza, hero
- * footprints, garden fence/gate, zone anchors, walkways, boundary and the fixed
- * tree colliders, so decoration never hides a route or pretends to be solid.
+ * Deterministic set dressing. Every point clears the plaza, hero footprints,
+ * garden fence/gate, zone anchors, required interaction routes, walkways,
+ * boundary and fixed tree colliders. Bushes and large stones are solid and are
+ * published by `worldModels`; flowers and grass stay decorative.
  */
 export function generateDecor(): DecorSet {
   const result: DecorSet = { bushes: [], flowers: [], stones: [], grass: [] }

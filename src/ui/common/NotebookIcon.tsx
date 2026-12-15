@@ -29,6 +29,17 @@ const glyphs = {
     <circle cx="14" cy="7.5" r=".9" />
     <circle cx="17" cy="10.5" r=".9" />
   </>,
+  // Original 24-unit station stamps: tray, drop, knife, grind, mix, mould, box.
+  tray: <><path d="M3 13h18l-2.2 6H5.2zM7 13V5h10v8M9.5 8.5h5" /></>,
+  drop: <path d="M12 3c3.2 4.2 6 7.3 6 11.2A6 6 0 0 1 6 14.2C6 10.3 8.8 7.2 12 3Zm-2.2 11.4a2.6 2.6 0 0 0 2.6 2.6" />,
+  knife: <><path d="M4 20 14.5 9.5M14.5 9.5 19 5l1.5 1.5-4.5 4.5M4 20l2.6-.9-1.7-1.7z" /></>,
+  grind: <><circle cx="9" cy="10" r="5" /><path d="M13 14h7v5h-7zM9 7.5v5m-2.5-2.5h5M15 16.5h3" /></>,
+  mix: <><path d="M5 9h14l-2 10H7zM8 9V5h8v4M9 14c1.8-1.8 4.2 1.8 6 0" /></>,
+  mould: <><rect x="4" y="7" width="16" height="12" rx="2" /><path d="M8 7V4m4 3V4m4 3V4M8 13h2m4 0h2" /></>,
+  box: <><path d="M4 8h16v12H4zM4 8l2-4h12l2 4M12 8v12M9 4l-1 4m7-4 1 4" /></>,
+  eraser: <><path d="m4 15 8.5-9.5a2 2 0 0 1 2.8-.1l3.3 3a2 2 0 0 1 .1 2.8L10 20H5l-2-2a2 2 0 0 1 1-3Z" /><path d="m10 8 6 5.5M4.5 17.5H11l2.5-2.5" /></>,
+  bin: <><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5m4-5v5" /></>,
+  speaker: <><path d="M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6m2.5-8.5a7.5 7.5 0 0 1 0 11" /></>,
 }
 
 export type NotebookIconName = keyof typeof glyphs
@@ -45,6 +56,7 @@ export function NotebookIcon({ name, className }: { name: NotebookIconName; clas
       strokeLinejoin="round"
       aria-hidden="true"
       focusable="false"
+      data-icon={name}
     >
       {glyphs[name]}
     </svg>

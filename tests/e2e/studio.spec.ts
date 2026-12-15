@@ -142,6 +142,8 @@ test.describe('studio', () => {
     await expect(canvasOf(dialog)).toBeVisible()
 
     await dragOn(page, canvasOf(dialog), { x: 0.22, y: 0.25 }, { x: 0.62, y: 0.55 })
+    // Drawing owns the pointer; free-look must never capture it inside Studio.
+    expect(await page.evaluate(() => document.pointerLockElement)).toBeNull()
     await expect(save).toBeEnabled()
     await save.click()
     await expect(dialog.getByRole('status')).toHaveText(COPY['studio.saved'])
@@ -431,6 +433,67 @@ test.describe('studio', () => {
     await expect(save).toBeEnabled()
   })
 
+  test('fits the approved canvas, rail and footer at 1280x720 and 1920x1080', async ({ page }) => {
+    await seedSave(page, studioReadySave())
+    const dialog = await enterStudio(page)
+    const canvas = canvasOf(dialog)
+    const save = saveButtonOf(dialog)
+    const rail = dialog.locator('.studio-rail')
+
+    for (const [width, height, minWidth, minHeight, railWidth] of [
+      [1280, 720, 640, 427, 19 * 16],
+      [1920, 1080, 900, 600, 19 * 16],
+    ] as const) {
+      await page.setViewportSize({ width, height })
+      await expect.poll(async () => {
+        const box = await canvas.boundingBox()
+        return box === null ? 0 : Math.round(box.width)
+      }).toBeGreaterThanOrEqual(minWidth)
+
+      const box = await canvas.boundingBox()
+      expect(box).not.toBeNull()
+      expect(box!.width).toBeGreaterThanOrEqual(minWidth)
+      expect(box!.height).toBeGreaterThanOrEqual(minHeight)
+      if (width === 1920) expect(box!.width).toBeCloseTo(900, 0)
+
+      const railBox = await rail.boundingBox()
+      expect(railBox).not.toBeNull()
+      expect(Math.abs(railBox!.width - railWidth)).toBeLessThanOrEqual(2)
+
+      const fontSizes = await dialog.evaluate((element) => {
+        const size = (selector: string) => {
+          const node = element.querySelector(selector)
+          return node ? Number.parseFloat(getComputedStyle(node).fontSize) : 0
+        }
+        return {
+          group: size('.studio-tool-group h3'),
+          swatch: size('.studio-swatch-name'),
+          brush: size('.studio-brush'),
+          action: size('.studio-actions button'),
+          hint: size('.studio-hint'),
+          status: size('.studio-status'),
+        }
+      })
+      expect(fontSizes.group).toBeGreaterThanOrEqual(12.5)
+      expect(fontSizes.swatch).toBeGreaterThanOrEqual(11.5)
+      expect(fontSizes.brush).toBeGreaterThanOrEqual(12)
+      expect(fontSizes.action).toBeGreaterThanOrEqual(13)
+      expect(fontSizes.hint).toBeGreaterThanOrEqual(14)
+      expect(fontSizes.status).toBeGreaterThanOrEqual(15)
+
+      const saveBox = await save.boundingBox()
+      expect(saveBox).not.toBeNull()
+      expect(saveBox!.y).toBeGreaterThanOrEqual(0)
+      expect(saveBox!.y + saveBox!.height).toBeLessThanOrEqual(height + 0.5)
+
+      const panel = await dialog.boundingBox()
+      expect(panel).not.toBeNull()
+      expect(panel!.y).toBeGreaterThanOrEqual(0)
+      expect(panel!.y + panel!.height).toBeLessThanOrEqual(height + 0.5)
+      expect(await dialog.evaluate((element) => element.scrollHeight <= element.clientHeight + 1)).toBe(true)
+    }
+  })
+
   test('maps pointer drawing at 1920x1080', async ({ page }) => {
     await page.setViewportSize({ width: 1920, height: 1080 })
     await seedSave(page, studioReadySave())
@@ -456,5 +519,104 @@ test.describe('studio', () => {
     expect(state?.rewards.stars).toBe(16)
     const painting = firstPainting(state)
     expect((await paintingMap(page))[painting.id]).toMatch(/^data:image\/webp;/)
+  })
+})
+
+test.describe('studio clear confirmation', () => {
+  test('stays viewport-fixed, blocks background input and preserves focus and sketch', async ({ page }) => {
+    await seedSave(page, studioReadySave())
+    const dialog = await enterStudio(page)
+    const canvas = canvasOf(dialog)
+    const save = saveButtonOf(dialog)
+
+    const rects = () => page.evaluate(() => {
+      const pick = (selector: string) => {
+        const element = document.querySelector(selector)
+        if (!element) return null
+        const rect = element.getBoundingClientRect()
+        return { x: rect.x, y: rect.y, width: rect.width, height: rect.height }
+      }
+      const card = document.querySelector('.studio-card')
+      return {
+        heading: pick('.studio-card > h2'),
+        canvas: pick('.studio-canvas'),
+        rail: pick('.studio-rail'),
+        footer: pick('.studio-footer'),
+        scrollTop: card?.scrollTop ?? -1,
+        scrollHeight: card?.scrollHeight ?? -1,
+        clientHeight: card?.clientHeight ?? -1,
+      }
+    })
+
+    // Desktop targets, an intermediate laptop size, and a 640x360 CSS-pixel
+    // viewport equivalent to 200% browser zoom at 1280x720.
+    for (const size of [
+      { width: 1280, height: 720 },
+      { width: 1366, height: 768 },
+      { width: 640, height: 360 },
+      { width: 1920, height: 1080 },
+    ] as const) {
+      await page.setViewportSize(size)
+      await dragOn(page, canvas, { x: 0.24, y: 0.3 }, { x: 0.6, y: 0.55 })
+      await expect(save).toBeEnabled()
+      const clear = dialog.getByRole('button', { name: COPY['studio.clear'] })
+      // At the 200%-zoom-equivalent 640x360 viewport the Studio scrolls to a
+      // tool; bring the trigger into view first so the measured change is the
+      // dialog opening itself, not Playwright's own pre-click scrolling.
+      await clear.scrollIntoViewIfNeeded()
+      await page.waitForTimeout(120)
+      const before = await rects()
+      const pixels = await canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL())
+      await clear.click()
+
+      const modal = page.getByRole('alertdialog')
+      await expect(modal).toBeVisible()
+      await expect(modal).toHaveAccessibleName(COPY['studio.clearConfirm'])
+      await expect(modal).toContainText(COPY['studio.clearDescription'])
+      const focusInside = await modal.evaluate((element) => element.contains(document.activeElement))
+      expect(focusInside).toBe(true)
+      expect(await modal.getByRole('button', { name: COPY['studio.clearCancel'] }).evaluate(
+        (element) => element === document.activeElement,
+      )).toBe(true)
+
+      expect(await rects()).toEqual(before)
+      const box = await modal.boundingBox()
+      expect(box).not.toBeNull()
+      expect(box!.x).toBeGreaterThanOrEqual(0)
+      expect(box!.y).toBeGreaterThanOrEqual(0)
+      expect(box!.x + box!.width).toBeLessThanOrEqual(size.width)
+      expect(box!.y + box!.height).toBeLessThanOrEqual(size.height)
+
+      // A real click on the visible scrim outside the centered card must not
+      // reach the inert canvas/tools, and focus must stay on the safe action.
+      await page.mouse.click(12, 12)
+      await expect(modal).toBeVisible()
+      expect(await canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL())).toBe(pixels)
+      expect(await modal.getByRole('button', { name: COPY['studio.clearCancel'] }).evaluate(
+        (element) => element === document.activeElement,
+      )).toBe(true)
+
+      // Escape cancels without closing the Studio, restoring the trigger focus.
+      await page.keyboard.press('Escape')
+      await expect(modal).toBeHidden()
+      await expect(dialog).toBeVisible()
+      await expect(clear).toBeFocused()
+      await expect(save).toBeEnabled()
+
+      await clear.click()
+      const cancel = page.getByRole('alertdialog').getByRole('button', { name: COPY['studio.clearCancel'] })
+      await expect(cancel).toBeFocused()
+      await cancel.click()
+      await expect(page.getByRole('alertdialog')).toBeHidden()
+      await expect(save).toBeEnabled()
+
+      await clear.click()
+      const confirm = page.getByRole('alertdialog').getByRole('button', { name: COPY['studio.clearYes'] })
+      await confirm.click()
+      await expect(page.getByRole('alertdialog')).toBeHidden()
+      await expect(save).toBeDisabled()
+      await expect(dialog.getByRole('status')).toHaveText(COPY['studio.empty'])
+      await expect(clear).toBeFocused()
+    }
   })
 })

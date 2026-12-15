@@ -332,6 +332,10 @@ it('discards fallback drag, keys and interaction when a canceled request acquire
   settings('free-look')
   input.current!.request()
   input.current!.release()
+  // Drag fallback is active when the preference is explicitly drag or capture
+  // was denied; switching to drag mode while the old request is in flight still
+  // must release a late acquisition without disturbing the drag orientation.
+  settings('drag')
   pointer('pointerdown', 10, 0)
   pointer('pointermove', 110, 0)
   expect(yaw()).toBeCloseTo(-0.35)
@@ -375,6 +379,7 @@ it('keeps zoom, E and movement on a focused HUD opener without taking Enter or S
 })
 
 it('keeps the chosen camera orientation while movement remains held after release', () => {
+  settings('drag')
   window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' }))
   tick(4)
   pointer('pointerdown', 0, 0)
@@ -424,6 +429,7 @@ it('does not resume a held movement key after returning from the school panel', 
 })
 
 it('keeps the pose consumed by the map unchanged during idle camera orbit', () => {
+  settings('drag')
   tick()
   const pose = getPlayerPose()
   const direction = camera.getWorldDirection(new Vector3())
@@ -434,4 +440,52 @@ it('keeps the pose consumed by the map unchanged during idle camera orbit', () =
   pointer('pointerup', 123, 40)
   expect(camera.getWorldDirection(new Vector3()).distanceTo(direction)).toBeGreaterThan(0.1)
   expect(getPlayerPose()).toEqual(pose)
+})
+
+it('defaults a save with no camera preference to free-look and captures from a scene click', async () => {
+  expect(useGame.getState().state.settings.camera).toBeUndefined()
+  pointer('pointerdown', 10, 0)
+  expect(request).toHaveBeenCalledTimes(1)
+  expect(status).toBe('pending')
+  // The same press does not also start a drag before ownership resolves.
+  pointer('pointermove', 110, 0)
+  expect(yaw()).toBeCloseTo(0)
+  change(canvas)
+  expect(status).toBe('locked')
+  move()
+  expect(yaw()).toBeCloseTo(-0.35)
+})
+
+it('releases on opening the map and records a browser-native unlock separately', () => {
+  settings('free-look')
+  useSession.setState({ mapVisible: false })
+  input.current!.request()
+  change(canvas)
+  expect(status).toBe('locked')
+  useSession.getState().toggleMap()
+  expect(exit).toHaveBeenCalledOnce()
+  change(null)
+  expect(status).toBe('idle')
+  // The browser-unlocked guard is consumed once so a later Escape still pauses.
+  input.current!.request()
+  change(canvas)
+  change(null)
+  expect(input.current!.consumeNativeUnlock?.()).toBe(true)
+  expect(input.current!.consumeNativeUnlock?.()).toBe(false)
+})
+
+it('releases when the page becomes hidden', () => {
+  settings('free-look')
+  input.current!.request()
+  change(canvas)
+  const original = Object.getOwnPropertyDescriptor(document, 'visibilityState')
+  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' })
+  try {
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(exit).toHaveBeenCalledOnce()
+    expect(status).toBe('idle')
+  } finally {
+    if (original) Object.defineProperty(document, 'visibilityState', original)
+    else Reflect.deleteProperty(document, 'visibilityState')
+  }
 })

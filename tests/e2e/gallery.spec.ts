@@ -79,7 +79,7 @@ test.describe('gallery', () => {
 
     await expect(gallery.locator('figure')).toHaveCount(3)
     const playerFrame = gallery.locator('.gallery-frame-player')
-    await expect(playerFrame).toContainText(COPY['gallery.yourPainting'])
+    await expect(playerFrame).toContainText(COPY['gallery.playerLabel'])
     await expect(playerFrame).toContainText('Tranh hai')
     await expect(playerFrame.locator('img')).toHaveAttribute('alt', 'Tranh hai')
 
@@ -145,7 +145,7 @@ test.describe('gallery', () => {
     expect((await storedSave(page))?.state.flags.certificateAt).toBe(at)
   })
 
-  test('practice keeps the gallery hang inert and the durable save untouched', async ({ page }) => {
+  test('completed gallery opens a read-only visitor tour without writing the save', async ({ page }) => {
     await seedSave(page, completedSave())
     await seedPaintingImages(page, { 'painting-1': PAINTING_IMAGE, 'painting-2': PAINTING_IMAGE })
     await continueFromTitle(page)
@@ -164,30 +164,24 @@ test.describe('gallery', () => {
     expect(storedBefore).not.toBeNull()
     expect(poseBefore).not.toBeNull()
 
-    const choice = page.getByRole('dialog')
-    await expect(choice).toBeVisible()
-    await expect(choice).toHaveAccessibleName(COPY['practice.title'])
-    await expect(choice).toContainText(COPY['practice.description'])
-    await choice.getByRole('button', { name: COPY['practice.enter'] }).click()
+    const visitor = page.getByRole('dialog')
+    await expect(visitor).toBeVisible()
+    await expect(visitor).toHaveAccessibleName(COPY['gallery.visitTitle'])
+    await expect(visitor.locator('figure')).toHaveCount(3)
+    await expect(visitor.getByRole('button', { name: COPY['gallery.hang'] })).toHaveCount(0)
+    await expect(visitor.getByLabel(COPY['gallery.titleLabel'])).toHaveCount(0)
+    await expect(visitor.getByRole('button', { name: COPY['gallery.practiceHang'] })).toHaveCount(0)
+    await expect(visitor.getByRole('button', { name: COPY['gallery.viewCertificate'] })).toBeVisible()
 
-    const practice = page.getByRole('dialog')
-    await expect(practice).toHaveAccessibleName(COPY['gallery.title'])
-    await expect(practice.locator('figure')).toHaveCount(3)
-    const hang = practice.getByRole('button', { name: COPY['gallery.practiceHang'] })
-    await expect(hang).toBeVisible()
-    await expect(hang).toHaveText(COPY['gallery.practiceHang'])
-    await expect(hang).toBeDisabled()
-
-    await practice.getByRole('button', { name: COPY['practice.exit'] }).click()
-    await expect(practice).toBeHidden()
+    await visitor.getByRole('button', { name: COPY['panel.close'] }).click()
+    await expect(visitor).toBeHidden()
     await expect(page.getByRole('heading', { name: COPY['hud.plaza'] })).toBeVisible()
-
     expect(await snapshot(page)).toEqual(durableBefore)
     expect(await rawSave(page)).toBe(storedBefore)
     await expect.poll(async () => {
       const pose = await playerPosition(page)
       if (pose === null || poseBefore === null) return Number.POSITIVE_INFINITY
       return Math.hypot(pose.x - poseBefore.x, pose.z - poseBefore.z)
-    }, { message: 'expected practice to restore the pre-entry door pose' }).toBeLessThan(0.75)
+    }).toBeLessThan(0.75)
   })
 })

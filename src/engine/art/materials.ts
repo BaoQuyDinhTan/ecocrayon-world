@@ -7,7 +7,9 @@ import { artPalette } from '../../theme'
  * storybook paper feel; nothing is transparent except explicit effects.
  */
 export const materials = {
-  grass: { color: artPalette.grass, roughness: 1, metalness: 0 },
+  grass: { color: artPalette.ground, roughness: 1, metalness: 0 },
+  groundDeep: { color: artPalette.groundDeep, roughness: 1, metalness: 0 },
+  groundSun: { color: artPalette.groundSun, roughness: 1, metalness: 0 },
   sun: { color: artPalette.sun, roughness: 0.9, metalness: 0 },
   cream: { color: artPalette.cream, roughness: 0.95, metalness: 0 },
   carrot: { color: artPalette.carrot, roughness: 0.85, metalness: 0 },

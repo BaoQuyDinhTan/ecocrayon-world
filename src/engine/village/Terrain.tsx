@@ -1,67 +1,43 @@
 import { Instance, Instances } from '@react-three/drei'
 import { useMemo } from 'react'
+import { Color, Float32BufferAttribute, PlaneGeometry } from 'three'
 import { artPalette } from '../../theme'
 import { materials } from '../art/materials'
-import { mulberry32, PLAZA_RADIUS, VILLAGE_PATHS } from '../worldLayout'
+import { PLAZA_RADIUS, VILLAGE_PATHS } from '../worldLayout'
 import { pathStrip } from './paths'
 
 const PATH_Y = 0.021
 const PATH_EDGE = 0.14
 
-interface PatchSpot {
-  x: number
-  z: number
-  scale: number
-  color: string
-}
-
-function meadowPatches(): PatchSpot[] {
-  const rand = mulberry32(0x6d3a)
-  const spots: PatchSpot[] = []
-  for (let attempt = 0; attempt < 160 && spots.length < 11; attempt += 1) {
-    const x = (rand() * 2 - 1) * 26
-    const z = (rand() * 2 - 1) * 26
-    const scale = 1.8 + rand() * 3.4
-    if (Math.hypot(x, z) < PLAZA_RADIUS + scale + 1) continue
-    if (spots.some((spot) => Math.hypot(spot.x - x, spot.z - z) < spot.scale + scale + 1)) continue
-    const color = [artPalette.meadow, artPalette.meadowWarm, artPalette.grassLight][spots.length % 3]
-    spots.push({ x, z, scale, color: color ?? artPalette.meadow })
-  }
-  return spots
-}
-
-/** Flat, non-solid grass layers that break up the meadow without new terrain. */
-function MeadowLayers() {
-  const patches = useMemo(meadowPatches, [])
+/** Smoothly vertex-painted meadow: large soft color drifts, one draw call. */
+function MeadowGround() {
+  const geometry = useMemo(() => {
+    const plane = new PlaneGeometry(110, 110, 20, 20)
+    const position = plane.getAttribute('position')
+    const colors = new Float32Array(position.count * 3)
+    const base = new Color(artPalette.ground)
+    const deep = new Color(artPalette.groundDeep)
+    const sun = new Color(artPalette.groundSun)
+    const mixed = new Color()
+    for (let index = 0; index < position.count; index += 1) {
+      const x = position.getX(index)
+      const z = position.getY(index)
+      const broad = Math.sin(x * 0.13 + Math.cos(z * 0.1) * 1.7)
+      const mid = Math.sin((x + z) * 0.31) * 0.35 + Math.cos(x * 0.27 - z * 0.21) * 0.25
+      const value = Math.max(-1, Math.min(1, broad * 0.65 + mid))
+      if (value >= 0) mixed.copy(base).lerp(sun, Math.min(0.62, value * 0.7))
+      else mixed.copy(base).lerp(deep, Math.min(0.5, -value * 0.62))
+      colors[index * 3] = mixed.r
+      colors[index * 3 + 1] = mixed.g
+      colors[index * 3 + 2] = mixed.b
+    }
+    plane.setAttribute('color', new Float32BufferAttribute(colors, 3))
+    return plane
+  }, [])
   return (
-    <group>
-      <Instances limit={patches.length} range={patches.length} receiveShadow>
-        <circleGeometry args={[1, 22]} />
-        <meshStandardMaterial color="#FFFFFF" roughness={1} metalness={0} />
-        {patches.map((patch, index) => (
-          <Instance
-            key={index}
-            position={[patch.x, 0.006 + index * 0.0002, patch.z]}
-            rotation={[-Math.PI / 2, 0, 0]}
-            scale={[patch.scale, patch.scale * 0.78, 1]}
-            color={patch.color}
-          />
-        ))}
-      </Instances>
-      <Instances limit={patches.length} range={patches.length} receiveShadow>
-        <circleGeometry args={[1, 18]} />
-        <meshStandardMaterial color="#FFFFFF" roughness={1} metalness={0} />
-        {patches.map((patch, index) => (
-          <Instance
-            key={index}
-            position={[patch.x + patch.scale * 0.12, 0.0072 + index * 0.0002, patch.z - patch.scale * 0.08]}
-            rotation={[-Math.PI / 2, 0, 0]}
-            scale={[patch.scale * 0.62, patch.scale * 0.48, 1]}
-            color={[artPalette.meadowWarm, artPalette.grassLight, artPalette.grass][index % 3]}
-          />
-        ))}
-      </Instances>
-    </group>
+    <mesh geometry={geometry} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+      <meshStandardMaterial vertexColors roughness={1} metalness={0} />
+    </mesh>
   )
 }
 
@@ -224,11 +200,7 @@ function PlazaCobbles() {
 export function Terrain() {
   return (
     <group>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <planeGeometry args={[110, 110]} />
-        <meshStandardMaterial {...materials.grass} />
-      </mesh>
-      <MeadowLayers />
+      <MeadowGround />
 
       <mesh position={[0, 0.012, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <circleGeometry args={[PLAZA_RADIUS + 0.22, 56]} />

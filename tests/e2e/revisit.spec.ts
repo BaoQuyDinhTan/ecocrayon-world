@@ -1,18 +1,19 @@
 import { expect, test, type Page } from '@playwright/test'
+import { GARDEN_BED_APPROACH, GARDEN_CAN_APPROACH } from '../../src/engine/village/gardenPoints'
 import { COPY } from '../../src/game/data/copy.vi'
 import { FACTORY_STATIONS, type FactoryStationPoint } from '../../src/game/factory'
 import { FACTORY_STEP_ORDER } from '../../src/game/invariants'
 import type { SaveState } from '../../src/game/types'
 import { completedSave } from '../fixtures/saves'
 import { seedSave } from './helpers/fixtures'
-import { walkAndInteract, walkToPrompt } from './helpers/walk'
+import { walkAndInteract, walkTo, walkToPrompt } from './helpers/walk'
 
 test.describe.configure({ timeout: 240_000 })
 
 const SCHOOL_DOOR = { x: 0, z: -14.5 }
 const GARDEN_GATE = { x: 12, z: -3 }
-const BED = { x: 18.3, z: -4.8 }
-const CAN = { x: 13.6, z: -4.2 }
+const BED = GARDEN_BED_APPROACH
+const CAN = GARDEN_CAN_APPROACH
 const FACTORY_APPROACH = { x: 14, z: 9.5 }
 const FACTORY_DOOR = { x: 14, z: 12 }
 
@@ -31,11 +32,11 @@ function pose(page: Page) {
 
 async function boot(page: Page): Promise<SaveState> {
   const durable = completedSave()
-  await seedSave(page, durable)
+  const seeded = await seedSave(page, durable)
   await page.goto('/')
   await page.getByRole('button', { name: COPY['title.continue'] }).click()
   await expect(page.getByRole('heading', { name: COPY['hud.plaza'] })).toBeVisible()
-  return durable
+  return seeded
 }
 
 async function enterPractice(
@@ -76,7 +77,7 @@ test.describe('revisit and practice isolation', () => {
     expect(before).not.toBeNull()
 
     // School practice.
-    const schoolPose = await enterPractice(page, SCHOOL_DOOR, { x: 0, z: -8 })
+    const schoolPose = await enterPractice(page, SCHOOL_DOOR, { x: 0, z: -12.4 })
     const school = page.getByRole('dialog')
     await expect(school).toHaveAccessibleName(COPY['practice.header'])
     const lesson = school.locator('[data-lesson="name.carrot"]')
@@ -90,16 +91,37 @@ test.describe('revisit and practice isolation', () => {
     // Garden practice.
     const gardenPose = await enterPractice(page, GARDEN_GATE, { x: 9.8, z: -3 })
     await expect(page.getByRole('button', { name: COPY['practice.exit'] })).toBeVisible()
+    // Step into the open north lane before heading east; the straight
+    // gate-to-bed line grazes the watering-can solid.
+    await walkTo(page, { x: 13.2, z: -2.8 })
+    await walkTo(page, { x: 16.5, z: -2.2 })
     await walkToPrompt(page, BED, COPY['prompt.garden.plant'])
     await page.keyboard.press('KeyE')
-    await walkToPrompt(page, CAN, COPY['prompt.garden.water'])
-    for (let i = 0; i < 3; i += 1) await page.keyboard.press('KeyE')
+    // Finish inside the can's point-blank radius so the action cannot depend on
+    // a frame-perfect facing cone in practice mode.
+    await walkAndInteract(
+      page,
+      { x: 13.9, z: -3.1 },
+      () => page.evaluate(() => window.__ECOCRAYON__?.gardenAction() === 'water'),
+      { stage: { x: 14.5, z: -2.4 }, press: false },
+    )
+    for (let i = 0; i < 3; i += 1) {
+      await page.keyboard.press('KeyE')
+      // The interact edge is consumed once per frame; let the simulation
+      // register each distinct watering before pressing E again.
+      await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())))
+    }
+    await walkTo(page, { x: 14.5, z: -2.2 })
+    await walkTo(page, { x: 16.5, z: -2.2 })
     await walkToPrompt(page, BED, COPY['prompt.garden.harvest'])
     await page.keyboard.press('KeyE')
     await page.getByRole('button', { name: COPY['practice.exit'] }).click()
     await expectDurable(page, durable, before as string, gardenPose)
 
-    // Factory practice, full eight-station replay.
+    // Factory practice, full eight-station replay. Return to the plaza by the
+    // walkway; the straight gate-to-factory line clips the garden south fence.
+    await walkTo(page, { x: 9.8, z: -3 })
+    await walkTo(page, { x: 0, z: 0 })
     const factoryPose = await enterPractice(page, FACTORY_DOOR, FACTORY_APPROACH)
     await expect(page.getByRole('heading', { name: COPY['hud.factory'] })).toBeVisible()
     for (const [index, step] of FACTORY_STEP_ORDER.entries()) {

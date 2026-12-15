@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { GARDEN_BED_APPROACH, GARDEN_CAN_APPROACH } from '../../src/engine/village/gardenPoints'
 import { COPY } from '../../src/game/data/copy.vi'
 import { FACTORY_STATIONS } from '../../src/game/factory'
 import { FACTORY_STEP_ORDER } from '../../src/game/invariants'
@@ -6,7 +7,7 @@ import { PAINTING_KEY } from '../../src/game/paintings'
 import type { SaveState } from '../../src/game/types'
 import { completedSave, factoryReadySave, gardenReadySave } from '../fixtures/saves'
 import { seedPaintingImages, seedSave } from './helpers/fixtures'
-import { walkAndInteract, walkToPrompt } from './helpers/walk'
+import { walkAndInteract, walkTo, walkToPrompt } from './helpers/walk'
 
 test.describe.configure({ timeout: 120_000 })
 
@@ -41,17 +42,21 @@ test('reload mid-garden keeps planted, watering and saved position', async ({ pa
   await seedSave(page, save)
   await continueFromTitle(page)
   await walkToPrompt(page, { x: 12, z: -3 }, COPY['prompt.garden'])
+  // Cross the gate and use the open north lane; the straight line to the bed
+  // cuts the watering-can solid and gets stuck on its clearance ring.
+  await walkTo(page, { x: 12, z: -2.2 })
+  await walkTo(page, { x: 16.5, z: -2.2 })
   await walkAndInteract(
     page,
-    { x: 18.3, z: -4.8 },
+    GARDEN_BED_APPROACH,
     async () => (await snapshot(page))?.inventory.planted === true,
-    { stage: { x: 16.5, z: -4.8 } },
+    { stage: { x: 16.5, z: -2.2 } },
   )
   await walkAndInteract(
     page,
-    { x: 13.6, z: -4.2 },
+    GARDEN_CAN_APPROACH,
     async () => ((await snapshot(page))?.inventory.waterings ?? 0) === 2,
-    { stage: { x: 15.5, z: -4.2 } },
+    { stage: { x: 14.5, z: -2.2 } },
   )
   await expect.poll(async () => (await snapshot(page))?.inventory.waterings ?? null).toBe(2)
 
@@ -121,11 +126,14 @@ test('painting metadata survives reload while image data stays in the companion 
   expect(imagesAfter['painting-1']).toMatch(/^data:image\/webp;/)
 })
 
-test('reset returns to the plaza and clears both storage keys', async ({ page }) => {
-  await seedSave(page, completedSave())
+test('reset routes through avatar choice, preserves the save when backed out, then clears both keys', async ({ page }) => {
+  const durable = completedSave()
+  await seedSave(page, durable)
   await seedPaintingImages(page, { 'painting-1': TINY_WEBP, 'painting-2': TINY_WEBP })
   await continueFromTitle(page)
   expect(await rawPaintings(page)).not.toBeNull()
+  const savedBefore = await rawSave(page)
+  const paintingsBefore = await rawPaintings(page)
 
   await page.getByRole('button', { name: COPY['settings.title'] }).click()
   const settings = page.getByRole('dialog')
@@ -134,12 +142,67 @@ test('reset returns to the plaza and clears both storage keys', async ({ page })
   await expect(settings.getByRole('status')).toHaveText(COPY['settings.resetQuestion'])
   await settings.getByRole('button', { name: COPY['settings.confirm'] }).click()
 
+  // Confirmation stages avatar reselection without clearing the existing save.
+  await expect(page.getByRole('heading', { name: COPY['avatar.heading'] })).toBeVisible()
+  await expect(page.getByLabel(COPY['avatar.name'])).toHaveValue('Bin')
+  expect(await rawSave(page)).toBe(savedBefore)
+  expect(await rawPaintings(page)).toBe(paintingsBefore)
+
+  await page.getByRole('button', { name: COPY['avatar.back'] }).click()
+  await expect(page.getByRole('button', { name: COPY['title.continue'] })).toBeVisible()
+  expect(await rawSave(page)).toBe(savedBefore)
+  expect(await rawPaintings(page)).toBe(paintingsBefore)
+
+  await page.getByRole('button', { name: COPY['title.continue'] }).click()
+  await expect(page.getByText(COPY['objective.complete'])).toBeVisible()
+  await page.getByRole('button', { name: COPY['settings.title'] }).click()
+  const settingsAgain = page.getByRole('dialog')
+  await settingsAgain.getByRole('tab', { name: COPY['settings.tabGame'] }).click()
+  await settingsAgain.getByRole('button', { name: COPY['settings.reset'] }).click()
+  await settingsAgain.getByRole('button', { name: COPY['settings.confirm'] }).click()
+
+  await expect(page.getByRole('heading', { name: COPY['avatar.heading'] })).toBeVisible()
+  await page.getByLabel(COPY['avatar.name']).fill('Lan')
+  await page.getByRole('button', { name: COPY['avatar.enter'] }).click()
+
   await expect(page.getByRole('heading', { name: COPY['hud.plaza'] })).toBeVisible()
   await expect.poll(async () => (await snapshot(page))?.quest.chapter ?? null).toBe('intro')
   const state = await snapshot(page)
-  expect(state?.player.name).toBe('Bin')
+  expect(state?.player).toEqual({ name: 'Lan', preset: 0 })
   expect(state?.paintings).toEqual([])
   expect(state?.world.unlockedZones).toEqual(['plaza', 'school'])
   expect(state?.inventory).toEqual({ seeds: 0, carrots: 0, crayonBoxes: 0, planted: false, waterings: 0 })
   expect(await rawPaintings(page)).toBeNull()
+})
+
+test('New Game from the title allows reselecting the profile and resets progress', async ({ page }) => {
+  const durable = completedSave()
+  await seedSave(page, durable)
+  await seedPaintingImages(page, { 'painting-1': TINY_WEBP, 'painting-2': TINY_WEBP })
+  await page.goto('/')
+  const savedBefore = await rawSave(page)
+
+  await expect(page.getByRole('button', { name: COPY['title.continue'] })).toBeVisible()
+  await page.getByRole('button', { name: COPY['title.newGame'] }).click()
+  await expect(page.getByRole('heading', { name: COPY['avatar.heading'] })).toBeVisible()
+  await expect(page.getByLabel(COPY['avatar.name'])).toHaveValue('Bin')
+  await page.getByRole('button', { name: COPY['avatar.back'] }).click()
+  await expect(page.getByRole('button', { name: COPY['title.continue'] })).toBeVisible()
+  expect(await rawSave(page)).toBe(savedBefore)
+
+  await page.getByRole('button', { name: COPY['title.newGame'] }).click()
+  await page.getByLabel(COPY['avatar.name']).fill('Minh')
+  await page.getByRole('button', { name: COPY['avatar.enter'] }).click()
+  await expect(page.getByRole('heading', { name: COPY['hud.plaza'] })).toBeVisible()
+  await expect(page.getByText('Minh')).toBeVisible()
+  const state = await snapshot(page)
+  expect(state?.player).toEqual({ name: 'Minh', preset: 0 })
+  expect(state?.quest.chapter).toBe('intro')
+  expect(state?.paintings).toEqual([])
+  expect(await rawPaintings(page)).toBeNull()
+
+  await page.reload()
+  await expect(page.getByRole('button', { name: COPY['title.continue'] })).toBeVisible()
+  await page.getByRole('button', { name: COPY['title.continue'] }).click()
+  await expect(page.getByText('Minh')).toBeVisible()
 })

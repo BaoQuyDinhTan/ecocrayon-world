@@ -8,43 +8,21 @@ import { activeSave, isCompletedZone } from '../../game/practice'
 import {
   isUnlocked,
   nearestTrigger,
-  type TriggerPoint,
 } from '../../game/world'
 import { enterFactoryFromVillage } from '../factory/enterFactory'
 import { consumeInteract, getPlayerPose } from '../player/pose'
+import { VILLAGE_ZONE_TRIGGERS } from './doors'
 import {
-  GARDEN_BED,
-  GARDEN_CAN,
+  GARDEN_BED_APPROACH,
+  GARDEN_CAN_APPROACH,
   GARDEN_INTERACT_HALF_ANGLE,
   GARDEN_INTERACT_RANGE,
   GARDEN_POINT_BLANK_RANGE,
 } from './gardenPoints'
 
 /**
- * Task 10 trigger points sit on the actual door/gate faces rather than at the
- * standing anchors, so the pill is reachable at the door itself. Player
- * collision keeps the body 0.4 m off each face, which stays well inside 2.2 m;
- * turning away from the face puts the trigger behind the 90° cone.
- *
- * Derived from `HERO_FOOTPRINTS` (see `worldLayout.ts`):
- * - school: south face z = −17 + 2.5 = −14.5, centred on x = 0
- * - factory: north face z = 15 − 3 = 12, door centred on x = 14
- * - studio: north face z = 15 − 3 = 12, door centred on x = −14
- * - gallery: east face x = −16.5 + 3.5 = −13, door centre z = −3 + 1.9 = −1.1
- * - garden: gate gap at x = 12, centred on z = −3
- *
- * Coordinates live here (engine) so `game/` never imports the layout.
- */
-const ZONE_TRIGGERS: readonly TriggerPoint[] = [
-  { zone: 'school', x: 0, z: -14.5 },
-  { zone: 'garden', x: 12, z: -3 },
-  { zone: 'factory', x: 14, z: 12 },
-  { zone: 'studio', x: -14, z: 12 },
-  { zone: 'gallery', x: -13, z: -1.1 },
-]
-
-/**
- * The garden's two interact points, on the soil bed and beside the can. They
+ * The garden's two interact points: the bed's free approach edge and the free
+ * spot in front of the solid can. They
  * use the zone trigger's reach and facing cone above point-blank range, and
  * stay in the engine so `game/` never imports the layout.
  */
@@ -54,9 +32,12 @@ interface GardenInteractPoint {
   z: number
 }
 
+// The bed is solid, so its trigger sits at the free approach edge while the
+// growth plot stays at GARDEN_BED. The can stays the visual interact point; the
+// player stands beside it within the same 2.2 m reach.
 const GARDEN_POINTS: readonly GardenInteractPoint[] = [
-  { at: 'bed', ...GARDEN_BED },
-  { at: 'can', ...GARDEN_CAN },
+  { at: 'bed', ...GARDEN_BED_APPROACH },
+  { at: 'can', ...GARDEN_CAN_APPROACH },
 ]
 
 const GARDEN_EVENTS = {
@@ -162,7 +143,9 @@ export function ZoneTrigger() {
     const pose = getPlayerPose()
     const garden = nearestGardenAction(saveNow, pose)
     // Doors stay quest-only; garden points work in quest and practice.
-    const nearby = session.mode === 'quest' ? nearestTrigger(pose, pose.yaw, ZONE_TRIGGERS) : null
+    const nearby = session.mode === 'quest'
+      ? nearestTrigger(pose, pose.yaw, VILLAGE_ZONE_TRIGGERS)
+      : null
     session.setNearbyZone(nearby)
     session.setNearbyGarden(garden)
 
@@ -178,7 +161,13 @@ export function ZoneTrigger() {
       return
     }
 
-    // A completed zone offers the normal entry or an isolated practice replay.
+    // The completed gallery is a read-only visitor tour, not a practice clone.
+    if (nearby === 'gallery' && isCompletedZone(save, nearby)) {
+      session.openPanel('gallery')
+      return
+    }
+
+    // Other completed zones offer the normal entry or an isolated practice replay.
     if (isCompletedZone(save, nearby)) {
       session.offerPractice(nearby)
       return

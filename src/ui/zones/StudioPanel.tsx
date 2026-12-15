@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { COPY } from '../../game/data/copy.vi'
 import {
   applyPainting,
@@ -11,7 +11,9 @@ import { practiceHeader } from '../../game/practice'
 import { applyActiveEvent, useActiveSave, useSession } from '../../game/session'
 import type { PaintingMeta } from '../../game/types'
 import { Button } from '../common/Button'
+import { NotebookIcon } from '../common/NotebookIcon'
 import { PanelShell } from '../common/PanelShell'
+import { useFocusTrap } from '../common/useFocusTrap'
 import { StudioCanvas, renderSketchCanvas } from './studio/StudioCanvas'
 import { Toolbar } from './studio/Toolbar'
 import {
@@ -62,6 +64,28 @@ export function StudioPanel({ onClose, getReturnFocus }: {
   const [confirmClear, setConfirmClear] = useState(false)
   const lastSavedSignature = useRef<string | null>(null)
   const confirmRef = useRef<HTMLDivElement>(null)
+  const baseId = useId()
+  const dialogTitleId = `${baseId}-clear-title`
+  const dialogDescriptionId = `${baseId}-clear-description`
+  const restoreClearFocus = useCallback(
+    () => document.querySelector<HTMLElement>('[data-studio-clear]'),
+    [],
+  )
+  useFocusTrap(confirmRef, confirmClear, restoreClearFocus)
+  // Capture Escape at window level while the nested alertdialog is open so it
+  // always cancels this dialog (and restores focus) instead of letting a
+  // global panel shortcut close the whole Studio.
+  useEffect(() => {
+    if (!confirmClear) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      event.stopPropagation()
+      setConfirmClear(false)
+    }
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => window.removeEventListener('keydown', onKeyDown, true)
+  }, [confirmClear])
   const practice = mode === 'practice'
   const visibleInk = hasVisibleInk(sketch, PAPER_COLOUR)
   const signature = sketchSignature(sketch)
@@ -98,7 +122,6 @@ export function StudioPanel({ onClose, getReturnFocus }: {
 
   function cancelClearing() {
     setConfirmClear(false)
-    document.querySelector<HTMLButtonElement>('[data-studio-clear]')?.focus()
   }
 
   function confirmClearing() {
@@ -106,10 +129,6 @@ export function StudioPanel({ onClose, getReturnFocus }: {
     setConfirmClear(false)
     noteSketchChange()
   }
-
-  useEffect(() => {
-    if (confirmClear) confirmRef.current?.focus()
-  }, [confirmClear])
 
   function undoPainting() {
     undoStroke(sketch)
@@ -166,41 +185,88 @@ export function StudioPanel({ onClose, getReturnFocus }: {
       getReturnFocus={getReturnFocus}
       onEscape={confirmClear ? cancelClearing : onClose}
     >
-      <div className="studio-body">
-        <StudioCanvas
-          sketch={sketch}
-          revision={revision}
-          color={strokeColor}
-          brush={brush}
-          onSketchChange={noteSketchChange}
-        />
-        <p className="studio-hint">{COPY['studio.keyboardHelp']}</p>
-        {confirmClear && (
-          <div className="studio-clear-confirm" role="alert" aria-label={COPY['studio.clearConfirm']} tabIndex={-1} ref={confirmRef}>
-            <strong>{COPY['studio.clearConfirm']}</strong>
-            <Button variant="plain" onClick={cancelClearing}>{COPY['studio.clearCancel']}</Button>
-            <Button onClick={confirmClearing}>{COPY['studio.clearYes']}</Button>
-          </div>
-        )}
-        <Toolbar
-          selectedColor={color}
-          onColor={selectColor}
-          brush={brush}
-          onBrush={selectBrush}
-          eraser={eraser}
-          onEraser={() => setEraser((active) => !active)}
-          onClear={clearPainting}
-          onUndo={undoPainting}
-          canUndo={canUndo}
-          onSave={savePainting}
-          canSave={canSave}
-          practice={practice}
-        />
-        <p className="studio-status" role="status" aria-live="polite">{statusText}</p>
-        <Button className="studio-close" variant="plain" onClick={onClose}>
-          {practice ? COPY['practice.exit'] : COPY['panel.close']}
-        </Button>
+      <div className="studio-body studio-workspace" inert={confirmClear} aria-hidden={confirmClear || undefined}>
+        <div className="studio-canvas-column">
+          <StudioCanvas
+            sketch={sketch}
+            revision={revision}
+            color={strokeColor}
+            brush={brush}
+            onSketchChange={noteSketchChange}
+          />
+          <p className="studio-hint">{COPY['studio.keyboardHelp']}</p>
+        </div>
+        <aside className="studio-rail">
+          <Toolbar
+            selectedColor={color}
+            onColor={selectColor}
+            brush={brush}
+            onBrush={selectBrush}
+            eraser={eraser}
+            onEraser={() => setEraser((active) => !active)}
+            onClear={clearPainting}
+            onUndo={undoPainting}
+            canUndo={canUndo}
+          />
+        </aside>
+        <div className="studio-footer">
+          <p className="studio-status" role="status" aria-live="polite">{statusText}</p>
+          <Button
+            aria-label={practice ? COPY['studio.practiceSave'] : COPY['studio.save']}
+            disabled={!canSave}
+            onClick={savePainting}
+          >
+            <NotebookIcon name="check" />
+            {practice ? COPY['studio.practiceSave'] : COPY['studio.save']}
+          </Button>
+          <Button className="studio-close" variant="plain" onClick={onClose}>
+            {practice ? COPY['practice.exit'] : COPY['panel.close']}
+          </Button>
+        </div>
       </div>
+      {confirmClear && (
+        <div
+          className="studio-confirm-backdrop"
+          onPointerDown={(event) => {
+            if (event.target !== event.currentTarget) return
+            // Clicking the scrim keeps focus on the safe action rather than
+            // dropping it to the document body behind the modal.
+            event.preventDefault()
+            confirmRef.current?.querySelector<HTMLButtonElement>('button')?.focus()
+          }}
+        >
+          <div
+            className="studio-clear-confirm"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby={dialogTitleId}
+            aria-describedby={dialogDescriptionId}
+            tabIndex={-1}
+            ref={confirmRef}
+            onKeyDown={(event) => {
+              if (event.key !== 'Escape') return
+              event.preventDefault()
+              event.stopPropagation()
+              cancelClearing()
+            }}
+          >
+            <div className="studio-confirm-stamp" aria-hidden="true">
+              <NotebookIcon name="bin" />
+            </div>
+            <h3 id={dialogTitleId}>{COPY['studio.clearConfirm']}</h3>
+            <p id={dialogDescriptionId}>{COPY['studio.clearDescription']}</p>
+            <div className="studio-confirm-actions">
+              <Button variant="plain" onClick={cancelClearing}>
+                {COPY['studio.clearCancel']}
+              </Button>
+              <Button className="studio-clear-yes" onClick={confirmClearing}>
+                <NotebookIcon name="bin" />
+                {COPY['studio.clearYes']}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </PanelShell>
   )
 }

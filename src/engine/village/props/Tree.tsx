@@ -4,6 +4,12 @@ import { artPalette } from '../../../theme'
 import { materials } from '../../art/materials'
 import { TREE_SPOTS } from '../../worldLayout'
 import { DECOR, treeVariant, type TreeVariant } from '../decor'
+import {
+  getBroadleafCanopyGeometry,
+  getBushGeometry,
+  getPineCanopyGeometry,
+  getPoplarCanopyGeometry,
+} from './canopyGeometry'
 
 interface VillageTree {
   x: number
@@ -28,101 +34,85 @@ function buildTrees(): VillageTree[] {
   }))
 }
 
-function foliageColour(index: number): string {
-  return [artPalette.leaf, artPalette.leafLight, artPalette.leafDark][index % 3]
-    ?? artPalette.leaf
-}
-
 /**
  * All village vegetation in a small set of instanced draw calls. Tree spots
- * still come from the collision layout; decor comes from the deterministic
- * non-solid placement that clears every route and landmark.
+ * still come from the collision layout; bushes and large stones are solid and
+ * clear every route and landmark, while flowers and grass stay decorative.
+ * Canopies use smooth normals and layered clumps so they read as soft
+ * storybook foliage rather than faceted crystals.
  */
 export function Trees() {
   const trees = useMemo(buildTrees, [])
   const broadleaf = trees.filter((tree) => tree.variant === 'broadleaf')
   const pines = trees.filter((tree) => tree.variant === 'pine')
   const poplars = trees.filter((tree) => tree.variant === 'poplar')
+  const broadleafCanopy = useMemo(getBroadleafCanopyGeometry, [])
+  const pineCanopy = useMemo(getPineCanopyGeometry, [])
+  const poplarCanopy = useMemo(getPoplarCanopyGeometry, [])
+  const bushCanopy = useMemo(getBushGeometry, [])
 
   return (
     <group>
       <Instances limit={trees.length} range={trees.length} castShadow receiveShadow frustumCulled={false}>
-        <cylinderGeometry args={[0.14, 0.2, 1.25, 7]} />
-        <meshStandardMaterial {...materials.timberDark} />
+        <cylinderGeometry args={[0.13, 0.22, 1.25, 7]} />
+        <meshStandardMaterial {...materials.timber} />
         {trees.map((tree) => (
           <Instance key={tree.index} position={[tree.x, 0.62 * tree.s, tree.z]} scale={[tree.s, tree.s, tree.s]} />
         ))}
       </Instances>
 
-      <Instances
-        limit={broadleaf.length * 3}
-        range={broadleaf.length * 3}
-        castShadow
-        receiveShadow
-        frustumCulled={false}
-      >
-        <icosahedronGeometry args={[0.92, 1]} />
-        <meshStandardMaterial color="#FFFFFF" roughness={1} metalness={0} flatShading />
-        {broadleaf.flatMap((tree) => [
-          { x: 0, y: 1.55, z: 0, sx: 1, sy: 1.05, sz: 1 },
-          { x: -0.5, y: 1.28, z: 0.18, sx: 0.72, sy: 0.78, sz: 0.72 },
-          { x: 0.48, y: 1.36, z: -0.12, sx: 0.68, sy: 0.74, sz: 0.68 },
-        ].map((clump, part) => (
+      <Instances limit={broadleaf.length} range={broadleaf.length} castShadow receiveShadow frustumCulled={false}>
+        <primitive object={broadleafCanopy} attach="geometry" />
+        <meshStandardMaterial color="#FFFFFF" vertexColors roughness={1} metalness={0} />
+        {broadleaf.map((tree) => (
           <Instance
-            key={`${tree.index}-${part}`}
-            position={[
-              tree.x + clump.x * tree.s,
-              clump.y * tree.s,
-              tree.z + clump.z * tree.s,
-            ]}
-            scale={[clump.sx * tree.s, clump.sy * tree.s, clump.sz * tree.s]}
-            color={foliageColour(tree.index + part)}
+            key={tree.index}
+            position={[tree.x, 0, tree.z]}
+            rotation={[0, (tree.index * 1.37) % (Math.PI * 2), 0]}
+            scale={[tree.s, tree.s, tree.s]}
+            color={[artPalette.leafLight, artPalette.leaf, artPalette.leafLight, artPalette.leafDark][Math.floor(tree.index / 3) % 4]}
           />
-        )))}
+        ))}
       </Instances>
 
-      <Instances limit={pines.length * 3} range={pines.length * 3} castShadow receiveShadow frustumCulled={false}>
-        <coneGeometry args={[0.78, 1.15, 8]} />
-        <meshStandardMaterial color="#FFFFFF" roughness={1} metalness={0} flatShading />
-        {pines.flatMap((tree) => [
-          { y: 1.32, sx: 1, sy: 1, sz: 1 },
-          { y: 1.95, sx: 0.78, sy: 0.9, sz: 0.78 },
-          { y: 2.52, sx: 0.54, sy: 0.76, sz: 0.54 },
-        ].map((tier, part) => (
+      <Instances limit={pines.length} range={pines.length} castShadow receiveShadow frustumCulled={false}>
+        <primitive object={pineCanopy} attach="geometry" />
+        <meshStandardMaterial color="#FFFFFF" vertexColors roughness={1} metalness={0} />
+        {pines.map((tree) => (
           <Instance
-            key={`${tree.index}-${part}`}
-            position={[tree.x, tier.y * tree.s, tree.z]}
-            scale={[tier.sx * tree.s, tier.sy * tree.s, tier.sz * tree.s]}
-            color={part === 0 ? artPalette.leafDeep : foliageColour(tree.index + part)}
+            key={tree.index}
+            position={[tree.x, 0, tree.z]}
+            rotation={[0, (tree.index * 0.93) % (Math.PI * 2), 0]}
+            scale={[tree.s, tree.s, tree.s]}
+            color={[artPalette.leaf, artPalette.leafDark, artPalette.leaf, artPalette.leafLight][Math.floor(tree.index / 3) % 4]}
           />
-        )))}
+        ))}
       </Instances>
 
-      <Instances limit={poplars.length * 2} range={poplars.length * 2} castShadow receiveShadow frustumCulled={false}>
-        <sphereGeometry args={[0.68, 10, 8]} />
-        <meshStandardMaterial color="#FFFFFF" roughness={1} metalness={0} />
-        {poplars.flatMap((tree) => [
-          { y: 1.62, sx: 0.82, sy: 1.35, sz: 0.82 },
-          { y: 2.42, sx: 0.66, sy: 1.02, sz: 0.66 },
-        ].map((clump, part) => (
+      <Instances limit={poplars.length} range={poplars.length} castShadow receiveShadow frustumCulled={false}>
+        <primitive object={poplarCanopy} attach="geometry" />
+        <meshStandardMaterial color="#FFFFFF" vertexColors roughness={1} metalness={0} />
+        {poplars.map((tree) => (
           <Instance
-            key={`${tree.index}-${part}`}
-            position={[tree.x, clump.y * tree.s, tree.z]}
-            scale={[clump.sx * tree.s, clump.sy * tree.s, clump.sz * tree.s]}
-            color={foliageColour(tree.index + part + 1)}
+            key={tree.index}
+            position={[tree.x, 0, tree.z]}
+            rotation={[0, (tree.index * 1.71) % (Math.PI * 2), 0]}
+            scale={[tree.s, tree.s, tree.s]}
+            color={[artPalette.leaf, artPalette.leafDark, artPalette.leafLight][Math.floor(tree.index / 3) % 3]}
           />
-        )))}
+        ))}
       </Instances>
 
       <Instances limit={DECOR.bushes.length} range={DECOR.bushes.length} castShadow receiveShadow frustumCulled={false}>
-        <icosahedronGeometry args={[0.55, 1]} />
-        <meshStandardMaterial color="#FFFFFF" roughness={1} metalness={0} flatShading />
+        <primitive object={bushCanopy} attach="geometry" />
+        <meshStandardMaterial color="#FFFFFF" vertexColors roughness={1} metalness={0} />
         {DECOR.bushes.map((bush, index) => (
           <Instance
             key={index}
-            position={[bush.x, 0.32 * bush.s, bush.z]}
-            scale={[bush.s, bush.s * 0.72, bush.s]}
-            color={index % 2 === 0 ? artPalette.leafDark : artPalette.leaf}
+            position={[bush.x, 0, bush.z]}
+            rotation={[0, (index * 1.19) % (Math.PI * 2), 0]}
+            scale={[bush.s, bush.s, bush.s]}
+            color={index % 3 === 0 ? artPalette.leaf : index % 3 === 1 ? artPalette.leafLight : artPalette.leafDark}
           />
         ))}
       </Instances>
@@ -133,18 +123,18 @@ export function Trees() {
         {DECOR.flowers.map((flower, index) => (
           <Instance
             key={index}
-            position={[flower.x, 0.15 * flower.s, flower.z]}
-            scale={[flower.s, flower.s, flower.s]}
+            position={[flower.x, 0.17 * flower.s, flower.z]}
+            scale={[flower.s, flower.s * 1.15, flower.s]}
           />
         ))}
       </Instances>
       <Instances limit={DECOR.flowers.length} range={DECOR.flowers.length} frustumCulled={false}>
-        <sphereGeometry args={[0.085, 7, 6]} />
+        <sphereGeometry args={[0.105, 8, 6]} />
         <meshStandardMaterial color="#FFFFFF" roughness={1} metalness={0} />
         {DECOR.flowers.map((flower, index) => (
           <Instance
             key={index}
-            position={[flower.x, 0.31 * flower.s, flower.z]}
+            position={[flower.x, 0.35 * flower.s, flower.z]}
             scale={[flower.s, flower.s * 0.72, flower.s]}
             color={FLOWER_COLOURS[index % FLOWER_COLOURS.length] ?? artPalette.flowerYellow}
           />
@@ -166,14 +156,14 @@ export function Trees() {
       </Instances>
 
       <Instances limit={DECOR.grass.length} range={DECOR.grass.length} frustumCulled={false}>
-        <coneGeometry args={[0.09, 0.36, 5]} />
+        <coneGeometry args={[0.095, 0.38, 6]} />
         <meshStandardMaterial color="#FFFFFF" roughness={1} metalness={0} />
         {DECOR.grass.map((tuft, index) => (
           <Instance
             key={index}
-            position={[tuft.x, 0.16 * tuft.s, tuft.z]}
+            position={[tuft.x, 0.17 * tuft.s, tuft.z]}
             rotation={[0, index * 0.9, (index % 3 - 1) * 0.12]}
-            scale={[tuft.s * 0.8, tuft.s * 0.85, tuft.s * 0.8]}
+            scale={[tuft.s * 0.8, tuft.s * 0.9, tuft.s * 0.8]}
             color={index % 2 === 0 ? artPalette.grassLight : artPalette.meadowWarm}
           />
         ))}

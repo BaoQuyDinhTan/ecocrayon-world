@@ -34,6 +34,12 @@ export interface Session {
   practiceReturn: PracticeReturn | null
   /** Dev-only pre-entry durable snapshot compared on exit; never persisted. */
   practiceBaseline: SaveState | null
+  /** True while the app routes an explicit restart through avatar setup. */
+  restartRequested: boolean
+  /** One-shot entry intent armed by a trusted Start/Continue/Enter gesture. */
+  lookEntryRequested: boolean
+  /** HUD minimap visibility survives panel flows and in-session restarts. */
+  mapVisible: boolean
   openPanel: (panel: PanelId) => void
   closePanel: () => void
   setFrameloop: (frameloop: Session['frameloop']) => void
@@ -48,6 +54,11 @@ export interface Session {
   dismissPractice: () => void
   enterPractice: (durable: SaveState, zone: ZoneId, returnTo: PracticeReturn) => void
   exitPractice: () => PracticeReturn | null
+  requestRestart: () => void
+  clearRestartRequest: () => void
+  toggleMap: () => void
+  armLookEntry: () => void
+  consumeLookEntry: () => boolean
   resetWorld: () => void
 }
 
@@ -67,6 +78,9 @@ export const useSession = create<Session>()((set, get) => ({
   practicePrompt: null,
   practiceReturn: null,
   practiceBaseline: null,
+  restartRequested: false,
+  lookEntryRequested: false,
+  mapVisible: true,
   openPanel: (panel) => set({
     panel,
     frameloop: 'never',
@@ -155,6 +169,32 @@ export const useSession = create<Session>()((set, get) => ({
     }
     return practiceReturn
   },
+  requestRestart: () => set({
+    panel: null,
+    frameloop: 'always',
+    mode: 'quest',
+    practice: null,
+    practiceZone: null,
+    practicePrompt: null,
+    practiceReturn: null,
+    practiceBaseline: null,
+    nearbyZone: null,
+    nearbyGarden: null,
+    nearbyFactory: null,
+    factoryDryRunning: false,
+    factoryColour: null,
+    lockedAttempt: null,
+    restartRequested: true,
+    lookEntryRequested: false,
+  }),
+  clearRestartRequest: () => set({ restartRequested: false }),
+  toggleMap: () => set(({ mapVisible }) => ({ mapVisible: !mapVisible })),
+  armLookEntry: () => set({ lookEntryRequested: true }),
+  consumeLookEntry: () => {
+    if (!get().lookEntryRequested) return false
+    set({ lookEntryRequested: false })
+    return true
+  },
   resetWorld: () => set(({ worldEpoch }) => ({
     worldEpoch: worldEpoch + 1,
     mode: 'quest',
@@ -169,6 +209,8 @@ export const useSession = create<Session>()((set, get) => ({
     factoryDryRunning: false,
     factoryColour: null,
     lockedAttempt: null,
+    restartRequested: false,
+    lookEntryRequested: false,
   })),
 }))
 

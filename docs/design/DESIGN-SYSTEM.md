@@ -49,3 +49,32 @@ Checked solid pairs: ink/paper **11.36:1**, quiet ink/paper **6.27:1**, quiet in
 **Focus:** 3 px `focus-ring` with 2 px paper offset (light offset on dark fill), never clipped; distinct from selection. Preserve panel semantics and focus restore, logical order matching reading order, native buttons/inputs, polite objective/proximity and camera live regions. Announce changes, not pose frames. Check no inaccessible icon-only action, disabled-by-color state, text truncation, or hover/drag-only gameplay path. Keep labels in `copy.vi.ts`, guide ≤12 words. Mockup copy outside existing lines is illustrative, pending approval.
 
 **Feedback and motion.** 80–120 ms press, 140–180 ms reveal, one 180–240 ms local reward stamp; no movement of layout bounds or recurring decoration in the HUD. Success retains approved chime/star feedback and concise guide; failure offers a friendly retry without penalty, flash or punitive color. Reduced motion from saved or OS setting snaps transitions and removes decorative travel, wobble, particles or parallax; icon, text and stable state remain. No change to camera feel or input binding. At both viewports the scene is the dominant visual area, and opening settings/menus never triggers movement.
+
+## Stage 12 update (2026-12-15)
+
+- **Typography foundation now real:** `src/styles/fonts.css` self-hosts Nunito variable font `600–900` using Vietnamese, latin-extended and latin WOFF2 subsets under `src/assets/fonts/` with the upstream OFL 1.1 license. `--font-ui` keeps the existing stack (`"Nunito", "Baloo 2", "Quicksand", …`) as fallback. Registry ids `font.nunito.*` and generated credits record source/hash/licence. Canvas signboards wait for the font before redrawing.
+- **HUD hierarchy:** the yellow objective remains the single primary surface; player/reward/action/map chips use lighter translucent paper, thinner edges and softer shadows; the control reminder keeps 56 px capture targets while the free-look prompt sits in one compact row with lighter 1 px chrome. All key hints, live status text, accessible names and target sizes remain.
+- **Studio clear dialog:** use the paper-card `alertdialog` pattern (centered fixed overlay, safe **Hủy** first, destructive **Xóa hẳn** with icon+label+edge relief, description, focus trap/return, inert workspace) instead of inserting controls into the canvas column. Never promise undo after confirmed clear: existing `clear()` resets history.
+- **Camera controls:** free-look is the default preference when `settings.camera` is absent; explicitly stored drag is preserved. Capture is always a separate state from preference. Buttons/copy reflect `locked`/`pending`/`idle`/`failed`/`unsupported`; idle prompt reads `Nhấn để xoay bằng chuột, hoặc kéo để xoay.` while locked reads `Nhấn Esc để thả chuột.`; failed/unsupported retain the drag hint. Capture button remains a 56 px target.
+- **Avatar badges:** `AvatarBadge` portraits are redrawn to match the three sculpted avatars (skin/hair/hat/outfit colours and silhouettes) and remain the single source for setup and HUD.
+
+## Stage 12 RC2 update (2026-12-15)
+
+- **Avatar setup cards:** the native radio cards keep their labels, focus ring,
+  selected outline/check and reduced-motion behavior, but host live 3D portrait
+  canvases rendered from the same avatar geometry/material as the world. `App`
+  composes the engine preview into the UI slot (`renderPreview`), preserving the
+  `ui/` → `engine/` import boundary; `AvatarBadge` remains the flat HUD/storage
+  portrait and fallback. Preview canvases are decorative (`aria-hidden`) and
+  render on demand only.
+- **HUD harmony:** top-right rewards and the four action buttons are visually
+  merged into one paper panel with a single soft shadow and thin internal seam;
+  location uses a quiet pill; reward/inventory/action type and padding are
+  compacted; the objective stays the dominant warm ribbon with a thin edge and
+  forest accent; the controls reminder uses lighter 1 px chrome with readable
+  keycaps (all interactive HUD targets retain the approved 56 px minimum, including capture, guide and actions; locked status visible);
+  minimap and Factory rail share the same translucent paper/shadow language.
+  Target sizes, live regions, labels and 640×360 wrapping remain intact.
+- **Character preview consistency:** the same sculpted vertex-coloured geometry
+  is used in setup and gameplay; only camera framing and portrait lighting are
+  preview-specific. No save fields, gameplay state or new assets were added.

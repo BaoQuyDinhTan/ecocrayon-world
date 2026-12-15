@@ -11,13 +11,16 @@
 - **generated.hero.factory** (`generated/hero-factory.json`) — ECOCRAYON WORLD; source: project:docs/superpowers/plans/2026-12-13-ecocrayon-stage-8-3d-overhaul.md#stage8-t4; PROJECT-OWNED-UNLICENSED; attribution not required; recorded 2026-12-14.
 - **generated.hero.studio** (`generated/hero-studio.json`) — ECOCRAYON WORLD; source: project:docs/superpowers/plans/2026-12-13-ecocrayon-stage-8-3d-overhaul.md#stage8-t4; PROJECT-OWNED-UNLICENSED; attribution not required; recorded 2026-12-14.
 - **generated.hero.gallery** (`generated/hero-gallery.json`) — ECOCRAYON WORLD; source: project:docs/superpowers/plans/2026-12-13-ecocrayon-stage-8-3d-overhaul.md#stage8-t4; PROJECT-OWNED-UNLICENSED; attribution not required; recorded 2026-12-14.
-- **generated.player** (`generated/player.json`) — ECOCRAYON WORLD; source: project:docs/superpowers/plans/2026-12-13-ecocrayon-stage-8-3d-overhaul.md#stage8-t2; PROJECT-OWNED-UNLICENSED; attribution not required; recorded 2026-12-14.
+- **generated.player** (`generated/player.json`) — ECOCRAYON WORLD; source: project:docs/superpowers/plans/2026-12-13-ecocrayon-stage-8-3d-overhaul.md#stage8-t2; PROJECT-OWNED-UNLICENSED; attribution not required; recorded 2026-12-15.
 - **generated.props.vegetation** (`generated/props-vegetation.json`) — ECOCRAYON WORLD; source: project:docs/superpowers/plans/2026-12-13-ecocrayon-stage-8-3d-overhaul.md#stage8-t3; PROJECT-OWNED-UNLICENSED; attribution not required; recorded 2026-12-14.
 - **generated.stage.village** (`generated/stage-village.json`) — ECOCRAYON WORLD; source: project:docs/superpowers/plans/2026-12-13-ecocrayon-stage-8-3d-overhaul.md#stage8-t3; PROJECT-OWNED-UNLICENSED; attribution not required; recorded 2026-12-14.
 - **generated.stage.garden** (`generated/stage-garden.json`) — ECOCRAYON WORLD; source: project:docs/superpowers/plans/2026-12-13-ecocrayon-stage-8-3d-overhaul.md#stage8-t5; PROJECT-OWNED-UNLICENSED; attribution not required; recorded 2026-12-14.
 - **generated.stage.factory** (`generated/stage-factory.json`) — ECOCRAYON WORLD; source: project:docs/superpowers/plans/2026-12-13-ecocrayon-stage-8-3d-overhaul.md#stage8-t6; PROJECT-OWNED-UNLICENSED; attribution not required; recorded 2026-12-14.
-- **generated.stage.lighting** (`generated/stage-lighting.json`) — ECOCRAYON WORLD; source: project:docs/superpowers/plans/2026-12-13-ecocrayon-stage-8-3d-overhaul.md#stage8-t3; PROJECT-OWNED-UNLICENSED; attribution not required; recorded 2026-12-14.
+- **generated.stage.lighting** (`generated/stage-lighting.json`) — ECOCRAYON WORLD; source: project:docs/superpowers/plans/2026-12-13-ecocrayon-stage-8-3d-overhaul.md#stage8-t3; PROJECT-OWNED-UNLICENSED; attribution not required; recorded 2026-12-15.
 
 ## Imported assets
 
-None.
+- **font.nunito.vietnamese** (`fonts/nunito-vietnamese.woff2`) — The Nunito Project Authors; source: https://fonts.gstatic.com/s/nunito/v32/XRXV3I6Li01BKofIOuaBXso.woff2; OFL-1.1; attribution not required; recorded 2026-12-15.
+- **font.nunito.latin-ext** (`fonts/nunito-latin-ext.woff2`) — The Nunito Project Authors; source: https://fonts.gstatic.com/s/nunito/v32/XRXV3I6Li01BKofIO-aBXso.woff2; OFL-1.1; attribution not required; recorded 2026-12-15.
+- **font.nunito.latin** (`fonts/nunito-latin.woff2`) — The Nunito Project Authors; source: https://fonts.gstatic.com/s/nunito/v32/XRXV3I6Li01BKofINeaB.woff2; OFL-1.1; attribution not required; recorded 2026-12-15.
+- **font.nunito.license** (`fonts/OFL.txt`) — The Nunito Project Authors; source: https://raw.githubusercontent.com/google/fonts/main/ofl/nunito/OFL.txt; OFL-1.1; attribution not required; recorded 2026-12-15.

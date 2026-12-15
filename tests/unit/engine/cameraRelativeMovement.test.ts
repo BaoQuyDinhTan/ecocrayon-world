@@ -11,6 +11,7 @@ const SPAWN: PlayerState = {
   yaw: 0,
 }
 const BOUNDS = { minX: -30, maxX: 30, minZ: -30, maxZ: 30 }
+const EMPTY_MODEL = { solids: [], surfaces: [], bounds: BOUNDS }
 
 it.each([
   { yaw: 0, forward: [0, 1], right: [-1, 0] },
@@ -37,7 +38,7 @@ it('preserves the diagonal input magnitude and lets physics normalize it to run 
   expect(Math.hypot(input.moveX, input.moveZ)).toBeCloseTo(Math.SQRT2)
 
   let player = SPAWN
-  for (let frame = 0; frame < 10; frame++) player = stepPlayer(player, input, 0.05, [], BOUNDS)
+  for (let frame = 0; frame < 10; frame++) player = stepPlayer(player, input, 0.05, EMPTY_MODEL)
   expect(Math.hypot(player.velocity.x, player.velocity.z)).toBeCloseTo(6)
 })
 
@@ -60,7 +61,7 @@ it('turns the same amount at equal elapsed time and uses the 90 ms time constant
 
 it('holds the velocity heading at rest and finishes any outstanding turn', () => {
   const idle = readInput(new Set())
-  const stopped = stepPlayer({ ...SPAWN, yaw: 1 }, idle, 0.05, [], BOUNDS)
+  const stopped = stepPlayer({ ...SPAWN, yaw: 1 }, idle, 0.05, EMPTY_MODEL)
   expect(stopped.yaw).toBe(1)
   const turning = easeFacing(0.75, stopped.yaw, 0.05, false)
   expect(turning).toBeGreaterThan(0.75)
@@ -87,7 +88,7 @@ it('steers held input through physics during a drag and preserves the chosen orb
   const orbit = { ...INITIAL_ORBIT }
   const keys = readInput(new Set(['KeyW']))
   let player = SPAWN
-  const tick = () => { player = stepPlayer(player, projectMovement(keys, orbit.yaw), 0.05, [], BOUNDS) }
+  const tick = () => { player = stepPlayer(player, projectMovement(keys, orbit.yaw), 0.05, EMPTY_MODEL) }
 
   for (let frame = 0; frame < 4; frame++) tick()
   expect(player.velocity.z).toBeCloseTo(3.2)

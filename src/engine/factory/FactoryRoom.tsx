@@ -6,12 +6,19 @@ import {
   FACTORY_STATIONS,
   factoryStepStatus,
 } from '../../game/factory'
-import { useActiveSave, useActiveScene, useSession } from '../../game/session'
+import { useActiveSave, useSession } from '../../game/session'
 import { getAsset } from '../assets/registry'
 import { artPalette } from '../../theme'
 import { MERGED_MESHES } from '../village/buildings/shared'
-import { FACTORY_WALL_BLOCKERS, FACTORY_WALL_HEIGHT } from './roomColliders'
+import { AuthoredProps, ExteriorProps } from '../village/props/ExteriorProp'
+import {
+  FACTORY_DOOR_HEAD_RENDER_BOX,
+  FACTORY_THRESHOLD_RENDER_BOX,
+  FACTORY_WALL_HEIGHT,
+  FACTORY_WALL_RENDER_BOXES,
+} from '../collision/worldModels'
 import { Station } from './Station'
+import { FactoryCeiling } from './FactoryCeiling'
 
 const ROOM_WIDTH = FACTORY_BOUNDS.maxX - FACTORY_BOUNDS.minX
 const ROOM_DEPTH = FACTORY_BOUNDS.maxZ - FACTORY_BOUNDS.minZ
@@ -21,13 +28,13 @@ const STATION_Z = -3.4
 /**
  * The walkable factory interior. Static room geometry is merged into four
  * instanced batches; stations stay separate because their machines animate.
- * The invisible camera blockers and station colliders remain the authority.
+ * Wall slabs render from the same model solids the player collides with; the
+ * camera blocker migration remains 11B.1 work.
  */
 export function FactoryRoom() {
   getAsset('generated.stage.factory')
   const state = useActiveSave()
   const factoryColour = useSession((session) => session.factoryColour)
-  const labelsVisible = useActiveScene() === 'factory'
 
   return (
     <group>
@@ -62,7 +69,7 @@ export function FactoryRoom() {
             ))}
 
             {/* layered walls */}
-            {FACTORY_WALL_BLOCKERS.map(({ position, size }, index) => (
+            {FACTORY_WALL_RENDER_BOXES.map(({ position, size }, index) => (
               <group key={index}>
                 <Box position={position} scale={size} color={artPalette.plaster} />
                 <Box
@@ -77,6 +84,18 @@ export function FactoryRoom() {
                 />
               </group>
             ))}
+
+            {/* opaque wall head above the exit door; closes the doorway void to the ceiling */}
+            <Box
+              position={FACTORY_DOOR_HEAD_RENDER_BOX.position}
+              scale={FACTORY_DOOR_HEAD_RENDER_BOX.size}
+              color={artPalette.plaster}
+            />
+            <Box
+              position={[0, FACTORY_WALL_HEIGHT - 0.32, FACTORY_BOUNDS.maxZ]}
+              scale={[FACTORY_DOOR_HEAD_RENDER_BOX.size[0], 0.22, FACTORY_DOOR_HEAD_RENDER_BOX.size[2] + 0.08]}
+              color={artPalette.timberDark}
+            />
 
             {/* high windows and the eight-colour process band */}
             {[-4.6, -1.55, 1.55, 4.6].map((x) => (
@@ -100,23 +119,13 @@ export function FactoryRoom() {
                 <Cone position={[0, 3.28, z]} scale={[0.32, 0.3, 0.32]} color={artPalette.sun} />
               </group>
             ))}
-            {[-4.5, 4.5].map((x) => (
-              <group key={`pipe-${x}`}>
-                <Cylinder position={[x, 2.55, 0.6]} rotation={[Math.PI / 2, 0, 0]} scale={[0.1, 8.4, 0.1]} color={artPalette.metal} />
-                <Cylinder position={[x, 1.4, 4.3]} rotation={[0, 0, Math.PI / 2]} scale={[0.1, 1.9, 0.1]} color={artPalette.metalLight} />
-              </group>
-            ))}
-
             {/* door frame, glass, awning, threshold and wax-stripe plaque */}
             <group position={[FACTORY_DOOR.x, 0, FACTORY_DOOR.z - 0.2]}>
               <Box position={[-1.2, 1.45, 0]} scale={[0.18, 2.9, 0.18]} color={artPalette.timberDark} />
               <Box position={[1.2, 1.45, 0]} scale={[0.18, 2.9, 0.18]} color={artPalette.timberDark} />
               <Box position={[0, 2.9, 0]} scale={[2.58, 0.2, 0.18]} color={artPalette.timberDark} />
-              {/* the door leaf is folded open against the inside wall, keeping the doorway visually clear */}
-              <Box position={[-1.48, 1.28, 0.32]} rotation={[0, Math.PI / 2.4, 0]} scale={[0.08, 2.45, 1.05]} color={artPalette.timberLight} />
-              <Box position={[-1.2, 1.25, 0.24]} scale={[0.12, 0.18, 0.12]} color={artPalette.sun} />
+              {/* the closed leaf renders from the world model descriptor */}
               <Box position={[0, FACTORY_WALL_HEIGHT - 0.35, -0.15]} scale={[3.0, 0.3, 0.4]} color={artPalette.roofWarm} />
-              <Box position={[0, 0.04, 0.1]} scale={[2.7, 0.08, 0.7]} color={artPalette.stoneLight} />
               <Box position={[0, FACTORY_WALL_HEIGHT - 0.72, -0.16]} scale={[1.7, 0.5, 0.1]} color={artPalette.cream} />
               {[-0.5, 0, 0.5].map((x, index) => (
                 <Box
@@ -128,19 +137,18 @@ export function FactoryRoom() {
               ))}
             </group>
 
-            {/* storage props */}
-            {[[-5.9, 3.4], [-5.1, 3.9], [5.7, 3.6]].map(([x, z], index) => (
-              <group key={index} position={[x ?? 0, 0, z ?? 0]}>
-                <Box position={[0, 0.42, 0]} scale={[0.8, 0.84, 0.8]} color={artPalette.timber} />
-                <Box position={[0, 0.88, 0]} scale={[0.86, 0.12, 0.86]} color={artPalette.timberLight} />
-              </group>
-            ))}
-            {[[-6.25, 3.6], [6.25, 3.6]].map(([x, z]) => (
-              <Cylinder key={`barrel-${x}`} position={[x ?? 0, 0.46, z ?? 0]} scale={[0.36, 0.92, 0.36]} color={artPalette.waxBlue} />
-            ))}
           </>
         )}
       </Merged>
+
+      {/* Visible threshold slab and storage props derive from the world model. */}
+      <mesh position={FACTORY_THRESHOLD_RENDER_BOX.position} receiveShadow>
+        <boxGeometry args={FACTORY_THRESHOLD_RENDER_BOX.size} />
+        <meshStandardMaterial color={artPalette.stoneLight} roughness={0.95} metalness={0} />
+      </mesh>
+      <FactoryCeiling width={ROOM_WIDTH} depth={ROOM_DEPTH} />
+      <AuthoredProps scene="factory" />
+      <ExteriorProps scene="factory" />
 
       {[-2.1, 2.5].map((z) => (
         <pointLight key={z} position={[0, 3.05, z]} intensity={0.55} distance={8} color={artPalette.lampLight} />
@@ -156,7 +164,6 @@ export function FactoryRoom() {
             x={station.x}
             z={station.z}
             status={factoryStepStatus(state, station.id)}
-            showLabel={labelsVisible}
             colour={station.id === 'mix' ? factoryColour : null}
           />
         )
