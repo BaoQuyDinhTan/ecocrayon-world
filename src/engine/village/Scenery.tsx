@@ -35,7 +35,7 @@ function DistantHills() {
   const hills = useMemo(hillSpots, [])
   return (
     <Instances limit={hills.length} range={hills.length} frustumCulled={false}>
-      <sphereGeometry args={[1, 12, 8]} />
+      <sphereGeometry args={[1, 8, 5]} />
       <meshStandardMaterial color="#FFFFFF" roughness={1} metalness={0} />
       {hills.map((hill, index) => (
         <Instance

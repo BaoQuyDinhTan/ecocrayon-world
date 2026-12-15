@@ -217,6 +217,12 @@ export async function driveToward(
   let still = 0
 
   await releaseMovementKeys(page)
+  // The world screen's heading and Continue button can appear before the R3F
+  // canvas has rendered its first frame and published the hydrated player
+  // pose. cameraState starts at (0, 0, 0) and is published from the pivot
+  // height (> 0) on the first CameraRig frame, even when an obstruction pulls
+  // the arm to zero distance at a door, so use its Y as the readiness signal.
+  await page.waitForFunction(() => (window.__ECOCRAYON__?.cameraPosition().y ?? 0) > 0)
   try {
     while (frames < maxFrames) {
       const state = await page.evaluate(([tx, tz]: [number, number]) => {

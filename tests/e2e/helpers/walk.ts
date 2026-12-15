@@ -142,8 +142,14 @@ export async function walkToPrompt(
   )
 }
 
-/** Hold camera-relative movement toward the target for a short real-key burst. */
-async function holdToward(page: Page, target: { x: number; z: number }, frames: number): Promise<void> {
+/**
+ * Hold camera-relative movement toward the target until the avatar reaches the
+ * interaction distance, stalls against the target collider, or reaches the
+ * frame ceiling. Distance-based in simulated frames so the approach works at
+ * both slow software-GL rates and fast 60 fps runs (a fixed 20-frame burst
+ * covers far less ground at 60 fps).
+ */
+async function holdToward(page: Page, target: { x: number; z: number }, maxFrames: number): Promise<void> {
   const state = await page.evaluate(([tx, tz]: [number, number]) => {
     const api = window.__ECOCRAYON__
     if (!api) return null
@@ -160,10 +166,23 @@ async function holdToward(page: Page, target: { x: number; z: number }, frames: 
     sector === 1 || sector === 2 || sector === 3 ? 'KeyA' : '',
     sector === -1 || sector === -2 || sector === -3 ? 'KeyD' : '',
   ].filter(Boolean)
+  if (keys.length === 0) return
   for (const key of keys) await page.keyboard.down(key)
+  let previous = Number.POSITIVE_INFINITY
+  let stalled = 0
   try {
-    for (let frame = 0; frame < frames; frame += 1) {
+    for (let frame = 0; frame < maxFrames; frame += 1) {
       await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())))
+      const remaining = await page.evaluate(([tx, tz]: [number, number]) => {
+        const p = window.__ECOCRAYON__?.playerPosition()
+        return p ? Math.hypot(p.x - tx, p.z - tz) : null
+      }, [target.x, target.z] as [number, number])
+      if (remaining === null) break
+      if (remaining < 0.42) break
+      if (previous - remaining < 0.002) stalled += 1
+      else stalled = 0
+      previous = remaining
+      if (frame >= 6 && stalled >= 8) break
     }
   } finally {
     for (const key of keys) await page.keyboard.up(key)
@@ -281,7 +300,7 @@ export async function walkAndInteract(
   await settlePlayer(page)
   // Hold the actual approach for a short burst: one-frame nudges repeatedly
   // reset acceleration and can leave the avatar outside the facing cone.
-  await holdToward(page, target, 20)
+  await holdToward(page, target, 140)
   const deadline = Date.now() + (opts.timeout ?? 15_000)
   const held = new Set<string>()
   try {
@@ -354,13 +373,14 @@ export async function walkAndInteract(
       x: p.x,
       z: p.z,
       yaw: api.playerYaw(),
+      cameraYaw: api.cameraYaw(),
       prompt: document.querySelector('.hud-interact')?.textContent ?? '',
     }
   })
   throw new Error(
     `walkAndInteract did not complete near (${target.x}, ${target.z}); ` +
     `last position (${diagnostic?.x.toFixed(2)}, ${diagnostic?.z.toFixed(2)}), ` +
-    `yaw ${diagnostic?.yaw.toFixed(2)}, prompt "${diagnostic?.prompt}"`,
+    `yaw ${diagnostic?.yaw.toFixed(2)}, cameraYaw ${diagnostic?.cameraYaw.toFixed(2)}, prompt "${diagnostic?.prompt}"`,
   )
 }
 

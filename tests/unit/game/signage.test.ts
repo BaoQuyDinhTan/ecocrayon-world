@@ -72,6 +72,27 @@ it('fits and centres text by actual ink bounds including stacked diacritics', ()
   // Vertical optical centring: equal free space above and below the ink box.
   expect(tall.baselineY - tall.ascent - box.y).toBeCloseTo(box.y + box.height - (tall.baselineY + tall.descent), 4)
 
+  // Typical metrics: the advance width is wider than the visible ink box and
+  // side bearings are asymmetric. Centring must use the ink box margins.
+  const bearingBox = { x: 0, y: 0, width: 400, height: 120 }
+  const bearing = fitSignText('LỚP HỌC', bearingBox, (font, spacing) => {
+    const size = Number(/ (\d+)px/.exec(font)?.[1] ?? 40)
+    const advance = 300 * (size / 100)
+    return {
+      width: advance,
+      actualBoundingBoxLeft: 4,
+      actualBoundingBoxRight: advance - 24,
+      actualBoundingBoxAscent: size * 0.8,
+      actualBoundingBoxDescent: size * 0.2,
+    }
+  }, { maxFontSize: 100, minFontSize: 20 })
+  const inkLeft = bearing.anchorX - 4
+  const inkRight = inkLeft + bearing.inkWidth
+  const leftMargin = inkLeft - bearingBox.x
+  const rightMargin = bearingBox.x + bearingBox.width - inkRight
+  expect(leftMargin).toBeCloseTo(rightMargin, 4)
+  expect(bearing.inkWidth).toBeCloseTo((300 * bearing.fontSize / 100) - 24 + 4, 4)
+
   const long = fitSignText('XƯỞNG BÚT MÀU', box, metrics('XƯỞNG BÚT MÀU'), { maxFontSize: 140, minFontSize: 20 })
   expect(long.fontSize).toBeLessThan(tall.fontSize)
   expect(long.inkWidth).toBeLessThanOrEqual(box.width + 0.5)

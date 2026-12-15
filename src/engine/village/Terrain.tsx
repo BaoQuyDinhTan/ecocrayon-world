@@ -12,7 +12,7 @@ const PATH_EDGE = 0.14
 /** Smoothly vertex-painted meadow: large soft color drifts, one draw call. */
 function MeadowGround() {
   const geometry = useMemo(() => {
-    const plane = new PlaneGeometry(110, 110, 46, 46)
+    const plane = new PlaneGeometry(110, 110, 20, 20)
     const position = plane.getAttribute('position')
     const colors = new Float32Array(position.count * 3)
     const base = new Color(artPalette.ground)

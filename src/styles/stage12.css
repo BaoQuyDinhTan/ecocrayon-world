@@ -125,6 +125,10 @@
   }
 }
 
+.app-shell[data-reduced-motion='true'] :is(.studio-confirm-backdrop, .studio-clear-confirm) {
+  animation: none;
+}
+
 /* WP7 — quieter, lighter HUD chrome. The scene and objective lead. */
 .world-screen .hud-player,
 .world-screen .hud-rewards,

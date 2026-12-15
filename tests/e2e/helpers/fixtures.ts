@@ -15,7 +15,7 @@ export async function seedSave(
   page: Page,
   save: SaveState,
   options: { camera?: 'drag' | 'preserve' } = {},
-): Promise<void> {
+): Promise<SaveState> {
   // Legacy drag-based navigation helpers opt into drag explicitly so they do
   // not exercise the free-look default. Tests that verify the default or the
   // pointer-lock lifecycle pass `preserve` to keep the save's real settings.
@@ -35,6 +35,7 @@ export async function seedSave(
       window.localStorage.setItem('ecocrayon-save', JSON.stringify(value))
     }
   }, envelope)
+  return seeded
 }
 
 /**

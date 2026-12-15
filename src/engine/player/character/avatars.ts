@@ -297,13 +297,15 @@ function hairCapGeometry(
     }
     return (edgeDegrees[edgeDegrees.length - 1]![1] * Math.PI) / 180
   }
+  const radialCount = Math.min(24, radial)
+  const ringCount = Math.min(8, rings)
   const positions: number[] = []
   const indices: number[] = []
   positions.push(center[0], center[1] + radii[1] * 1.025, center[2])
-  for (let ring = 1; ring <= rings; ring += 1) {
-    const r = ring / rings
-    for (let segment = 0; segment < radial; segment += 1) {
-      const azimuth = (segment / radial) * Math.PI * 2
+  for (let ring = 1; ring <= ringCount; ring += 1) {
+    const r = ring / ringCount
+    for (let segment = 0; segment < radialCount; segment += 1) {
+      const azimuth = (segment / radialCount) * Math.PI * 2
       const phi = edgeAt(azimuth) * r
       const volume = 1.045 - 0.075 * Math.max(0, (r - 0.55) / 0.45) ** 2
       positions.push(
@@ -313,17 +315,17 @@ function hairCapGeometry(
       )
     }
   }
-  for (let segment = 0; segment < radial; segment += 1) {
-    const next = (segment + 1) % radial
+  for (let segment = 0; segment < radialCount; segment += 1) {
+    const next = (segment + 1) % radialCount
     indices.push(0, 1 + segment, 1 + next)
   }
-  for (let ring = 1; ring < rings; ring += 1) {
-    for (let segment = 0; segment < radial; segment += 1) {
-      const next = (segment + 1) % radial
-      const a = 1 + (ring - 1) * radial + segment
-      const b = 1 + (ring - 1) * radial + next
-      const c = 1 + ring * radial + next
-      const d = 1 + ring * radial + segment
+  for (let ring = 1; ring < ringCount; ring += 1) {
+    for (let segment = 0; segment < radialCount; segment += 1) {
+      const next = (segment + 1) % radialCount
+      const a = 1 + (ring - 1) * radialCount + segment
+      const b = 1 + (ring - 1) * radialCount + next
+      const c = 1 + ring * radialCount + next
+      const d = 1 + ring * radialCount + segment
       indices.push(a, d, c, a, c, b)
     }
   }
@@ -407,26 +409,26 @@ function leafHatParts(): GeometryPart[] {
   })
   // Two original curved sprout leaves with tapered stems.
   parts.push({
-    geometry: sweepGeometry([[0, 0.34, -0.028], [-0.008, 0.39, -0.022], [-0.012, 0.435, -0.018]], 0.013, {
+    geometry: sweepGeometry([[0, 0.34, -0.028], [-0.008, 0.362, -0.022], [-0.01, 0.384, -0.018]], 0.012, {
       steps: 8, radial: 8, endTaper: 0.8, depth: 1, width: 1,
     }),
     color: LEAF.hatDark,
   })
   parts.push({
-    geometry: leafGeometry(0.195, 0.074, 0.035),
+    geometry: leafGeometry(0.158, 0.07, 0.028),
     color: LEAF.hatLight,
-    position: [0.002, 0.422, -0.02],
+    position: [0.002, 0.362, -0.02],
     rotation: [0.18, 0.25, -0.62],
   })
   parts.push({
-    geometry: leafGeometry(0.14, 0.058, -0.022),
+    geometry: leafGeometry(0.118, 0.055, -0.018),
     color: '#64BE5C',
-    position: [-0.018, 0.412, -0.016],
+    position: [-0.016, 0.354, -0.016],
     rotation: [-0.12, -0.3, 0.78],
   })
   // Small leaf seam and tip stem.
   parts.push({
-    geometry: sweepGeometry([[0.055, 0.48, -0.005], [0.095, 0.52, 0.004], [0.117, 0.545, 0.008]], 0.007, {
+    geometry: sweepGeometry([[0.04, 0.425, -0.005], [0.067, 0.452, 0.004], [0.083, 0.47, 0.008]], 0.006, {
       steps: 6, radial: 6, endTaper: 0.25, depth: 0.8, width: 1,
     }),
     color: LEAF.hatDark,
@@ -680,7 +682,7 @@ function legParts(side: -1 | 1, p: Palette = LEAF): { hip: BufferGeometry; knee:
     ],
     0.18,
   )
-  const bootGeometry = extrudeShape(bootShape, 0.14, 0.024, 10)
+  const bootGeometry = extrudeShape(bootShape, 0.14, 0.024, 2)
   bootGeometry.translate(0, 0, -0.07)
   bootGeometry.rotateY(-Math.PI / 2)
   const soleShape = shapeFromRoundedPolygon(
@@ -697,7 +699,7 @@ function legParts(side: -1 | 1, p: Palette = LEAF): { hip: BufferGeometry; knee:
     ],
     0.04,
   )
-  const soleGeometry = extrudeShape(soleShape, 0.152, 0.01, 8)
+  const soleGeometry = extrudeShape(soleShape, 0.152, 0.01, 2)
   soleGeometry.translate(0, 0, -0.076)
   soleGeometry.rotateY(-Math.PI / 2)
   kneeParts.push({ geometry: bootGeometry, color: p.boot })

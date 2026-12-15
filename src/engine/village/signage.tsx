@@ -90,7 +90,10 @@ export function fitSignText(
     const right = metrics.actualBoundingBoxRight ?? metrics.width
     const ascent = metrics.actualBoundingBoxAscent ?? fontSize * 0.76
     const descent = metrics.actualBoundingBoxDescent ?? fontSize * 0.24
-    const inkWidth = Math.max(metrics.width, left + right)
+    // Centre the visible ink box, not the wider advance box: side bearings
+    // must not shift asymmetric glyphs off the optical centre.
+    const inkWidth = left + right
+    const fitsWidth = Math.max(metrics.width, inkWidth)
     const inkHeight = ascent + descent
     const anchorX = box.x + (box.width - inkWidth) / 2 + left
     const baselineY = box.y + (box.height - inkHeight) / 2 + ascent
@@ -105,8 +108,9 @@ export function fitSignText(
       ascent,
       descent,
     }
-    if (inkWidth <= box.width + 0.5 && inkHeight <= box.height + 0.5) break
+    if (fitsWidth <= box.width + 0.5 && inkHeight <= box.height + 0.5) break
   }
+  // If even the minimum size overflows, best still keeps the ink box centred.
   return best!
 }
 

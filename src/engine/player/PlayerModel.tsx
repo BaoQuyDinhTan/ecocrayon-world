@@ -44,34 +44,34 @@ export function PlayerModel({ preset, parts }: { preset: 0 | 1 | 2; parts: Playe
   return (
     <group ref={parts.body}>
       <group ref={parts.legLeft} position={[-RIG.hipX, RIG.hipY, 0]}>
-        <mesh geometry={geometry.legLeft} material={characterMaterial} castShadow />
+        <mesh geometry={geometry.legLeft} material={characterMaterial} />
         <group ref={parts.kneeLeft} position={[0, RIG.kneeY, 0]}>
-          <mesh geometry={geometry.kneeLeft} material={characterMaterial} castShadow />
+          <mesh geometry={geometry.kneeLeft} material={characterMaterial} />
         </group>
       </group>
       <group ref={parts.legRight} position={[RIG.hipX, RIG.hipY, 0]}>
-        <mesh geometry={geometry.legRight} material={characterMaterial} castShadow />
+        <mesh geometry={geometry.legRight} material={characterMaterial} />
         <group ref={parts.kneeRight} position={[0, RIG.kneeY, 0]}>
-          <mesh geometry={geometry.kneeRight} material={characterMaterial} castShadow />
+          <mesh geometry={geometry.kneeRight} material={characterMaterial} />
         </group>
       </group>
 
       <group ref={parts.upper}>
         <mesh geometry={geometry.torso} material={characterMaterial} castShadow />
         <group ref={parts.armLeft} position={[-RIG.shoulderX, RIG.shoulderY, 0]}>
-          <mesh geometry={geometry.armLeft} material={characterMaterial} castShadow />
+          <mesh geometry={geometry.armLeft} material={characterMaterial} />
           <group ref={parts.elbowLeft} position={[0, RIG.elbowY, 0]}>
-            <mesh geometry={geometry.elbowLeft} material={characterMaterial} castShadow />
+            <mesh geometry={geometry.elbowLeft} material={characterMaterial} />
           </group>
         </group>
         <group ref={parts.armRight} position={[RIG.shoulderX, RIG.shoulderY, 0]}>
-          <mesh geometry={geometry.armRight} material={characterMaterial} castShadow />
+          <mesh geometry={geometry.armRight} material={characterMaterial} />
           <group ref={parts.elbowRight} position={[0, RIG.elbowY, 0]}>
-            <mesh geometry={geometry.elbowRight} material={characterMaterial} castShadow />
+            <mesh geometry={geometry.elbowRight} material={characterMaterial} />
           </group>
         </group>
         <group ref={parts.head} position={[0, PLAYER_HEAD_HEIGHT, 0]}>
-          <mesh geometry={geometry.head} material={characterMaterial} castShadow />
+          <mesh geometry={geometry.head} material={characterMaterial} />
         </group>
       </group>
     </group>

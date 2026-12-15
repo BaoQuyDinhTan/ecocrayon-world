@@ -50,25 +50,28 @@ function superellipse(angle: number, rx: number, rz: number, n: number): [number
  * normals make it a continuous form rather than a stack of primitives.
  */
 export function loftGeometry(rings: readonly LoftRing[], radial = 20): BufferGeometry {
+  // Cap tessellation here: the silhouettes are smooth-shaded, so extra rings
+  // beyond this budget add triangles without visible gameplay benefit.
+  const segments = Math.min(16, Math.max(8, radial))
   const positions: number[] = []
   const indices: number[] = []
   const ringCount = rings.length
   if (ringCount < 2) throw new Error('loftGeometry needs at least two rings')
   for (const ring of rings) {
     const n = ring.n ?? 2
-    for (let segment = 0; segment < radial; segment += 1) {
-      const angle = (segment / radial) * Math.PI * 2
+    for (let segment = 0; segment < segments; segment += 1) {
+      const angle = (segment / segments) * Math.PI * 2
       const [x, z] = superellipse(angle, ring.rx, ring.rz, n)
       positions.push((ring.cx ?? 0) + x, ring.y, (ring.cz ?? 0) + z)
     }
   }
   for (let ring = 0; ring < ringCount - 1; ring += 1) {
-    for (let segment = 0; segment < radial; segment += 1) {
-      const next = (segment + 1) % radial
-      const a = ring * radial + segment
-      const b = ring * radial + next
-      const c = (ring + 1) * radial + next
-      const d = (ring + 1) * radial + segment
+    for (let segment = 0; segment < segments; segment += 1) {
+      const next = (segment + 1) % segments
+      const a = ring * segments + segment
+      const b = ring * segments + next
+      const c = (ring + 1) * segments + next
+      const d = (ring + 1) * segments + segment
       indices.push(a, d, c, a, c, b)
     }
   }
@@ -78,10 +81,10 @@ export function loftGeometry(rings: readonly LoftRing[], radial = 20): BufferGeo
   positions.push(bottom.cx ?? 0, bottom.y, bottom.cz ?? 0)
   const topCenter = positions.length / 3
   positions.push(top.cx ?? 0, top.y, top.cz ?? 0)
-  for (let segment = 0; segment < radial; segment += 1) {
-    const next = (segment + 1) % radial
+  for (let segment = 0; segment < segments; segment += 1) {
+    const next = (segment + 1) % segments
     indices.push(bottomCenter, segment, next)
-    const topBase = (ringCount - 1) * radial
+    const topBase = (ringCount - 1) * segments
     indices.push(topCenter, topBase + next, topBase + segment)
   }
   const geometry = new BufferGeometry()
@@ -96,7 +99,7 @@ export function ellipsoidGeometry(
   widthSegments = 14,
   heightSegments = 10,
 ): BufferGeometry {
-  const geometry = new SphereGeometry(1, widthSegments, heightSegments)
+  const geometry = new SphereGeometry(1, Math.min(8, Math.max(6, widthSegments)), Math.min(6, Math.max(4, heightSegments)))
   geometry.scale(radius[0], radius[1], radius[2])
   return geometry
 }
@@ -120,8 +123,8 @@ export function sweepGeometry(
   } = {},
 ): BufferGeometry {
   const curve = new CatmullRomCurve3(points.map(([x, y, z]) => new Vector3(x, y, z)))
-  const steps = options.steps ?? 16
-  const radial = options.radial ?? 9
+  const steps = Math.min(8, Math.max(5, options.steps ?? 16))
+  const radial = Math.min(6, Math.max(5, options.radial ?? 9))
   const width = options.width ?? 1
   const depth = options.depth ?? 1
   const n = options.n ?? 2
@@ -212,10 +215,10 @@ export function extrudeShape(
   const geometry = new ExtrudeGeometry(shape, {
     depth,
     bevelEnabled: bevel > 0,
-    bevelSegments: 3,
+    bevelSegments: 1,
     bevelSize: bevel,
     bevelThickness: bevel,
-    curveSegments,
+    curveSegments: Math.min(4, curveSegments),
   })
   geometry.translate(0, 0, -depth / 2)
   geometry.computeVertexNormals()
@@ -270,7 +273,7 @@ export function brimGeometry(options: {
     }
     shape.closePath()
   }
-  const geometry = extrudeShape(shape, thickness, bevel, 12)
+  const geometry = extrudeShape(shape, thickness, bevel, 4)
   // Lay the XY shape flat: shape +Y becomes world +Z, extrusion becomes Y.
   geometry.rotateX(Math.PI / 2)
   geometry.computeVertexNormals()
@@ -292,7 +295,7 @@ export function leafGeometry(length: number, width: number, curl = 0): BufferGeo
       n: 2,
     })
   }
-  return loftGeometry(rings, 12)
+  return loftGeometry(rings, 8)
 }
 
 function matrixFor(part: GeometryPart): Matrix4 {

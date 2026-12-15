@@ -69,23 +69,18 @@ const CLOUD_TEMPLATE = [
   { dx: -1.05, dy: -0.12, dz: 0.05, sx: 0.86, sy: 0.48, sz: 0.66 },
   { dx: 0.98, dy: -0.08, dz: -0.04, sx: 0.92, sy: 0.5, sz: 0.68 },
   { dx: 0.28, dy: 0.32, dz: -0.02, sx: 0.78, sy: 0.55, sz: 0.66 },
-  { dx: -0.48, dy: 0.18, dz: 0.02, sx: 0.72, sy: 0.44, sz: 0.58 },
 ] as const
 
 function buildClouds(): CloudCluster[] {
   const ring = [
-    { azimuth: 0.2, radius: 92, y: 15, size: 3.2 },
-    { azimuth: 0.75, radius: 104, y: 22, size: 4.0 },
-    { azimuth: 1.25, radius: 90, y: 12, size: 2.8 },
-    { azimuth: 1.85, radius: 104, y: 19, size: 3.8 },
-    { azimuth: 2.4, radius: 96, y: 14, size: 3.1 },
-    { azimuth: 2.95, radius: 86, y: 21, size: 3.6 },
-    { azimuth: 3.45, radius: 102, y: 13, size: 3.0 },
-    { azimuth: 3.95, radius: 94, y: 20, size: 4.1 },
-    { azimuth: 4.45, radius: 106, y: 15, size: 3.3 },
-    { azimuth: 4.95, radius: 90, y: 23, size: 3.9 },
-    { azimuth: 5.45, radius: 100, y: 14, size: 3.0 },
-    { azimuth: 5.95, radius: 108, y: 21, size: 4.2 },
+    { azimuth: 0.25, radius: 92, y: 15, size: 3.2 },
+    { azimuth: 1.0, radius: 104, y: 22, size: 4.0 },
+    { azimuth: 1.75, radius: 90, y: 12, size: 2.8 },
+    { azimuth: 2.5, radius: 104, y: 19, size: 3.8 },
+    { azimuth: 3.25, radius: 96, y: 14, size: 3.1 },
+    { azimuth: 4.0, radius: 86, y: 21, size: 3.6 },
+    { azimuth: 4.75, radius: 102, y: 13, size: 3.0 },
+    { azimuth: 5.5, radius: 94, y: 20, size: 4.1 },
   ]
   return ring.map(({ azimuth, radius, y, size }, clusterIndex) => ({
     x: Math.cos(azimuth) * radius,
@@ -122,7 +117,7 @@ export function Clouds({ reducedMotion }: { reducedMotion: boolean }) {
   return (
     <group ref={group}>
       <Instances limit={count} range={count} frustumCulled={false}>
-        <sphereGeometry args={[1, 12, 8]} />
+        <sphereGeometry args={[1, 7, 5]} />
         <meshBasicMaterial color="#FFFEF8" fog={false} toneMapped={false} />
         {clusters.flatMap((cloud, cloudIndex) => cloud.puffs.map((puff, puffIndex) => (
           <Instance
@@ -133,7 +128,7 @@ export function Clouds({ reducedMotion }: { reducedMotion: boolean }) {
         )))}
       </Instances>
       <Instances limit={count} range={count} frustumCulled={false}>
-        <sphereGeometry args={[1, 12, 8]} />
+        <sphereGeometry args={[1, 7, 5]} />
         <meshBasicMaterial color="#BFDDF0" fog={false} toneMapped={false} />
         {clusters.flatMap((cloud, cloudIndex) => cloud.puffs.map((puff, puffIndex) => (
           <Instance

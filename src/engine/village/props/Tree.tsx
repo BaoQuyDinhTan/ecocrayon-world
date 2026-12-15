@@ -63,7 +63,7 @@ export function Trees() {
         receiveShadow
         frustumCulled={false}
       >
-        <icosahedronGeometry args={[0.92, 2]} />
+        <icosahedronGeometry args={[0.92, 1]} />
         <meshStandardMaterial color="#FFFFFF" roughness={1} metalness={0} />
         {broadleaf.flatMap((tree) => [
           { x: 0, y: 1.58 + (tree.index % 3) * 0.07, z: 0, sx: 1.03, sy: 1.05, sz: 1.03, tone: 'leaf' },
@@ -107,7 +107,7 @@ export function Trees() {
       </Instances>
 
       <Instances limit={poplars.length * 3} range={poplars.length * 3} castShadow receiveShadow frustumCulled={false}>
-        <sphereGeometry args={[0.68, 12, 9]} />
+        <sphereGeometry args={[0.68, 8, 5]} />
         <meshStandardMaterial color="#FFFFFF" roughness={1} metalness={0} />
         {poplars.flatMap((tree) => [
           { y: 1.42, sx: 0.86, sy: 1.16, sz: 0.86, color: artPalette.leafDark },

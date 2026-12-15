@@ -32,11 +32,11 @@ function pose(page: Page) {
 
 async function boot(page: Page): Promise<SaveState> {
   const durable = completedSave()
-  await seedSave(page, durable)
+  const seeded = await seedSave(page, durable)
   await page.goto('/')
   await page.getByRole('button', { name: COPY['title.continue'] }).click()
   await expect(page.getByRole('heading', { name: COPY['hud.plaza'] })).toBeVisible()
-  return durable
+  return seeded
 }
 
 async function enterPractice(
@@ -105,7 +105,12 @@ test.describe('revisit and practice isolation', () => {
       () => page.evaluate(() => window.__ECOCRAYON__?.gardenAction() === 'water'),
       { stage: { x: 14.5, z: -2.4 }, press: false },
     )
-    for (let i = 0; i < 3; i += 1) await page.keyboard.press('KeyE')
+    for (let i = 0; i < 3; i += 1) {
+      await page.keyboard.press('KeyE')
+      // The interact edge is consumed once per frame; let the simulation
+      // register each distinct watering before pressing E again.
+      await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())))
+    }
     await walkTo(page, { x: 14.5, z: -2.2 })
     await walkTo(page, { x: 16.5, z: -2.2 })
     await walkToPrompt(page, BED, COPY['prompt.garden.harvest'])

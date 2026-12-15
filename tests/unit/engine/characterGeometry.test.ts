@@ -44,7 +44,8 @@ describe('sculpted avatar geometry', () => {
       const set = avatarGeometry(preset)
       for (const key of PART_KEYS) set[key].computeBoundingBox()
       const head = set.head.boundingBox!
-      expect(head.max.y).toBeLessThan(0.62)
+      // The sprout/hat silhouette must fit inside the 1.7 m collision envelope.
+      expect(PLAYER_RIG.headY + head.max.y).toBeLessThanOrEqual(1.7)
       expect(head.min.y).toBeGreaterThan(-0.34)
       expect(Math.max(Math.abs(head.min.x), Math.abs(head.max.x))).toBeLessThan(0.5)
       expect(Math.max(Math.abs(head.min.z), Math.abs(head.max.z))).toBeLessThan(0.46)
@@ -61,6 +62,21 @@ describe('sculpted avatar geometry', () => {
         expect(box.max.y).toBeLessThan(0.14)
         expect(box.min.y).toBeGreaterThan(-0.34)
       }
+    }
+  })
+
+  it('keeps each baked avatar within the triangle budget and grounded at the boot sole', () => {
+    for (const preset of [0, 1, 2] as const) {
+      const set = avatarGeometry(preset)
+      let triangles = 0
+      for (const key of PART_KEYS) {
+        triangles += set[key].getAttribute('position').count / 3
+      }
+      expect(triangles, `preset ${preset} triangles`).toBeLessThanOrEqual(10000)
+      const knee = set.kneeLeft
+      knee.computeBoundingBox()
+      const soleY = PLAYER_RIG.hipY + PLAYER_RIG.kneeY + (knee.boundingBox?.min.y ?? 0)
+      expect(soleY).toBeCloseTo(0, 2)
     }
   })
 

@@ -200,7 +200,10 @@ it('attempts capture once from a trusted Continue gesture only while activation 
       },
     })
     await act(async () => root.render(<App />))
-    act(() => container.querySelector('button')?.click())
+    await act(async () => {
+      container.querySelector('button')?.click()
+      await Promise.resolve()
+    })
     expect(input.request).toHaveBeenCalledTimes(1)
     expect(useSession.getState().lookEntryRequested).toBe(false)
   } finally {
@@ -217,7 +220,10 @@ it('shows the single-click prompt instead of requesting when entry activation ha
       settings: { ...save.settings, camera: { mode: 'free-look', sensitivity: 1 } },
     }))
     await act(async () => root.render(<App />))
-    act(() => container.querySelector('button')?.click())
+    await act(async () => {
+      container.querySelector('button')?.click()
+      await Promise.resolve()
+    })
     expect(input.request).not.toHaveBeenCalled()
     expect(useSession.getState().lookEntryRequested).toBe(false)
     expect(container.querySelector('.hud-controls')?.textContent).toContain(COPY['controls.captureIdle'])

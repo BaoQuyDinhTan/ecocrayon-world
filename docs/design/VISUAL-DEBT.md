@@ -230,3 +230,8 @@ width), school oculus layer gaps (overlapping depth layers), and manual
 step-2/Back-flow wording. Geometry regressions are covered by
 `tests/unit/engine/postrcVisualFixes.test.ts`, `tests/unit/game/signage.test.ts`
 and the E2E studio/persistence suites.
+
+## Stage 12 resolution (2026-12-15)
+
+- **Fixed:** primitive-stack avatars replaced by sculpted code-generated meshes with hairline-conforming hair, conforming hats and continuous clothing volumes; outdoor flat sky/muddy light replaced by calibrated Neutral tone mapping, scene-specific lighting, gradient sky, two-tone clouds, vertex-colored meadow, rounded canopies and short non-gray fog; factory base-trim/pilaster coplanarity removed and certified against the full shell stack; signboards fitted by actual Vietnamese ink bounds with self-hosted OFL Nunito; Studio clear confirmation moved to a fixed alertdialog (no layout shift, inert background, focus management); free-look default with explicit pointer-lock lifecycle and preserved stored drag preference; secondary HUD chrome/control reminder compacted and avatar badges matched to 3D characters.
+- **Remaining debt / limits:** human aesthetic acceptance and real-GPU frame-time certification are pending; canopies remain deliberately low-poly/faceted rather than high-detail sculpts; character joint continuity uses intentional garment overlaps on the hierarchical rig rather than skinned deformation; cloud clusters are lightweight instanced volumes; draw-call warning status and software-GL limits are reported in `docs/perf-report.md`; no claim of commercial indie quality is made.

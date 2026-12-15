@@ -6,7 +6,7 @@ import { FACTORY_STEP_ORDER } from '../../src/game/invariants'
 import type { FactoryStepId, SaveState } from '../../src/game/types'
 import { factoryReadySave, packedFactorySave } from '../fixtures/saves'
 import { seedSave } from './helpers/fixtures'
-import { walkAndInteract } from './helpers/walk'
+import { walkAndInteract, walkTo } from './helpers/walk'
 
 // The factory run is the longest committed segment: eight station walks plus
 // the real two-second dry bar. On the software-GL host the negative-input test
@@ -143,10 +143,15 @@ async function completeCurrentStation(
     },
   )
   await expectQuestStep(page, completed)
+  // Return to the clear south column before the next station so crossing the
+  // row never grazes adjacent station solids.
+  await walkTo(page, { x: point.x, z: STATION_STAGE_Z })
 }
 
 async function walkToLockedStation(page: Page, id: FactoryStepId): Promise<void> {
-  await walkToStation(page, station(id), COPY['factory.station.locked'])
+  const point = station(id)
+  await walkToStation(page, point, COPY['factory.station.locked'])
+  await walkTo(page, { x: point.x, z: STATION_STAGE_Z })
 }
 
 test.describe('factory', () => {

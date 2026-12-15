@@ -98,16 +98,28 @@ function WorldScreen() {
   const heading = useRef<HTMLHeadingElement>(null)
   const tutorialOpen = chapter === 'intro' && tutorialDoneForEpoch !== worldEpoch
   const pendingLookEntry = useRef(false)
+  const entryCaptureQueued = useRef(false)
   const lookEntryState = useRef({ cameraMode, tutorialOpen })
   lookEntryState.current = { cameraMode, tutorialOpen }
 
-  const tryEntryCapture = () => {
+  const runEntryCapture = () => {
     if (!pendingLookEntry.current || cameraInput.current === null) return
     const state = lookEntryState.current
     pendingLookEntry.current = false
     if (state.cameraMode !== 'free-look' || state.tutorialOpen) return
     if (!hasTransientUserActivation()) return
     cameraInput.current.request()
+  }
+
+  // Defer by one microtask so React StrictMode's setup/cleanup/setup replay
+  // and R3F's canvas-input bind settle before the single capture attempt.
+  const scheduleEntryCapture = () => {
+    if (entryCaptureQueued.current) return
+    entryCaptureQueued.current = true
+    queueMicrotask(() => {
+      entryCaptureQueued.current = false
+      runEntryCapture()
+    })
   }
 
   useEffect(() => {
@@ -142,9 +154,9 @@ function WorldScreen() {
     const armed = useSession.getState().consumeLookEntry()
     if (!armed || cameraMode !== 'free-look' || tutorialOpen) return
     pendingLookEntry.current = true
-    // If the R3F canvas mounted first this succeeds now; otherwise the
-    // onCameraReady callback runs the same one-shot attempt when input binds.
-    tryEntryCapture()
+    // The deferred attempt runs once after effects settle when input is bound;
+    // otherwise onCameraReady schedules the same one-shot attempt later.
+    scheduleEntryCapture()
   }, [worldEpoch, cameraMode, tutorialOpen])
 
   return (
@@ -155,7 +167,7 @@ function WorldScreen() {
           frameloop={frameloop}
           cameraInputRef={cameraInput}
           onCameraStatus={setCameraStatus}
-          onCameraReady={tryEntryCapture}
+          onCameraReady={scheduleEntryCapture}
         />
       </div>
       <h1 id="world-heading" className="hud-chip hud-location" tabIndex={-1} ref={heading}>

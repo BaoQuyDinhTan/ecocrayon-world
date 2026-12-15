@@ -115,15 +115,16 @@ release claim. The automated gate never fails on frame time.
 
 - Hooks-build transfer (dist-e2e, including the test-only collision-debug chunk): **${(transfer / 1024).toFixed(1)} kB gzip**.
 - Production transfer (dist, checked by check:bundle): **${(transferProd / 1024).toFixed(1)} kB gzip** (CI budget 6 MB).
-- Draw-call warning: both samples exceed the 80-call warning threshold (village ${village.info?.calls ?? 'n/a'}, factory ${factory.info?.calls ?? 'n/a'}). The Stage 11 visual pass adds canvas-text sign/mural planes and player/facade detail on top of the already-over-budget completed-save sample. Decision for the pitch demo: accept the warning, do not reduce visual quality, and record optimization debt; CI warns above 80 and never fails. Candidate reductions are atlasing the five landmark signs, batching more static facade detail, and simplifying the player's arm/shoe meshes.
-- No GLB or texture transfer is shipped; the build is code and CSS only.
+- Approved Stage 12 triangle targets: village ≤60k, Factory ≤15k. Measured visible triangles are village ${village.info?.triangles ?? 'n/a'} and Factory ${factory.info?.triangles ?? 'n/a'} (the CI/spec ceiling remains 150k).
+- Draw-call warning: both samples remain above the 80-call warning threshold (village ${village.info?.calls ?? 'n/a'}, Factory ${factory.info?.calls ?? 'n/a'}). Stage 12 reduced the Stage 11 baseline (106 village / 101 Factory) with merged avatar geometry, instanced clouds/vegetation and static facade merges while keeping the mandatory sign planes; the warning is recorded as optimization debt for the pitch demo. CI warns above 80 and never fails. Candidate further reductions: atlasing the five landmark signs and batching more static facade details.
+- Production transfer includes JavaScript, CSS, the three self-hosted Nunito Vietnamese/latin-ext/latin WOFF2 subsets and the OFL license text (breakdown printed by \`npm run check:bundle\`). No GLB or image texture assets are shipped; all 3D art is original code-generated geometry/canvas textures.
 
 ## Reference-machine targets (not certified here)
 
 Spec §10.1 targets: median frame time ≤16.7 ms, p95 ≤20 ms, average FPS ≥55,
 draw calls ≤80, visible triangles ≤150k, JS heap <150 MB, first interactive
 ≤3 s, panel open ≤300 ms, no long task >200 ms. These require the reference
-machine and are reported as unverified in the Stage 11 handoff.
+machine and are reported as unverified in the Stage 12 handoff. Human aesthetic acceptance also remains pending.
 `
     await writeFile('docs/perf-report.md', report)
     console.log(report)

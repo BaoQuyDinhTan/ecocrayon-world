@@ -148,6 +148,8 @@ async function main() {
   const logs = []
   let pageCount = 0
   let shotCount = 0
+  const only = process.env.EVIDENCE_ONLY ? new Set(process.env.EVIDENCE_ONLY.split(',')) : null
+  const want = (section) => only === null || only.has(section)
 
   async function withPage(save, fn, { reducedMotion = 'reduce', width = 1280, height = 720, seed = true } = {}) {
     const context = await browser.newContext({ viewport: { width, height }, reducedMotion })
@@ -275,6 +277,7 @@ async function main() {
   try {
     await waitForServer()
 
+    if (want('world')) {
     // ---------- World: plaza + five landmarks + Factory interior ----------
     const landmarkViews = [
       ['village-plaza', { x: 0, z: 0 }, null],
@@ -297,6 +300,8 @@ async function main() {
       await both(page, 'factory-interior', `${OUT}/world`)
     })
 
+    }
+    if (want('signs')) {
     // ---------- Signs: close-up and normal distance, both sizes ----------
     const signViews = [
       ['school', { x: 0, z: -9.4 }, { x: 0, z: -16.4 }, 0.16],
@@ -325,6 +330,8 @@ async function main() {
       })
     }
 
+    }
+    if (want('corner')) {
     // ---------- Factory corner: exact corner orbit + opposite corner ----------
     await withPage(villageAt(11.0, 8.65), async (page) => {
       await setHud(page, false)
@@ -345,7 +352,11 @@ async function main() {
       await both(page, 'factory-corner-right', `${OUT}/factory`)
     })
 
+    }
+    if (want('avatars')) {
     // ---------- Avatars: stills + motion sequences ----------
+    // Every angle is captured at 1280x720; representative front/back close and
+    // gameplay views are repeated at 1920x1080 to keep the evidence set focused.
     const avatarViews = [
       ['gameplay-back', 0, 0],
       ['gameplay-front', Math.PI, 0],
@@ -356,6 +367,7 @@ async function main() {
       ['close-profile', Math.PI / 2, 2],
       ['close-profile-other', -Math.PI / 2, 2],
     ]
+    const largeAvatarViews = new Set(['gameplay-front', 'close-front', 'close-back'])
     for (const preset of [0, 1, 2]) {
       const presetName = ['leaf', 'cloud', 'sun'][preset]
       await withPage(avatarSave(preset), async (page) => {
@@ -366,45 +378,49 @@ async function main() {
           if (wheelSteps !== 0) {
             await zoom(page, wheelSteps)
             await page.waitForTimeout(180)
-            await both(page, `${presetName}-${view}`, `${OUT}/characters`)
+          }
+          await shot(page, `${presetName}-${view}`, SIZES[0], `${OUT}/characters`)
+          if (largeAvatarViews.has(view)) {
+            await shot(page, `${presetName}-${view}`, SIZES[1], `${OUT}/characters`)
+            await page.setViewportSize({ width: 1280, height: 720 })
+            await page.waitForTimeout(250)
+          }
+          if (wheelSteps !== 0) {
             await page.setViewportSize({ width: 1280, height: 720 })
             await zoom(page, -wheelSteps)
-          } else {
-            await both(page, `${presetName}-${view}`, `${OUT}/characters`)
-            await page.setViewportSize({ width: 1280, height: 720 })
           }
         }
       })
-      // Motion: front-facing walk then run frames at both sizes.
-      for (const size of SIZES) {
-        await withPage(avatarSave(preset, false), async (page) => {
-          await page.setViewportSize({ width: size.width, height: size.height })
-          await setHud(page, false)
-          await dragToYaw(page, 0, Math.PI)
-          await zoom(page, 2)
-          await page.waitForTimeout(350)
-          const dir = `${OUT}/characters/sequences/${presetName}-walk-${size.key}`
-          await mkdir(dir, { recursive: true })
-          await page.keyboard.down('KeyS')
-          for (let frame = 1; frame <= 4; frame += 1) {
-            await page.waitForTimeout(140)
-            await page.screenshot({ path: `${dir}/frame-${String(frame).padStart(2, '0')}.png` })
-            shotCount += 1
-          }
-          await page.keyboard.up('KeyS')
-          await page.keyboard.down('ShiftLeft')
-          await page.keyboard.down('KeyS')
-          for (let frame = 1; frame <= 2; frame += 1) {
-            await page.waitForTimeout(140)
-            await page.screenshot({ path: `${dir}/run-frame-${String(frame).padStart(2, '0')}.png` })
-            shotCount += 1
-          }
-          await page.keyboard.up('KeyS')
-          await page.keyboard.up('ShiftLeft')
-        }, { reducedMotion: 'no-preference', width: size.width, height: size.height })
-      }
+      // Motion: 1280 real-key three-quarter front walk (four frames) then run
+      // (two frames) at default gameplay distance so the whole body is visible;
+      // representative 1920 stills above carry the second resolution.
+      await withPage(avatarSave(preset, false), async (page) => {
+        await setHud(page, false)
+        await dragToYaw(page, 0, Math.PI - 0.55)
+        await page.waitForTimeout(350)
+        const dir = `${OUT}/characters/sequences/${presetName}-walk-1280x720`
+        await mkdir(dir, { recursive: true })
+        await page.keyboard.down('KeyS')
+        for (let frame = 1; frame <= 4; frame += 1) {
+          await page.waitForTimeout(140)
+          await page.screenshot({ path: `${dir}/frame-${String(frame).padStart(2, '0')}.png` })
+          shotCount += 1
+        }
+        await page.keyboard.up('KeyS')
+        await page.keyboard.down('ShiftLeft')
+        await page.keyboard.down('KeyS')
+        for (let frame = 1; frame <= 2; frame += 1) {
+          await page.waitForTimeout(140)
+          await page.screenshot({ path: `${dir}/run-frame-${String(frame).padStart(2, '0')}.png` })
+          shotCount += 1
+        }
+        await page.keyboard.up('KeyS')
+        await page.keyboard.up('ShiftLeft')
+      }, { reducedMotion: 'no-preference' })
     }
 
+    }
+    if (want('studio')) {
     // ---------- Studio confirmation dialog ----------
     await withPage(studioSave, async (page) => {
       const yaw = await faceAndPrompt(page, 'xưởng', { x: -14, z: 10.9 }, { x: -14, z: 12 })
@@ -436,13 +452,16 @@ async function main() {
       }
     })
 
+    }
+    if (want('ui')) {
     // ---------- Title and avatar setup (shared badge art) ----------
     await withPage(null, async (page) => {
-      await both(page, 'title', `${OUT}/ui`)
+      await shot(page, 'title', SIZES[0], `${OUT}/ui`)
       await page.getByRole('button', { name: 'Bắt đầu' }).click()
       await page.getByRole('heading', { name: 'Tạo nhân vật' }).waitFor()
-      await both(page, 'avatar-setup', `${OUT}/ui`)
+      await shot(page, 'avatar-setup', SIZES[0], `${OUT}/ui`)
     }, { seed: false })
+    }
   } finally {
     await browser.close()
     server.kill('SIGTERM')

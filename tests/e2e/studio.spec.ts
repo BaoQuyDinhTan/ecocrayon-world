@@ -548,13 +548,25 @@ test.describe('studio clear confirmation', () => {
       }
     })
 
-    for (const size of [{ width: 1280, height: 720 }, { width: 1920, height: 1080 }] as const) {
+    // Desktop targets, an intermediate laptop size, and a 640x360 CSS-pixel
+    // viewport equivalent to 200% browser zoom at 1280x720.
+    for (const size of [
+      { width: 1280, height: 720 },
+      { width: 1366, height: 768 },
+      { width: 640, height: 360 },
+      { width: 1920, height: 1080 },
+    ] as const) {
       await page.setViewportSize(size)
       await dragOn(page, canvas, { x: 0.24, y: 0.3 }, { x: 0.6, y: 0.55 })
       await expect(save).toBeEnabled()
+      const clear = dialog.getByRole('button', { name: COPY['studio.clear'] })
+      // At the 200%-zoom-equivalent 640x360 viewport the Studio scrolls to a
+      // tool; bring the trigger into view first so the measured change is the
+      // dialog opening itself, not Playwright's own pre-click scrolling.
+      await clear.scrollIntoViewIfNeeded()
+      await page.waitForTimeout(120)
       const before = await rects()
       const pixels = await canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL())
-      const clear = dialog.getByRole('button', { name: COPY['studio.clear'] })
       await clear.click()
 
       const modal = page.getByRole('alertdialog')
@@ -575,14 +587,14 @@ test.describe('studio clear confirmation', () => {
       expect(box!.x + box!.width).toBeLessThanOrEqual(size.width)
       expect(box!.y + box!.height).toBeLessThanOrEqual(size.height)
 
-      // Background canvas and tools are inert: a real click over the canvas
-      // hits the modal scrim and leaves every pixel and Save state untouched.
-      const canvasBox = await canvas.boundingBox()
-      if (!canvasBox) throw new Error('missing canvas box')
-      await page.mouse.click(canvasBox.x + canvasBox.width * 0.75, canvasBox.y + canvasBox.height * 0.7)
+      // A real click on the visible scrim outside the centered card must not
+      // reach the inert canvas/tools, and focus must stay on the safe action.
+      await page.mouse.click(12, 12)
       await expect(modal).toBeVisible()
       expect(await canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL())).toBe(pixels)
-      await expect(save).toBeEnabled()
+      expect(await modal.getByRole('button', { name: COPY['studio.clearCancel'] }).evaluate(
+        (element) => element === document.activeElement,
+      )).toBe(true)
 
       // Escape cancels without closing the Studio, restoring the trigger focus.
       await page.keyboard.press('Escape')

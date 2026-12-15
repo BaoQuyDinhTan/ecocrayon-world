@@ -12,7 +12,7 @@ const yaw = (page: Page) => page.evaluate(() => window.__ECOCRAYON__?.cameraYaw(
 async function scenePoint(page: Page) {
   const box = await page.locator('canvas').boundingBox()
   if (!box) throw new Error('canvas missing')
-  return { x: box.x + box.width / 2, y: box.y + box.height * 0.42 }
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
 }
 
 async function dragScene(page: Page, dx: number) {
@@ -81,6 +81,9 @@ test.describe('default mouse-look lifecycle', () => {
     await expect(page.getByRole('heading', { name: COPY['hud.plaza'] })).toBeVisible()
     await expect(page.locator('.hud-camera')).toHaveCount(0)
     await expect(page.locator('.hud-controls')).toContainText(COPY['controls.camera'])
+    // Camera input binds inside the R3F root; wait for the first rendered frame
+    // before issuing real pointer drags (no fixed sleep).
+    await expect.poll(() => page.evaluate(() => window.__ECOCRAYON__?.cameraDistance() ?? 0)).toBeGreaterThan(0)
 
     const before = await yaw(page)
     await dragScene(page, 120)

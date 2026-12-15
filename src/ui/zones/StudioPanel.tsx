@@ -1,4 +1,4 @@
-import { useCallback, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { COPY } from '../../game/data/copy.vi'
 import {
   applyPainting,
@@ -72,6 +72,20 @@ export function StudioPanel({ onClose, getReturnFocus }: {
     [],
   )
   useFocusTrap(confirmRef, confirmClear, restoreClearFocus)
+  // Capture Escape at window level while the nested alertdialog is open so it
+  // always cancels this dialog (and restores focus) instead of letting a
+  // global panel shortcut close the whole Studio.
+  useEffect(() => {
+    if (!confirmClear) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      event.stopPropagation()
+      setConfirmClear(false)
+    }
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => window.removeEventListener('keydown', onKeyDown, true)
+  }, [confirmClear])
   const practice = mode === 'practice'
   const visibleInk = hasVisibleInk(sketch, PAPER_COLOUR)
   const signature = sketchSignature(sketch)
@@ -211,7 +225,16 @@ export function StudioPanel({ onClose, getReturnFocus }: {
         </div>
       </div>
       {confirmClear && (
-        <div className="studio-confirm-backdrop">
+        <div
+          className="studio-confirm-backdrop"
+          onPointerDown={(event) => {
+            if (event.target !== event.currentTarget) return
+            // Clicking the scrim keeps focus on the safe action rather than
+            // dropping it to the document body behind the modal.
+            event.preventDefault()
+            confirmRef.current?.querySelector<HTMLButtonElement>('button')?.focus()
+          }}
+        >
           <div
             className="studio-clear-confirm"
             role="alertdialog"
