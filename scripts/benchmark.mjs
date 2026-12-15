@@ -73,9 +73,21 @@ async function sample(browser, sceneId) {
   return { info, frames }
 }
 
-execFileSync('npm', ['run', 'build:e2e'], { stdio: 'inherit', env: { ...process.env, VITE_TEST_HOOKS: '1' } })
-execFileSync('npm', ['run', 'build:prod'], { stdio: 'ignore' })
-const server = spawn('npm', ['run', 'preview', '--', '--outDir', 'dist-e2e', '--port', String(PORT), '--host', '127.0.0.1'], {
+const npmCli = process.env.npm_execpath
+function npmExec(args, options) {
+  if (npmCli) return execFileSync(process.execPath, [npmCli, ...args], options)
+  if (process.platform === 'win32') return execFileSync('npm.cmd', args, { ...options, shell: true })
+  return execFileSync('npm', args, options)
+}
+function npmSpawn(args, options) {
+  if (npmCli) return spawn(process.execPath, [npmCli, ...args], options)
+  if (process.platform === 'win32') return spawn('npm.cmd', args, { ...options, shell: true })
+  return spawn('npm', args, options)
+}
+
+npmExec(['run', 'build:e2e'], { stdio: 'inherit', env: { ...process.env, VITE_TEST_HOOKS: '1' } })
+npmExec(['run', 'build:prod'], { stdio: 'ignore' })
+const server = npmSpawn(['run', 'preview', '--', '--outDir', 'dist-e2e', '--port', String(PORT), '--host', '127.0.0.1'], {
   stdio: 'ignore',
   detached: false,
 })

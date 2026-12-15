@@ -26,7 +26,8 @@ export default defineConfig({
       testMatch: /(journey-school|garden|factory|studio|gallery|full-journey|revisit|persistence|a11y-keyboard|collision|steps|camera|look-controls)\.spec\.ts$/,
       use: { baseURL: 'http://127.0.0.1:4173' },
       webServer: {
-        command: 'VITE_TEST_HOOKS=1 npm run build:e2e && npm run preview -- --outDir dist-e2e --port 4173 --host 127.0.0.1',
+        command: 'npm run build:e2e && npm run preview -- --outDir dist-e2e --port 4173 --host 127.0.0.1',
+        env: { VITE_TEST_HOOKS: '1' },
         url: 'http://127.0.0.1:4173',
         reuseExistingServer: !process.env.CI,
         timeout: 120_000,
@@ -37,7 +38,8 @@ export default defineConfig({
       testMatch: /prod-hooks/,
       use: { baseURL: 'http://127.0.0.1:4174' },
       webServer: {
-        command: 'VITE_TEST_HOOKS= npm run build:prod && npm run preview -- --outDir dist --port 4174 --host 127.0.0.1',
+        command: 'npm run build:prod && npm run preview -- --outDir dist --port 4174 --host 127.0.0.1',
+        env: { VITE_TEST_HOOKS: '' },
         url: 'http://127.0.0.1:4174',
         reuseExistingServer: !process.env.CI,
         timeout: 120_000,

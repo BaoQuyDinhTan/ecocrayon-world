@@ -1,12 +1,13 @@
 # ECOCRAYON WORLD — Stage 12 report
 
-**Status:** Stage 12 RC2 release candidate prepared locally on
-`ecocrayon-stage-11` after the post-RC human-acceptance fix pass (see §12).
-RC1 history in §§1–11 is preserved. Automated gates are recorded with their
-exact source revision. **Human aesthetic acceptance and real-GPU performance
-certification remain pending.** This report does not claim commercial
-indie-game quality; it records what was built, what the browser renders show,
-and what remains limited.
+**Status:** Stage 12 RC2 completed on `ecocrayon-stage-11` after the post-RC
+human-acceptance fix pass (see §12) and accepted by the project owner for
+project handoff on 2026-12-16. RC1 history in §§1–11 is preserved. Automated
+gates are recorded with their exact source revision. **No standardized
+reference-machine real-GPU benchmark certification was collected in this
+environment; software-GL figures remain non-certification samples.** This
+report does not claim commercial indie-game quality; it records what was built,
+what the browser renders show, and what remains limited.
 
 **Baseline:** `b41e667` (preserved Stage 11 tag `stage-11` at `2785249`).
 **Approved design:** `docs/superpowers/specs/2026-12-15-ecocrayon-stage-12-design.md`.
@@ -442,9 +443,11 @@ or real-GPU sign-off.
   commit and `stage-12-rc2` tag are pushed to `origin/ecocrayon-stage-11`
   (no force-push), and Draft PR #1 is updated with the RC2 handoff comment;
   `main` is not modified or merged.
-- RC2 remains a release candidate. **Human aesthetic acceptance at 1280×720
-  and 1920×1080 and reference-machine real-GPU FPS/frame-time/heap certification
-  are still pending.**
+- **Project handoff:** the project owner manually reviewed Stage 12 RC2 and
+  accepted the game for project handoff on 2026-12-16; the approved branch was
+  merged into `main` through Draft PR #1. Reference-machine real-GPU
+  FPS/frame-time/heap certification numbers were not separately collected;
+  software-GL figures remain budget samples only.
 - Honest residual limits: characters remain stylized rigid-rig children with
   overlapping garment volumes (no skin deformation, cloth simulation or foot
   IK); eyes still protrude slightly in strict profile; the sun bob is a clean

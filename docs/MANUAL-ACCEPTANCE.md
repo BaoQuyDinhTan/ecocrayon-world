@@ -287,9 +287,9 @@ Use the production preview (`npm run build && npm run preview -- --port 4174 --h
 | Automated gates (RC2 final source) | `NODE_OPTIONS=--no-experimental-webstorage npm run verify`; targeted Playwright (persistence, look-controls, clean-start full journey, production smoke); `npm run audit:assets`; `npm run check:bundle`; `npm run benchmark`; `git diff --check` | **Green on RC2 final source:** 83 files / 894 tests, coverage 99.1 / 96.85 / 100 / 99.86; targeted Playwright 10/10 chromium-hooks (2.1 min) + 2/2 production; audit 0 errors; bundle 492.4 kB gzip (JS 391.3 + CSS 13.1 + Nunito 85.8 + OFL 1.9 + HTML 0.3); benchmark village 97 calls / 58,680 tris, Factory 98 / 7,474; diff clean. |
 | RC1 independent review (historical) | One fresh integrated review at `stage-12-rc1` | No Critical; 5 Important + 2 Minor addressed (budget LOD, StrictMode entry capture, saved reduced-motion modal animation, intermediate/200%-zoom Studio coverage, truthful handoff/evidence, avatar envelope/tests, sign ink centring). |
 | RC2 human-reported visual blockers | Focused visual pass + matched evidence comparison: `before/rc2/human/` + `before/rc2/build/` vs `after/rc2/` and contact sheets | Addressed at code/evidence level: outward-wound solid limbs/joints, recentred tapered boots/socks, rebuilt distinct hairstyles (sun bob shell, fused cloud curls, leaf fringe/temple/nape), live 3D setup preview cards, smooth gradient canopies + facade shutters/arch trim, unified compact HUD with 56 px targets. **Requires your visual approval** (not self-certified). |
-| Human aesthetics (Stage 12) | §9 route + `docs/design/evidence/stage12/after/rc2/` (RC2 final build; `after/`, `after/final/` are historical RC1; `before/rc2/` matched baseline/human refs) | **Requires your approval** |
-| Real-hardware performance | §5 on reference machine | **Not certified** (software-GL numbers only; draw-call >80 warning documented) |
+| Human aesthetics (Stage 12) | §9 route + `docs/design/evidence/stage12/after/rc2/` (RC2 final build; `after/`, `after/final/` are historical RC1; `before/rc2/` matched baseline/human refs) | **Approved** — project owner manually reviewed Stage 12 RC2 and accepted the game for project handoff on 2026-12-16. |
+| Real-hardware performance | Manual review + `docs/perf-report.md` | Project owner accepted the manually reviewed build for handoff; automated reference-machine FPS/frame-time/heap figures were not separately collected (software-GL samples only; draw-call >80 warning documented). |
 
-`stage-12-rc2` is a verified release-candidate checkpoint, not human aesthetic
-or real-GPU sign-off. Do not merge to main on the basis of automated gates
-alone. `stage-12-rc1` (`c871110`) and `stage-11` (`2785249`) remain preserved.
+`stage-12-rc2` was manually accepted for project handoff and merged into `main`
+through PR #1 on 2026-12-16. `stage-12-rc1` (`c871110`) and `stage-11`
+(`2785249`) remain preserved.
