@@ -57,7 +57,9 @@ export function propRenderParts(prop: WorldPropDescriptor): readonly PropPart[] 
       ]
     case 'barrel':
       return [
-        cylinderPart(x, bottom + (height - 0.08) / 2, z, hw, Math.max(0.08, height - 0.08), color),
+        // Inset body so hoops and top rim stand proud instead of sharing a
+        // coplanar curved surface with the body (which caused z-fighting).
+        cylinderPart(x, bottom + (height - 0.08) / 2, z, hw * 0.9, Math.max(0.08, height - 0.08), color),
         cylinderPart(x, bottom + 0.32, z, hw, 0.06, accent),
         cylinderPart(x, prop.top - 0.04, z, hw, 0.08, accent),
       ]
@@ -139,9 +141,8 @@ export function propRenderParts(prop: WorldPropDescriptor): readonly PropPart[] 
       ]
     case 'gardensign':
       return [
-        boxPart(x, bottom + 0.7, z, 0.12, 1.4, 0.12, color),
+        boxPart(x, bottom + 0.645, z, 0.1, 1.29, 0.1, color),
         boxPart(x, bottom + 1.6, z, 0.12, 0.62, hd * 2 - 0.05, accent),
-        boxPart(x, bottom + 1.6, z + hd * 0.2, 0.14, 0.2, 0.2, artPalette.leaf),
       ]
     case 'trellispost':
       return [

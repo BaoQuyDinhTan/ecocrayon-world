@@ -17,7 +17,7 @@ export function Gallery() {
           <Box position={[0, 3.08, 0]} scale={[rect.hw * 2 + 0.5, 0.24, rect.hd * 2 + 0.5]} color={artPalette.leafDark} />
           <Box position={[0, 3.28, 0]} scale={[rect.hw * 2 + 0.2, 0.16, rect.hd * 2 + 0.2]} color={artPalette.roofDark} />
           {/* entrance lintel and column capitals frame the doorway */}
-          <Box position={[rect.hw + 0.24, 3.08, 1.9]} scale={[0.62, 0.24, 2.95]} color={artPalette.plasterCool} />
+          <Box position={[rect.hw + 0.24, 2.88, 1.9]} scale={[0.62, 0.16, 2.95]} color={artPalette.plasterCool} />
           <Box position={[rect.hw + 0.26, 3.22, 1.9]} scale={[0.72, 0.12, 3.1]} color={artPalette.timberLight} />
           <Box position={[rect.hw + 0.12, 2.74, 1.9]} scale={[0.24, 0.24, 2.45]} color={artPalette.leafDark} />
           {[0.78, 1.24, 1.7, 2.16, 2.62, 3.02].map((z, index) => (

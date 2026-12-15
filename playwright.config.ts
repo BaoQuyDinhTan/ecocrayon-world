@@ -8,7 +8,18 @@ export default defineConfig({
   workers: 1,
   retries: process.env.CI ? 1 : 0,
   reporter: [['list'], ['html', { open: 'never' }]],
-  use: { reducedMotion: 'reduce', trace: 'retain-on-failure' },
+  use: {
+    reducedMotion: 'reduce',
+    trace: 'retain-on-failure',
+    ...(process.env.ECOCRAYON_CHROMIUM_CHANNEL
+      ? {
+          launchOptions: {
+            channel: process.env.ECOCRAYON_CHROMIUM_CHANNEL,
+            args: ['--use-gl=angle', '--use-angle=gl', '--enable-gpu', '--ignore-gpu-blocklist'],
+          },
+        }
+      : {}),
+  },
   projects: [
     {
       name: 'chromium-hooks',

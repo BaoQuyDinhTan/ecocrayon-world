@@ -79,13 +79,13 @@ export function Garden() {
           {[-1.3, -0.55, 0.55, 1.3].map((z, index) => (
             <group key={z}>
               <Sphere
-                position={[GARDEN_ARCH_BOX.position[0] - gardenRect.x - 0.22, 2.92 - Math.abs(z) * 0.06, z]}
+                position={[GARDEN_ARCH_BOX.position[0] - gardenRect.x - 0.22, 3.06 - Math.abs(z) * 0.035, z]}
                 scale={[0.22, 0.16, 0.24]}
                 color={index % 2 === 0 ? artPalette.leaf : artPalette.leafLight}
               />
               {index % 2 === 0 && (
                 <Sphere
-                  position={[GARDEN_ARCH_BOX.position[0] - gardenRect.x - 0.34, 2.86, z + 0.12]}
+                  position={[GARDEN_ARCH_BOX.position[0] - gardenRect.x - 0.34, 3.0, z + 0.12]}
                   scale={[0.09, 0.09, 0.09]}
                   color={artPalette.flowerPink}
                 />

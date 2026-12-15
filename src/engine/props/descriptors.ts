@@ -378,13 +378,26 @@ function faceBoxPart(
 
 function doorParts(door: VillageDoorDescriptor): readonly PropPart[] {
   const along = door.normal.x !== 0 ? door.face.z : door.face.x
+  const width = door.width
+  const height = door.height
+  const jamb = 0.14
+  const frameDepth = 0.18
+  const frameOffset = -0.01
   return [
-    faceBoxPart(door.face, door.normal, along, door.height / 2, -0.01, 0.18, door.width + 0.28, door.height + 0.16, artPalette.timberDark),
-    faceBoxPart(door.face, door.normal, along, door.height / 2, 0.01, 0.14, door.width, door.height, artPalette.timber),
-    faceBoxPart(door.face, door.normal, along, door.height * 0.26, 0.057, 0.02, door.width * 0.64, door.height * 0.24, artPalette.timberLight),
-    faceBoxPart(door.face, door.normal, along, door.height * 0.72, 0.057, 0.02, door.width * 0.5, door.height * 0.2, artPalette.glassDark),
-    faceBoxPart(door.face, door.normal, along, door.height * 0.72, 0.062, 0.024, door.width * 0.04, door.height * 0.2, artPalette.cream),
-    faceBoxPart(door.face, door.normal, along + door.width * 0.3, door.height * 0.48, 0.06, 0.036, 0.08, 0.08, artPalette.sun),
+    // Border frame (two jambs, lintel and sill) at the original outer depth.
+    faceBoxPart(door.face, door.normal, along - width / 2 - jamb / 2, height / 2, frameOffset, frameDepth, jamb, height + 0.16, artPalette.timberDark),
+    faceBoxPart(door.face, door.normal, along + width / 2 + jamb / 2, height / 2, frameOffset, frameDepth, jamb, height + 0.16, artPalette.timberDark),
+    faceBoxPart(door.face, door.normal, along, height + 0.04, frameOffset, frameDepth, width, 0.08, artPalette.timberDark),
+    faceBoxPart(door.face, door.normal, along, -0.04, frameOffset, frameDepth, width, 0.08, artPalette.timberDark),
+    // Leaf is recessed 3 cm behind the frame border.
+    faceBoxPart(door.face, door.normal, along, height / 2, -0.02, 0.14, width, height, artPalette.timber),
+    // Raised lower wood panel and upper glazed panel, 2 cm proud of the leaf.
+    faceBoxPart(door.face, door.normal, along, height * 0.26, 0.055, 0.03, width * 0.64, height * 0.24, artPalette.timberLight),
+    faceBoxPart(door.face, door.normal, along, height * 0.72, 0.055, 0.03, width * 0.5, height * 0.2, artPalette.glassDark),
+    faceBoxPart(door.face, door.normal, along, height * 0.72, 0.068, 0.024, width * 0.04, height * 0.16, artPalette.cream),
+    // Handle sits proud on the leaf and shares the frame's outer depth only
+    // where it does not overlap any frame strip.
+    faceBoxPart(door.face, door.normal, along + width * 0.3, height * 0.48, 0.065, 0.03, 0.08, 0.08, artPalette.sun),
   ]
 }
 
@@ -397,10 +410,12 @@ function windowParts(
   width: number,
 ): readonly PropPart[] {
   return [
+    // Recessed frame, glass then two staggered mullions: every visible layer
+    // is separated in depth so panes and crossbars never z-fight.
     faceBoxPart(face, normal, along, y, -0.04, 0.11, width + 0.16, height + 0.16, artPalette.timberDark),
-    faceBoxPart(face, normal, along, y, 0.045, 0.06, width, height, artPalette.glass),
-    faceBoxPart(face, normal, along, y, 0.067, 0.022, 0.07, height, artPalette.cream),
-    faceBoxPart(face, normal, along, y, 0.067, 0.022, width, 0.065, artPalette.cream),
+    faceBoxPart(face, normal, along, y, 0.02, 0.06, width, height, artPalette.glass),
+    faceBoxPart(face, normal, along, y, 0.051, 0.02, 0.07, height - 0.04, artPalette.cream),
+    faceBoxPart(face, normal, along, y, 0.063, 0.018, width - 0.04, 0.065, artPalette.cream),
     faceBoxPart(face, normal, along, y + height / 2 + 0.02, -0.03, 0.2, width + 0.24, 0.1, artPalette.timberDark),
     faceBoxPart(face, normal, along, y - height / 2 - 0.08, -0.03, 0.22, width + 0.24, 0.1, artPalette.timber),
   ]
@@ -488,8 +503,10 @@ export const AUTHORED_ATTACHMENTS: readonly AuthoredAttachment[] = [
     'village.gallery.frame',
     'gallery',
     [
-      boxPart(-12.92, 3.05, -4.25, 0.14, 0.42, 2.95, artPalette.timberDark),
-      boxPart(-12.92, 0.55, -4.25, 0.14, 0.42, 2.95, artPalette.timberDark),
+      // Horizontal bars are inset 1 cm in X from the full-height corner posts
+      // so the overlapping corner volumes have no coplanar outer faces.
+      boxPart(-12.92, 3.05, -4.25, 0.12, 0.42, 2.95, artPalette.timberDark),
+      boxPart(-12.92, 0.55, -4.25, 0.12, 0.42, 2.95, artPalette.timberDark),
       boxPart(-12.92, 1.8, -5.7, 0.14, 2.95, 0.42, artPalette.timberDark),
       boxPart(-12.92, 1.8, -2.8, 0.14, 2.95, 0.42, artPalette.timberDark),
       boxPart(-12.98, 1.8, -4.25, 0.1, 2.55, 2.55, artPalette.cream),

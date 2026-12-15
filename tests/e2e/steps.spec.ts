@@ -56,9 +56,22 @@ function promptText(page: Page): Promise<string> {
 }
 
 async function expectPrompt(page: Page, text: string): Promise<void> {
-  await expect.poll(() => promptText(page), {
-    message: `expected interaction prompt "${text}"`,
-  }).toContain(text)
+  try {
+    await expect.poll(() => promptText(page), {
+      message: `expected interaction prompt "${text}"`,
+    }).toContain(text)
+  } catch (error) {
+    const diagnostic = await page.evaluate(() => {
+      const api = window.__ECOCRAYON__
+      return {
+        pose: api?.playerPosition() ?? null,
+        playerYaw: api?.playerYaw() ?? null,
+        cameraYaw: api?.cameraYaw() ?? null,
+        prompt: document.querySelector('.hud-interact')?.textContent ?? '',
+      }
+    })
+    throw new Error(`missing prompt "${text}" at ${JSON.stringify(diagnostic)}`, { cause: error })
+  }
 }
 
 function playerPosition(page: Page) {
@@ -160,12 +173,10 @@ test.describe('step traversal', () => {
   })
 
   test('factory door stack lifts both risers and keeps saved ground y', async ({ page }) => {
-    await seedSave(page, factoryReadySave())
+    const staged = factoryReadySave()
+    staged.world.positions.village = { x: FACTORY_APPROACH.x, y: 0, z: FACTORY_APPROACH.z }
+    await seedSave(page, staged)
     await continueFromTitle(page)
-
-    await walkTo(page, { x: 7, z: 5 })
-    await walkTo(page, FACTORY_APPROACH)
-    await walkTo(page, { x: FACTORY_STEP.face.x, z: FACTORY_STEP.face.z - 2.2 })
     await startContactRecorder(page, VILLAGE_MODEL.solids)
 
     await driveToward(page, { x: FACTORY_STEP.face.x, z: FACTORY_STEP.face.z + 1 }, { maxFrames: 75, stopOnStall: 8 })

@@ -37,8 +37,8 @@ npm run preview -- --outDir dist-e2e --port 4173 --host 127.0.0.1
 
 | Step | Where | Action | Expected |
 |---|---|---|---|
-| 1 | Title | Read the cover; press **Bắt đầu** | Title/cover, no clipped text, one primary action |
-| 2 | Avatar | Type a name (e.g. `Bin`), choose a preset, press **Vào làng** | Name and avatar persist; tutorial starts |
+| 1 | Title | Read the cover; press **Bắt đầu** on a clean browser. With an existing profile, verify **Tiếp tục** resumes and **Chơi ván mới** opens avatar setup | No clipped text; Continue preserves the existing save; New Game allows reselecting name/avatar; Back keeps the old save and returns to Title |
+| 2 | Avatar | Type a name (e.g. `Bin`), choose a preset, press **Vào làng**. On New Game/restart the previous name/preset is prefilled and editable | Name and avatar persist; a New Game/restart clears progress and paintings, keeps sound/motion/camera settings, and starts the tutorial; Back preserves the old save |
 | 3 | Tutorial | Advance three cards with **Tiếp theo** / **Đã hiểu** | Tutorial closes; plaza HUD is visible |
 | 4 | Plaza → School | Walk to the school, press **E** | School panel opens |
 | 5 | School | Lesson 1: choose the carrot. Lesson 2: click a wrong colour (fill returns to outline, retry shown), then orange. Lesson 3: choose the carrot shape | Each correct answer grants 2 stars; feedback is visible; focus moves to each new lesson and completion; all three grant the seed and the Scholar badge |
@@ -53,7 +53,7 @@ npm run preview -- --outDir dist-e2e --port 4173 --host 127.0.0.1
 | 14 | Pause | Press **Tạm dừng** → **Ghi công** | Credits show the registry IDs, authors, licences and sources; first view sets `creditsSeen` once |
 | 15 | Pause | **Thành tích** and **Giấy chứng nhận** | Five badges with approved names; certificate is readable; no clipped text |
 | 16 | Revisit | School/garden/factory/studio: choose **Luyện tập**, replay, exit with **Thoát luyện tập**. Completed gallery: press **E** at `Tham quan phòng tranh` | Practice zones restore pose and keep durable save byte-identical; gallery opens the read-only visitor wall with no practice choice, hang form or durable write |
-| 17 | Reset | Settings → **Bắt đầu lại** → **Xác nhận** | Fresh save, plaza, painting key cleared |
+| 17 | Reset | Settings → **Bắt đầu lại** → **Xác nhận**; verify prefilled avatar setup opens; **Quay lại** returns to Title with the old save/paintings intact (press **Chơi ván mới** again or reopen Settings → **Bắt đầu lại** to reselect), then reselect and submit | Fresh save at the plaza with the newly chosen name/avatar; painting key cleared; settings preserved |
 
 ### Expected reward/progression table
 
@@ -77,8 +77,11 @@ also review the 640×360 capture as a 200% check. Record any new cosmetic issue 
 `docs/design/VISUAL-DEBT.md`; do not reopen approved gameplay.
 
 - [ ] **Title/avatar/tutorial:** cover composition, readable Vietnamese
-      diacritics, one primary action, no clipping, focus visible.
-- [ ] **Plaza/HUD:** refined child avatar; one dominant sun-paper objective,
+      diacritics; one primary action (Continue or Start) with a clear secondary
+      New Game action when a profile exists; avatar form prefilled on New Game,
+      no clipping, focus visible.
+- [ ] **Plaza/HUD:** refined child avatar with connected hips/torso/legs,
+      full hair silhouette under every hat, grounded idle/walk; one dominant sun-paper objective,
       grouped 56 px action toolbar, quieter player/rewards/map/controls, station
       glyphs in the factory rail; no overlap or clipped text at either size.
 - [ ] **School:** classroom-board header; one sequential lesson at a time
@@ -87,15 +90,19 @@ also review the 640×360 capture as a 200% check. Record any new cosmetic issue 
       (snaps under reduced motion), correct orange reveals the happy face;
       focus moves visibly to each new lesson and the completion status; seed/
       badge hand-off; close always reachable.
-- [ ] **Garden:** `KHU VƯỜN` signs, arbor/vines, gate, bed, can, watering
-      feedback, harvest, inventory; prompts do not overlap the HUD.
-- [ ] **Factory:** `XƯỞNG BÚT MÀU` sign and facade; opaque ceiling/beams/
+- [ ] **Garden:** `KHU VƯỜN` arch and signpost typography and clean post/board
+      join, arbor/vines, gate, bed, can, watering feedback, harvest, inventory;
+      prompts do not overlap the HUD.
+- [ ] **Factory:** `XƯỞNG BÚT MÀU` sign and facade; clean door frame/panel/
+      handle, roof-deck/parapet seat, string-course corners and pilasters,
+      inset barrel body with readable hoops; opaque ceiling/beams/
       skylights and closed wall above the exit door (no sky from inside); eight
       stations with compact 3D beacons and no persistent labels; left
       contextual eight-row process rail with glyphs/checks/education line;
       prompt, dry bar, mix colours; camera stays inside across 360°.
-- [ ] **Studio:** `XƯỞNG VẼ` facade; wooden-framed canvas ≥640×427 at 720p and
-      900×600 at 1080p; 18 rem rail (19 rem at 1920); labelled 4×2 colours with
+- [ ] **Studio:** `XƯỞNG VẼ` facade and clean door layers; wooden-framed canvas
+      ≥640×427 at 720p and 900×600 at 1080p; 19 rem rail at both sizes with
+      readable group/swatch/brush/action/hint/status text; labelled 4×2 colours with
       clear selected check; brush dots/labels; eraser/undo/two-step Clear;
       pinned Save/Close footer visible at 720p without scrolling; 56 px
       targets; keyboard stamp.
@@ -109,8 +116,8 @@ also review the 640×360 capture as a 200% check. Record any new cosmetic issue 
 - [ ] **Pause/settings/bag/credits/practice choice:** hierarchy, focus, close,
       credits list readable and scrollable; reduced-motion path stable.
 - [ ] **Both sizes:** no horizontal scroll, no overlap, no untranslated text,
-      no broken images/placeholders in shipped screens; review the E01–E14
-      before/after matrix and the E07/H1 frame sequences under
+      no broken images/placeholders in shipped screens; review the E01–E14 and
+      post-RC before/after matrices and orbit/walk frame sequences under
       `docs/design/evidence/stage11/`.
 
 Screenshot evidence:
@@ -121,6 +128,13 @@ Screenshot evidence:
   `docs/design/evidence/stage10/` (9 captures:
   `after-pause-1280/1920`, `after-credits-1280/1920/640`,
   `after-achievements-1280/1920`, `after-certificate-1280/1920`)
+- Stage 11 post-RC human-acceptance fixes:
+  `docs/design/evidence/stage11/before/postrc/` (42 PNGs) and
+  `docs/design/evidence/stage11/after/postrc/` (72 PNGs: character
+  front/side/rear-3/4 idle+walk, school front/side/rear, garden signpost/arch,
+  factory/studio door/barrel/corner, studio UI, restart/Continue flow, all at
+  1280×720 and 1920×1080; plus 24 `after/postrc/sequences/{factory-orbit,
+  studio-door-orbit}-*` six-frame camera-motion frames)
 
 The new captures are a review aid, not a replacement for the human pass.
 
@@ -157,8 +171,9 @@ The new captures are a review aid, not a replacement for the human pass.
 - [ ] Reload mid-factory: scene and fixed step prefix survive.
 - [ ] Painting metadata survives reload; image data stays in
       `ecocrayon-paintings-v1`, never in `ecocrayon-save`.
-- [ ] Reset returns to the plaza, starts a fresh save and clears the painting
-      key.
+- [ ] Reset opens prefilled avatar setup; Back/Quay lại preserves the old save
+      and painting key; confirming with reselected name/avatar returns to the
+      plaza with a fresh save, preserved settings, and the painting key cleared.
 - [ ] Invalid/unknown saves fall back to a fresh save without throwing.
 - [ ] Practice leaves the durable save byte-identical for all gameplay fields;
       explicit settings changes are allowed. Completed gallery revisits open a
@@ -197,8 +212,8 @@ keys or writes the save.
 
 ## 6. Known limitations and remaining optimization debt
 
-- **Draw calls:** the Stage 11 final sample records 108 village / 101 factory,
-  above the 80-call warning. Accepted for the pitch demo; candidate reductions
+- **Draw calls:** the post-RC final sample records 106 village / 101 factory
+  (47,326 / 7,970 visible triangles), above the 80-call warning. Accepted for the pitch demo; candidate reductions
   are atlasing sign/mural textures, more static batching and simpler player
   detail meshes. CI warns, never fails, and real-GPU certification still needs
   the reference-machine measurement in §5.
@@ -223,7 +238,7 @@ keys or writes the save.
 
 | Area | How verified | Status |
 |---|---|---|
-| Automated gates | `npm run verify`, `npx playwright test`, `npm run audit:assets`, `npm run check:bundle`, `git diff --check` | Green: 78 files / 857 tests; 47/47 E2E in 28.2 min; audit 0 errors; production bundle 387.6 kB gzip; diff clean |
+| Automated gates | `NODE_OPTIONS=--no-experimental-webstorage npm run verify`, `npx playwright test`, `npm run audit:assets`, `npm run check:bundle`, `git diff --check` | Green on post-RC final source: 80 files / 875 tests; 48/48 E2E in 13.8 min; coverage 99.1/96.83/100/99.86; audit 0 errors; production bundle 389.3 kB gzip; diff clean (human sign-off still separate) |
 | Human aesthetics | §3 checklist at 1280×720 and 1920×1080 | **Requires your approval** |
 | Real-hardware performance | §5 on the reference machine | **Not certified** |
 
@@ -234,17 +249,17 @@ candidate, not the human aesthetic or real-GPU sign-off requested here.
 
 ## 8. Stage 11 human testing route (one pass)
 
-1. Open the production demo at 1280×720 and repeat at 1920×1080. Confirm the refined child avatar (warm face/hair, leaf/cloud/sun hat, apron pocket/crayons, back pigment patch, rounded shoes, grounded walk) and calmer HUD hierarchy: one warm objective bar, grouped action toolbar, quieter map/controls.
-2. Title → avatar → tutorial → walk to the School. Walk into the entrance step: the avatar should step up/over the riser without sinking; open the School.
+1. Open the production demo at 1280×720 and repeat at 1920×1080. Confirm the refined child avatar (full hair shell/fringe under leaf/cloud/sun hats, connected shirt/hips/shorts/legs, apron pocket/crayons, back pigment patch, rounded shoes, grounded idle/walk) and calmer HUD hierarchy: one warm objective bar, grouped action toolbar, quieter map/controls. Compare `before/postrc/character` and `after/postrc/character`.
+2. Title → avatar → tutorial → walk to the School. With an existing profile, check Continue vs Chơi ván mới, Back preserving the save, and Settings restart routing through avatar selection. Walk into the entrance step: the avatar should step up/over the riser without sinking; open the School.
 3. School: confirm only one lesson is visible, progress reads `Bài 1/3`, audio plays the carrot pronunciation (if available), answer the English word, click Next, fill the uncoloured carrot by clicking Cam, click Next, choose the carrot silhouette (no visible answer names), finish, see the completion stamp and close.
-4. Leave School; view the school from the path: the closed front/back gables, soffit, circular attic window and `LỚP HỌC` signboard should be visible; windows should show pale-blue glass with cream crossbars, not solid dark slabs.
-5. Enter the Garden via the gate; check the pitched green arbor, vines and `KHU VƯỜN` signs on the arch and signpost. Walk into the watering can/bed/fence: the avatar stops/slides outside them; plant, water three times, harvest using the bed/can prompts; leave via the north dogleg.
-6. Walk to the Factory; check the `XƯỞNG BÚT MÀU` signboard, cream string course, pilasters/downpipes and banded chimney. Test sprinting diagonally into the exterior crate/barrel and doorway step; enter. Inside, rotate the camera 360° at the door, corners and stations: the camera must stay inside the room, below the opaque ceiling/beams/skylights and never show the exterior void/sky. Confirm no floating station labels obscure the machines; the left `Quy trình 8 bước` rail uses station glyphs with check marks, highlights the current station and shows its short education line while all eight steps work.
+4. Leave School; view the school from the front, side/east and rear: the Z-ridge roof must sit flush on the closed front/back gable triangles with no sky gaps, floating slabs, gaps at the eaves or rear protrusions; check the circular attic window layers and roof-anchored flagpole. Windows should show pale-blue glass with cream crossbars, not solid dark slabs.
+5. Enter the Garden via the gate; check the pitched green arbor, vines and `KHU VƯỜN` typed signs on the arch and signpost (clear post/panel join, no protruding green dot/flicker, uniform readable heavy lettering with Vietnamese diacritics, foliage clear of the board). Walk into the watering can/bed/fence: the avatar stops/slides outside them; plant, water three times, harvest using the bed/can prompts; leave via the north dogleg.
+6. Walk to the Factory; check the `XƯỞNG BÚT MÀU` signboard, cream string course corners, pilasters/downpipes and banded chimney while orbiting the camera: no z-fighting at door frame/panel/handle, roof parapets, trim corners or the barrel body/hoops. Test sprinting diagonally into the exterior crate/barrel and doorway step; enter. Inside, rotate the camera 360° at the door, corners and stations: the camera must stay inside the room, below the opaque ceiling/beams/skylights and never show the exterior void/sky. Confirm no floating station labels obscure the machines; the left `Quy trình 8 bước` rail uses station glyphs with check marks, highlights the current station and shows its short education line while all eight steps work.
 7. Complete the eight factory steps, return to the plaza; check the factory exterior roof/wall shell and step.
-8. Check the `XƯỞNG VẼ` signboard, fascia and wax-colour pennants, then enter the Studio. Confirm the wooden-framed canvas is at least 640×427 at 720p and 900×600 at 1920×1080, the 18 rem rail (19 rem at 1920) groups Màu sáp / Cỡ cọ / Công cụ, labelled 4×2 swatches show a clear check on the selected colour, brush dots/labels and eraser active state work, and the save/close footer is fully visible without scrolling at 720p. Draw with mouse and keyboard arrows + Space; test undo, clear confirmation and save success/failure; confirm the painting appears.
+8. Check the `XƯỞNG VẼ` signboard, clean door frame/panel/handle, fascia and wax-colour pennants, then enter the Studio. Confirm the wooden-framed canvas is at least 640×427 at 720p and 900×600 at 1920×1080, the 19 rem rail at both sizes groups Màu sáp / Cỡ cọ / Công cụ with larger readable labels, labelled 4×2 swatches show a clear check on the selected colour, brush dots/labels and eraser active state work, and the save/close footer is fully visible without scrolling at 720p. Draw with mouse and keyboard arrows + Space; test undo, clear confirmation and save success/failure; confirm the painting appears.
 9. Walk to the Gallery; check the `PHÒNG TRANH` plaque, columns/frieze and large storybook mural. Confirm the warm exhibition wall, prominent player painting, ribbon/plaque and two clearly labelled sample frames with no duplicate “Tranh của em”; title and hang the painting, confirm the completion status and open the certificate.
 10. Revisit the completed Gallery: confirm the prompt says `Tham quan phòng tranh`, E opens a read-only visitor wall (no practice choice, no hang form, no `Luyện tập — không treo`), and the durable save/rewards do not change.
 11. Revisit another completed zone (e.g. School): practice choice, `Luyện tập`, exit pose restore and durable byte-identity still work.
-12. Pause → Settings → reset; verify fresh plaza/save; reload mid-zone and confirm saved progress; check reduced-motion path, console clean apart from the documented upstream THREE.Clock deprecation from @react-three/fiber 9.8.2, and both desktop sizes. Review the E01–E14 matrix and sequences in `docs/design/evidence/stage11/README.md`.
+12. Pause → Settings → reset: after Xác nhận, confirm avatar setup opens with the old name/preset prefilled and Back/Quay lại returns to Title with the old save/paintings preserved (press Chơi ván mới again or repeat Settings → Bắt đầu lại to resume reselection); then change name/preset and Vào làng to verify a fresh plaza/save with settings preserved and the painting key cleared. Reload mid-zone and confirm saved progress; check the reduced-motion path, console clean apart from the documented upstream THREE.Clock deprecation from @react-three/fiber 9.8.2, both desktop sizes, and the post-RC before/after evidence plus orbit sequences in `docs/design/evidence/stage11/README.md`.
 
 Record real GPU/FPS/heap numbers separately on the reference machine; automated software-GL results are not certification.

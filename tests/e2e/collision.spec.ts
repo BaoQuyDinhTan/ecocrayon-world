@@ -206,7 +206,9 @@ test.describe('collision', () => {
     await walkTo(page, { x: 8.3, z: -3 })
     await walkTo(page, GARDEN_GATE)
     await expectPrompt(page, COPY['prompt.garden'])
-    await walkTo(page, { x: 14.5, z: -2.4 })
+    // Stage far enough north-east of the can that even the walkTo radius leaves
+    // both horizontal and vertical components for a real diagonal sprint.
+    await walkTo(page, { x: 16, z: -2 })
 
     // Watering can: diagonal sprint into its authored circular solid.
     const can = await driveToward(page, GARDEN_CAN, { run: true, stopOnStall: 6 })
@@ -267,7 +269,7 @@ test.describe('collision', () => {
     expectContact(FACTORY_MODEL, 'factory.door', door.end)
     // The door leaf can nudge the body sideways by a few centimetres; two
     // real frames toward the leaf centre restore the 90° prompt cone.
-    await driveToward(page, { x: 0, z: 8 }, { maxFrames: 2, stopWithin: 0 })
+    await driveToward(page, { x: 0, z: 5 }, { maxFrames: 2, stopWithin: 0 })
     await expectPrompt(page, COPY['prompt.factory.exit'])
 
     const west = await driveToward(page, { x: -9, z: 0 }, { run: true, stopOnStall: 6 })

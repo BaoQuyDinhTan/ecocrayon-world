@@ -76,9 +76,11 @@ it.each(['button', 'Escape'])('returns from avatar setup via %s and restores foc
 })
 
 function expectTitle(action: string) {
-  const buttons = container.querySelectorAll('button')
-  expect(buttons).toHaveLength(1)
-  expect(buttons[0]?.textContent).toBe(action)
+  const buttons = Array.from(container.querySelectorAll('button'))
+  const expected = action === COPY['title.continue']
+    ? [COPY['title.continue'], COPY['title.newGame']]
+    : [action]
+  expect(buttons.map((button) => button.textContent)).toEqual(expected)
   expect(document.activeElement).toBe(buttons[0])
   expect(find('#title-heading').textContent).toBe('ECOCRAYON WORLD')
   expect(container.querySelectorAll('#title-heading span')).toHaveLength(2)
@@ -149,6 +151,52 @@ it('persists the chosen profile before displaying the HUD and resumes it after r
   expect(container.textContent).toContain('Bin')
   expect(find('[role="img"]').getAttribute('aria-label')).toBe('Nhân vật: Mặt trời')
   expect(localStorage.getItem('ecocrayon-save')).toBe(raw)
+})
+
+it('starts a fresh playthrough from New Game through avatar choice and keeps the save when backing out', async () => {
+  const previous = completedSave()
+  previous.player = { name: 'Bin', preset: 2 }
+  previous.settings = { muted: true, volume: 0.4, reducedMotion: true }
+  useGame.setState({ state: previous })
+  localStorage.setItem('ecocrayon-save', JSON.stringify({ state: previous, version: 1 }))
+  localStorage.setItem('ecocrayon-paintings-v1', 'image-bytes')
+  const saved = localStorage.getItem('ecocrayon-save')
+
+  await renderApp()
+  expectTitle(COPY['title.continue'])
+  clickButton('button', COPY['title.newGame'])
+  const name = find<HTMLInputElement>('input[type="text"]')
+  expect(name.value).toBe('Bin')
+  expect(find<HTMLInputElement>('input[type="radio"][value="2"]').checked).toBe(true)
+
+  clickButton('button', COPY['avatar.back'])
+  expectTitle(COPY['title.continue'])
+  expect(localStorage.getItem('ecocrayon-save')).toBe(saved)
+  expect(localStorage.getItem('ecocrayon-paintings-v1')).toBe('image-bytes')
+
+  clickButton('button', COPY['title.newGame'])
+  const nextName = find<HTMLInputElement>('input[type="text"]')
+  await act(async () => {
+    const inputSetter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
+    inputSetter?.call(nextName, 'Lan')
+    nextName.dispatchEvent(new Event('input', { bubbles: true }))
+    find<HTMLInputElement>('input[type="radio"][value="1"]').click()
+  })
+  await act(async () => find<HTMLButtonElement>('button[type="submit"]').click())
+
+  expect(useGame.getState().state).toMatchObject({
+    player: { name: 'Lan', preset: 1 },
+    settings: { muted: true, volume: 0.4, reducedMotion: true },
+    quest: { chapter: 'intro' },
+    paintings: [],
+    inventory: { seeds: 0, carrots: 0, crayonBoxes: 0, planted: false, waterings: 0 },
+    progress: { lessonsDone: [], factoryStepsDone: [] },
+    rewards: { stars: 0, greenPoints: 0, badges: [], awarded: [] },
+  })
+  expect(localStorage.getItem('ecocrayon-paintings-v1')).toBeNull()
+  expect(document.activeElement?.textContent).toBe(COPY['hud.plaza'])
+  expect(container.textContent).toContain('Lan')
+  expect(find('[role="img"]').getAttribute('aria-label')).toBe('Nhân vật: Mây xanh')
 })
 
 it('gives native avatar choices distinct portraits and marks the checked card', async () => {
@@ -371,14 +419,78 @@ it.each([true, false])('restarts the away-from-spawn pose with map visibility %s
   clickButton('[role="tab"]', COPY['settings.tabGame'])
   clickButton('[role="dialog"] button', COPY['settings.reset'])
   clickButton('[role="dialog"] button', COPY['settings.confirm'])
+  expect(find<HTMLInputElement>('input[type="text"]').value).toBe('Bin')
+  expect(useSession.getState().worldEpoch).toBe(epoch)
+  await act(async () => find<HTMLButtonElement>('button[type="submit"]').click())
   expect(useSession.getState().worldEpoch).toBe(epoch + 1)
-  expect(toggle.getAttribute('aria-pressed')).toBe(String(visible))
-  if (!visible) act(() => toggle.click())
+  const nextToggle = find<HTMLButtonElement>('.hud-actions [aria-pressed]')
+  expect(nextToggle.getAttribute('aria-pressed')).toBe(String(visible))
+  if (!visible) act(() => nextToggle.click())
   expect(markerTransform()).toBe('translate(48 38) rotate(0)')
 
   // No WebGL frame has run since restart. A subsequent sample must still be at spawn.
   advanceMapClock(100)
   expect(markerTransform()).toBe('translate(48 38) rotate(0)')
+})
+
+it('restarts from Settings only after avatar reselection and preserves the old save when backed out', async () => {
+  const previous = completedSave()
+  previous.player = { name: 'Bin', preset: 2 }
+  previous.settings = {
+    muted: true, volume: 0.35, reducedMotion: true,
+    camera: { mode: 'free-look', sensitivity: 1.6 },
+  }
+  useGame.setState({ state: previous })
+  localStorage.setItem('ecocrayon-save', JSON.stringify({ state: previous, version: 1 }))
+  localStorage.setItem('ecocrayon-paintings-v1', 'image-bytes')
+  const saved = localStorage.getItem('ecocrayon-save')
+  await renderApp()
+  clickButton('button', COPY['title.continue'])
+  expect(container.textContent).toContain('Bin')
+
+  clickButton('.hud-actions button', COPY['settings.title'])
+  clickButton('[role="tab"]', COPY['settings.tabGame'])
+  clickButton('[role="dialog"] button', COPY['settings.reset'])
+  clickButton('[role="dialog"] button', COPY['settings.confirm'])
+
+  expect(find('#avatar-heading').textContent).toBe(COPY['avatar.heading'])
+  expect(find<HTMLInputElement>('input[type="text"]').value).toBe('Bin')
+  expect(find<HTMLInputElement>('input[type="radio"][value="2"]').checked).toBe(true)
+  expect(localStorage.getItem('ecocrayon-save')).toBe(saved)
+  expect(localStorage.getItem('ecocrayon-paintings-v1')).toBe('image-bytes')
+
+  clickButton('button', COPY['avatar.back'])
+  expectTitle(COPY['title.continue'])
+  expect(localStorage.getItem('ecocrayon-save')).toBe(saved)
+  expect(localStorage.getItem('ecocrayon-paintings-v1')).toBe('image-bytes')
+  expect(useGame.getState().state.quest.chapter).toBe('complete')
+
+  clickButton('button', COPY['title.continue'])
+  clickButton('.hud-actions button', COPY['settings.title'])
+  clickButton('[role="tab"]', COPY['settings.tabGame'])
+  clickButton('[role="dialog"] button', COPY['settings.reset'])
+  clickButton('[role="dialog"] button', COPY['settings.confirm'])
+  const avatarName = find<HTMLInputElement>('input[type="text"]')
+  await act(async () => {
+    const inputSetter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
+    inputSetter?.call(avatarName, 'Minh')
+    avatarName.dispatchEvent(new Event('input', { bubbles: true }))
+    find<HTMLInputElement>('input[type="radio"][value="0"]').click()
+  })
+  await act(async () => find<HTMLButtonElement>('button[type="submit"]').click())
+
+  expect(useGame.getState().state).toMatchObject({
+    player: { name: 'Minh', preset: 0 },
+    settings: {
+      muted: true, volume: 0.35, reducedMotion: true,
+      camera: { mode: 'free-look', sensitivity: 1.6 },
+    },
+    quest: { chapter: 'intro' },
+    paintings: [],
+  })
+  expect(localStorage.getItem('ecocrayon-paintings-v1')).toBeNull()
+  expect(document.activeElement?.textContent).toBe(COPY['hud.plaza'])
+  expect(container.textContent).toContain('Minh')
 })
 
 function press(target: Element, key: string, options: KeyboardEventInit = {}) {

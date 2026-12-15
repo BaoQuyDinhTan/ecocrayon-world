@@ -20,8 +20,10 @@
   --notebook-radius-button: 14px;
   --notebook-radius-hud: 18px;
   --notebook-radius-panel: 24px;
-  font-family: "Nunito", "Trebuchet MS", system-ui, sans-serif;
+  --font-ui: "Nunito", "Baloo 2", "Quicksand", "Varela Round", "Trebuchet MS", "Adwaita Sans", "Noto Sans", system-ui, sans-serif;
+  font-family: var(--font-ui);
   line-height: 1.5;
+  text-rendering: optimizeLegibility;
 }
 
 * {

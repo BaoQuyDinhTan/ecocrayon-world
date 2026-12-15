@@ -3,6 +3,7 @@ import { artPalette } from '../../../theme'
 import { HERO_FOOTPRINTS } from '../../worldLayout'
 import { MERGED_MESHES } from './shared'
 import { Gable } from './Gable'
+import { SCHOOL_OCULUS as OCULUS, SCHOOL_ROOF, schoolRoofSlabs, schoolRoofTopY } from './schoolRoof'
 import { LandmarkSign } from '../signage'
 
 export function School() {
@@ -23,30 +24,40 @@ export function School() {
               <Box position={[side * (rect.hw - 0.07), 1.72, -rect.hd + 0.01]} scale={[0.18, 2.5, 0.08]} color={artPalette.plasterWarm} />
             </group>
           ))}
-          <Box position={[0, 2.92, rect.hd + 0.04]} scale={[7.0, 0.12, 0.1]} color={artPalette.plasterCool} />
-          {/* circular attic window in the front gable */}
-          <Cylinder position={[0, 3.52, 2.52]} rotation={[Math.PI / 2, 0, 0]} scale={[0.34, 0.08, 0.34]} color={artPalette.timberDark} />
-          <Cylinder position={[0, 3.52, 2.57]} rotation={[Math.PI / 2, 0, 0]} scale={[0.25, 0.05, 0.25]} color={artPalette.glass} />
-          <Box position={[0, 3.52, 2.605]} scale={[0.5, 0.045, 0.035]} color={artPalette.cream} />
-          <Box position={[0, 3.52, 2.61]} scale={[0.045, 0.5, 0.035]} color={artPalette.cream} />
+          <Box position={[0, 2.92, rect.hd + 0.04]} scale={[7.12, 0.12, 0.1]} color={artPalette.plasterCool} />
+          {/* circular attic window in the front gable: each layer overlaps the
+              one behind it, with offset outer faces so nothing floats or z-fights */}
+          <Cylinder position={[0, 3.52, OCULUS.frame.z]} rotation={[Math.PI / 2, 0, 0]} scale={[0.34, OCULUS.frame.depth, 0.34]} color={artPalette.timberDark} />
+          <Cylinder position={[0, 3.52, OCULUS.glass.z]} rotation={[Math.PI / 2, 0, 0]} scale={[0.25, OCULUS.glass.depth, 0.25]} color={artPalette.glass} />
+          <Box position={[0, 3.52, OCULUS.horizontalBar.z]} scale={[0.5, 0.045, OCULUS.horizontalBar.depth]} color={artPalette.cream} />
+          <Box position={[0, 3.52, OCULUS.verticalBar.z]} scale={[0.045, 0.5, OCULUS.verticalBar.depth]} color={artPalette.cream} />
 
-          {/* two gabled roof planes with a ridge and a bell tower */}
-          <Box position={[0, 3.88, 1.38]} rotation={[0.62, 0, 0]} scale={[7.7, 0.2, 3.2]} color={artPalette.roof} />
-          <Box position={[0, 3.88, -1.38]} rotation={[-0.62, 0, 0]} scale={[7.7, 0.2, 3.2]} color={artPalette.roofDark} />
-          <Box position={[0, 4.51, 0]} scale={[7.8, 0.16, 0.26]} color={artPalette.roofDark} />
-          <Box position={[0, 3.02, 2.52]} scale={[7.9, 0.12, 0.24]} color={artPalette.timberDark} />
-          <Box position={[0, 3.02, -2.52]} scale={[7.9, 0.12, 0.24]} color={artPalette.timberDark} />
-          {/* closed attic: soffit under the eaves and plaster gable ends */}
-          <Box position={[0, 3.02, 0]} scale={[7.0, 0.1, 4.9]} color={artPalette.plasterWarm} />
+          {/* two roof planes pitched from the gable slopes, with a ridge cap
+              running front-to-back and real eaves over the side walls */}
+          {schoolRoofSlabs().map((slab) => (
+            <Box
+              key={slab.side}
+              position={slab.position}
+              rotation={[0, 0, slab.rotationZ]}
+              scale={slab.size}
+              color={artPalette.roof}
+            />
+          ))}
+          <Box
+            position={[0, schoolRoofTopY(0) + 0.02, 0]}
+            scale={[0.34, 0.18, (SCHOOL_ROOF.halfDepth + SCHOOL_ROOF.gableOverhang) * 2 + 0.12]}
+            color={artPalette.roofDark}
+          />
 
+          {/* bell tower centered on the ridge */}
           <Box position={[0, 4.3, -1]} scale={[1.55, 2.1, 1.55]} color={artPalette.plasterWarm} />
           <Box position={[0, 4.7, -0.2]} scale={[0.72, 1.05, 0.12]} color={artPalette.ink} />
           <Cylinder position={[0, 4.33, -0.13]} scale={[0.18, 0.16, 0.18]} color={artPalette.sun} />
           <Cone position={[0, 5.8, -1]} rotation={[0, Math.PI / 4, 0]} scale={[1.2, 0.95, 1.2]} color={artPalette.roof} />
           <Cylinder position={[0, 6.38, -1]} scale={[0.05, 0.22, 0.05]} color={artPalette.ink} />
-          <Cylinder position={[-2.9, 4.95, -1.5]} scale={[0.05, 1.7, 0.05]} color={artPalette.timberDark} />
-          <Box position={[-2.55, 5.6, -1.5]} scale={[0.7, 0.38, 0.04]} color={artPalette.sun} />
-          <Sphere position={[-2.9, 5.83, -1.5]} scale={[0.09, 0.09, 0.09]} color={artPalette.leaf} />
+          <Cylinder position={[-2.9, schoolRoofTopY(2.9) + 0.805, -1.5]} scale={[0.05, 1.85, 0.05]} color={artPalette.timberDark} />
+          <Box position={[-2.55, schoolRoofTopY(2.9) + 1.53, -1.5]} scale={[0.68, 0.38, 0.04]} color={artPalette.sun} />
+          <Sphere position={[-2.9, schoolRoofTopY(2.9) + 1.74, -1.5]} scale={[0.09, 0.09, 0.09]} color={artPalette.leaf} />
 
         </>
       )}

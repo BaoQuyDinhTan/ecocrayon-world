@@ -439,7 +439,7 @@ test.describe('studio', () => {
     const rail = dialog.locator('.studio-rail')
 
     for (const [width, height, minWidth, minHeight, railWidth] of [
-      [1280, 720, 640, 427, 18 * 16],
+      [1280, 720, 640, 427, 19 * 16],
       [1920, 1080, 900, 600, 19 * 16],
     ] as const) {
       await page.setViewportSize({ width, height })
@@ -457,6 +457,27 @@ test.describe('studio', () => {
       const railBox = await rail.boundingBox()
       expect(railBox).not.toBeNull()
       expect(Math.abs(railBox!.width - railWidth)).toBeLessThanOrEqual(2)
+
+      const fontSizes = await dialog.evaluate((element) => {
+        const size = (selector: string) => {
+          const node = element.querySelector(selector)
+          return node ? Number.parseFloat(getComputedStyle(node).fontSize) : 0
+        }
+        return {
+          group: size('.studio-tool-group h3'),
+          swatch: size('.studio-swatch-name'),
+          brush: size('.studio-brush'),
+          action: size('.studio-actions button'),
+          hint: size('.studio-hint'),
+          status: size('.studio-status'),
+        }
+      })
+      expect(fontSizes.group).toBeGreaterThanOrEqual(12.5)
+      expect(fontSizes.swatch).toBeGreaterThanOrEqual(11.5)
+      expect(fontSizes.brush).toBeGreaterThanOrEqual(12)
+      expect(fontSizes.action).toBeGreaterThanOrEqual(13)
+      expect(fontSizes.hint).toBeGreaterThanOrEqual(14)
+      expect(fontSizes.status).toBeGreaterThanOrEqual(15)
 
       const saveBox = await save.boundingBox()
       expect(saveBox).not.toBeNull()

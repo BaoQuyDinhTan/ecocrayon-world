@@ -3,6 +3,8 @@ import { artPalette } from '../../../theme'
 import { HERO_FOOTPRINTS } from '../../worldLayout'
 import { MERGED_MESHES } from './shared'
 import { LandmarkSign } from '../signage'
+import { FACTORY_ROOF, factoryParapets } from './factoryRoof'
+import { factoryTrimBoxes } from './factoryTrim'
 
 export function Factory() {
   const rect = HERO_FOOTPRINTS.factory
@@ -14,21 +16,17 @@ export function Factory() {
           <Box position={[0, 0.16, 0]} scale={[rect.hw * 2 + 0.5, 0.32, rect.hd * 2 + 0.5]} color={artPalette.stone} />
           <Box position={[0, 2, 0]} scale={[rect.hw * 2, 4, rect.hd * 2]} color={artPalette.plasterWarm} />
           <Box position={[0, 0.58, 0]} scale={[rect.hw * 2 + 0.08, 0.75, rect.hd * 2 + 0.08]} color={artPalette.timberDark} />
-          <Box position={[0, 4.02, 0]} scale={[rect.hw * 2 + 0.55, 0.14, rect.hd * 2 + 0.55]} color={artPalette.roofDark} />
+          <Box position={[0, FACTORY_ROOF.deckY, 0]} scale={[rect.hw * 2 + 0.55, FACTORY_ROOF.deckHeight, rect.hd * 2 + 0.55]} color={artPalette.roofDark} />
           <Box position={[0, 3.9, 0]} scale={[rect.hw * 2 + 0.35, 0.12, rect.hd * 2 + 0.35]} color={artPalette.ink} />
-          <Box position={[0, 4.18, rect.hd + 0.1]} scale={[rect.hw * 2 + 0.55, 0.4, 0.28]} color={artPalette.roofDark} />
-          <Box position={[0, 4.18, -rect.hd - 0.1]} scale={[rect.hw * 2 + 0.55, 0.4, 0.28]} color={artPalette.roofDark} />
-          <Box position={[rect.hw + 0.1, 4.18, 0]} scale={[0.28, 0.4, rect.hd * 2]} color={artPalette.roofDark} />
-          <Box position={[-rect.hw - 0.1, 4.18, 0]} scale={[0.28, 0.4, rect.hd * 2]} color={artPalette.roofDark} />
+          {factoryParapets(rect).map((part) => (
+            <Box key={part.id} position={part.position} scale={part.scale} color={artPalette.roofDark} />
+          ))}
           {/* cream string course, corner pilasters and downpipes give the shell depth */}
-          <Box position={[0, 3.52, -rect.hd - 0.04]} scale={[rect.hw * 2 + 0.08, 0.18, 0.14]} color={artPalette.plasterCool} />
-          <Box position={[0, 3.52, rect.hd + 0.04]} scale={[rect.hw * 2 + 0.08, 0.18, 0.14]} color={artPalette.plasterCool} />
-          <Box position={[rect.hw + 0.04, 3.52, 0]} scale={[0.14, 0.18, rect.hd * 2 + 0.08]} color={artPalette.plasterCool} />
-          <Box position={[-rect.hw - 0.04, 3.52, 0]} scale={[0.14, 0.18, rect.hd * 2 + 0.08]} color={artPalette.plasterCool} />
+          {factoryTrimBoxes(rect).map((part) => (
+            <Box key={part.id} position={part.position} scale={part.scale} color={part.color} />
+          ))}
           {[-1, 1].map((side) => (
             <group key={side}>
-              <Box position={[side * (rect.hw - 0.13), 2.15, -rect.hd + 0.02]} scale={[0.26, 3.3, 0.12]} color={artPalette.plasterWarm} />
-              <Box position={[side * (rect.hw - 0.13), 3.84, -rect.hd - 0.06]} scale={[0.34, 0.16, 0.22]} color={artPalette.timberDark} />
               <Cylinder position={[side * (rect.hw - 0.47), 2.1, -rect.hd + 0.005]} scale={[0.055, 3.25, 0.055]} color={artPalette.metal} />
               <Cylinder position={[side * (rect.hw - 0.47), 3.68, -rect.hd + 0.005]} scale={[0.08, 0.14, 0.08]} color={artPalette.metalLight} />
             </group>

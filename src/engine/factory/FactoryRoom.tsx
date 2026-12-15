@@ -93,7 +93,7 @@ export function FactoryRoom() {
             />
             <Box
               position={[0, FACTORY_WALL_HEIGHT - 0.32, FACTORY_BOUNDS.maxZ]}
-              scale={[FACTORY_DOOR_HEAD_RENDER_BOX.size[0] + 0.04, 0.22, FACTORY_DOOR_HEAD_RENDER_BOX.size[2] + 0.08]}
+              scale={[FACTORY_DOOR_HEAD_RENDER_BOX.size[0], 0.22, FACTORY_DOOR_HEAD_RENDER_BOX.size[2] + 0.08]}
               color={artPalette.timberDark}
             />
 

@@ -507,6 +507,18 @@ it.each([0, 1, 2] as const)('restarts an advanced adventure with preset %i and t
   localStorage.removeItem('unrelated')
 })
 
+it('restarts with a newly chosen profile while keeping settings and clearing paints', () => {
+  advancedSave(2)
+  localStorage.setItem(paintingsKey, 'image-bytes')
+
+  useGame.getState().restartAdventure({ name: 'Lan', preset: 1 })
+
+  const expected = { ...restartedFrom(1), player: { name: 'Lan', preset: 1 } }
+  expect(useGame.getState().state).toEqual(expected)
+  expect(localStorage.getItem(key)).toBe(JSON.stringify({ state: expected, version: 1 }))
+  expect(localStorage.getItem(paintingsKey)).toBeNull()
+})
+
 it('replaces a completed snapshot directly instead of applying the chapter transition guard', () => {
   useGame.getState().setSave((save) => ({ ...save, quest: { chapter: 'complete' } }))
 

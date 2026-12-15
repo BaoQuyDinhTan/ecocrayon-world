@@ -143,7 +143,8 @@ test.describe('garden', () => {
     const exit = page.getByRole('button', { name: COPY['practice.exit'] })
     await expect(exit).toBeVisible()
 
-    await walkTo(page, { x: 12, z: -2.2 })
+    // Cross the gate at its centre before turning into the open north lane.
+    await walkTo(page, { x: 13.2, z: -3 })
     await walkTo(page, { x: 16.5, z: -2.2 })
     await walkToPrompt(page, BED, COPY['prompt.garden.plant'])
     await page.keyboard.press('KeyE')

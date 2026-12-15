@@ -273,6 +273,7 @@ export const FACTORY_WALL_HEIGHT = 4
 const WALL_THICKNESS = FACTORY_WALL_THICKNESS
 const WALL_OVERLAP = 0.4
 const DOOR_OPENING_HALF = 1.2
+export const FACTORY_DOOR_TOP = 2.45
 const ROOM_WIDTH = FACTORY_BOUNDS.maxX - FACTORY_BOUNDS.minX
 const ROOM_DEPTH = FACTORY_BOUNDS.maxZ - FACTORY_BOUNDS.minZ
 
@@ -358,8 +359,8 @@ export const FACTORY_WALL_RENDER_BOXES: readonly LayoutBox[] = FACTORY_WALL_SOLI
  * so no sky is visible from any interior camera angle.
  */
 export const FACTORY_DOOR_HEAD_RENDER_BOX: LayoutBox = {
-  position: [0, 3.22, FACTORY_BOUNDS.maxZ],
-  size: [DOOR_OPENING_HALF * 2 + 0.06, 1.6, WALL_THICKNESS],
+  position: [0, (FACTORY_DOOR_TOP + FACTORY_WALL_HEIGHT + 0.02) / 2, FACTORY_BOUNDS.maxZ],
+  size: [DOOR_OPENING_HALF * 2, FACTORY_WALL_HEIGHT + 0.02 - FACTORY_DOOR_TOP, WALL_THICKNESS],
 }
 
 const FACTORY_STATION_SOLIDS: readonly SolidVolume[] = FACTORY_STATIONS.map(({ id, x, z }) => ({

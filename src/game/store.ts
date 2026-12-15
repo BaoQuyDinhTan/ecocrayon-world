@@ -18,7 +18,7 @@ interface Store {
   setSave: (updater: (state: SaveState) => SaveState) => void
   enterZone: (zone: ZoneId, fromPos: GroundPoint, spawn?: GroundPoint) => void
   exitZone: (sceneId: SceneId, fromPos: GroundPoint) => void
-  restartAdventure: () => void
+  restartAdventure: (profile?: SaveState['player']) => void
   reset: () => void
 }
 
@@ -44,9 +44,9 @@ export const useGame = create<Store>()(
         if (state.world.sceneId !== sceneId) return
         setSave((draft) => applyZoneExit(draft, sceneId, fromPos))
       },
-      restartAdventure: () => {
+      restartAdventure: (profile) => {
         const { state } = encodeStoredSave({
-          state: restartSave(get().state),
+          state: restartSave(get().state, profile),
           version: SAVE_VERSION,
         })
         assertDurableInvariants(state)

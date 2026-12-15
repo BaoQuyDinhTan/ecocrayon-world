@@ -29,6 +29,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount())
   useSession.getState().closePanel()
+  useSession.getState().clearRestartRequest()
   localStorage.removeItem('ecocrayon-paintings-v1')
   container.remove()
   opener.remove()
@@ -86,7 +87,7 @@ it('uses a bounded volume for settings', () => {
   expect([-1, 0.5, 2].map(clampVolume)).toEqual([0, 0.5, 1])
 })
 
-it('restarts with the profile only after inline confirmation and clears adventure data', () => {
+it('requests avatar reselection after inline confirmation without writing the save first', () => {
   useGame.getState().setSave((save) => {
     save.player = { name: 'Bin', preset: 2 }
     save.settings = { muted: true, volume: 0.4, reducedMotion: true }
@@ -115,17 +116,15 @@ it('restarts with the profile only after inline confirmation and clears adventur
   expect(localStorage.getItem('ecocrayon-save')).toBe(saved)
   expect(useSession.getState().worldEpoch).toBe(epoch)
   act(() => button('Xác nhận').click())
-  const expected = {
-    ...initialSave(),
-    player: { name: 'Bin', preset: 2 },
-    settings: { muted: true, volume: 0.4, reducedMotion: true },
-  }
-  expect(useGame.getState().state).toEqual(expected)
-  expect(localStorage.getItem('ecocrayon-save')).toBe(JSON.stringify({ state: expected, version: 1 }))
-  expect(localStorage.getItem('ecocrayon-paintings-v1')).toBeNull()
+  expect(useGame.getState().state.player.name).toBe('Bin')
+  expect(useGame.getState().state.quest.chapter).toBe('gallery')
+  expect(localStorage.getItem('ecocrayon-save')).toBe(saved)
+  expect(localStorage.getItem('ecocrayon-paintings-v1')).toBe('image-bytes')
   expect(useSession.getState()).toMatchObject({
-    worldEpoch: epoch + 1, nearbyZone: null, lockedAttempt: null, panel: null, frameloop: 'always',
+    worldEpoch: epoch, nearbyZone: null, lockedAttempt: null, panel: null, frameloop: 'always',
+    restartRequested: true,
   })
+  expect(container.querySelector('[role="dialog"]')).toBeNull()
   expect(document.activeElement).toBe(opener)
 })
 
@@ -404,41 +403,37 @@ it('does not request pointer lock while changing camera preferences', () => {
   }
 })
 
-it('restarts with identity and camera preferences and reloads them afterwards', async () => {
-  useGame.getState().setSave((save) => {
-    save.player = { name: 'Bin', preset: 2 }
-    save.settings = {
+it('preserves identity, camera preferences and painting bytes while restart awaits avatar choice', async () => {
+  const previous = {
+    ...initialSave(),
+    player: { name: 'Bin', preset: 2 as const },
+    settings: {
       muted: true, volume: 0.4, reducedMotion: true,
-      camera: { mode: 'free-look', sensitivity: 1.6 },
-    }
-    return save
-  })
+      camera: { mode: 'free-look' as const, sensitivity: 1.6 },
+    },
+    paintings: [{ id: 'art', title: 'Tranh', createdAt: 1 }],
+  }
+  useGame.setState({ state: previous })
+  localStorage.setItem('ecocrayon-save', JSON.stringify({ state: previous, version: 1 }))
+  localStorage.setItem('ecocrayon-paintings-v1', 'image-bytes')
+  const raw = localStorage.getItem('ecocrayon-save')
   renderSettings()
   selectTab(COPY['settings.tabGame'])
 
   act(() => button('Bắt đầu lại').click())
   act(() => button('Xác nhận').click())
 
-  const expected = {
-    ...initialSave(),
-    player: { name: 'Bin', preset: 2 },
-    settings: {
-      muted: true, volume: 0.4, reducedMotion: true,
-      camera: { mode: 'free-look', sensitivity: 1.6 },
-    },
-  }
-  expect(useGame.getState().state).toEqual(expected)
-  const raw = localStorage.getItem('ecocrayon-save')
-  expect(JSON.parse(raw ?? '{}')).toMatchObject({
-    state: { settings: { camera: { mode: 'free-look', sensitivity: 1.6 } } }, version: 1,
-  })
+  expect(useGame.getState().state).toEqual(previous)
+  expect(localStorage.getItem('ecocrayon-save')).toBe(raw)
+  expect(localStorage.getItem('ecocrayon-paintings-v1')).toBe('image-bytes')
+  expect(useSession.getState()).toMatchObject({ panel: null, frameloop: 'always', restartRequested: true })
 
   await act(async () => {
     useGame.getState().reset()
     localStorage.setItem('ecocrayon-save', raw ?? '')
     await useGame.persist.rehydrate()
   })
-  expect(useGame.getState().state).toEqual(expected)
+  expect(useGame.getState().state).toEqual(previous)
   expect(localStorage.getItem('ecocrayon-save')).toBe(raw)
 })
 

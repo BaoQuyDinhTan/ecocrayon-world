@@ -77,7 +77,7 @@ test.describe('revisit and practice isolation', () => {
     expect(before).not.toBeNull()
 
     // School practice.
-    const schoolPose = await enterPractice(page, SCHOOL_DOOR, { x: 0, z: -8 })
+    const schoolPose = await enterPractice(page, SCHOOL_DOOR, { x: 0, z: -12.4 })
     const school = page.getByRole('dialog')
     await expect(school).toHaveAccessibleName(COPY['practice.header'])
     const lesson = school.locator('[data-lesson="name.carrot"]')
@@ -91,7 +91,9 @@ test.describe('revisit and practice isolation', () => {
     // Garden practice.
     const gardenPose = await enterPractice(page, GARDEN_GATE, { x: 9.8, z: -3 })
     await expect(page.getByRole('button', { name: COPY['practice.exit'] })).toBeVisible()
-    // Use the open north lane; the straight gate-to-bed line cuts the can solid.
+    // Step into the open north lane before heading east; the straight
+    // gate-to-bed line grazes the watering-can solid.
+    await walkTo(page, { x: 13.2, z: -2.8 })
     await walkTo(page, { x: 16.5, z: -2.2 })
     await walkToPrompt(page, BED, COPY['prompt.garden.plant'])
     await page.keyboard.press('KeyE')

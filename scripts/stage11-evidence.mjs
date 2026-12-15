@@ -18,6 +18,9 @@ const AFTER = 'docs/design/evidence/stage11/after'
 const SEQUENCES = `${AFTER}/sequences`
 const LANDMARKS = `${AFTER}/landmarks`
 const PLAYER = `${AFTER}/player`
+const POSTRC = `${AFTER}/postrc`
+const POSTRC_CHARACTER = `${POSTRC}/character`
+const POSTRC_SEQUENCES = `${POSTRC}/sequences`
 
 const base = {
   version: 1,
@@ -175,13 +178,24 @@ async function main() {
   await mkdir(`${SEQUENCES}/H1-player-walk-1920x1080`, { recursive: true })
   await mkdir(LANDMARKS, { recursive: true })
   await mkdir(PLAYER, { recursive: true })
+  await mkdir(POSTRC, { recursive: true })
+  await mkdir(POSTRC_CHARACTER, { recursive: true })
+  for (const size of ['1280x720', '1920x1080']) {
+    await mkdir(`${POSTRC_SEQUENCES}/factory-orbit-${size}`, { recursive: true })
+    await mkdir(`${POSTRC_SEQUENCES}/studio-door-orbit-${size}`, { recursive: true })
+  }
 
   const server = spawn(
     'npm',
     ['run', 'preview', '--', '--outDir', 'dist', '--port', String(PORT), '--host', '127.0.0.1'],
     { stdio: 'ignore' },
   )
-  const browser = await chromium.launch()
+  const browser = await chromium.launch(process.env.ECOCRAYON_CHROMIUM_CHANNEL
+    ? {
+        channel: process.env.ECOCRAYON_CHROMIUM_CHANNEL,
+        args: ['--use-gl=angle', '--use-angle=gl', '--enable-gpu', '--ignore-gpu-blocklist'],
+      }
+    : {})
   const paintPage = await browser.newPage({ viewport: { width: 900, height: 600 } })
   paintingImage = await paintPage.evaluate(() => {
     const canvas = document.createElement('canvas')
@@ -246,7 +260,7 @@ async function main() {
   const logs = []
   let pageCount = 0
 
-  async function withPage(save, fn, { images = true, reducedMotion = 'reduce' } = {}) {
+  async function withPage(save, fn, { images = true, reducedMotion = 'reduce', hideHud = false } = {}) {
     const context = await browser.newContext({
       viewport: { width: 1280, height: 720 },
       reducedMotion,
@@ -275,6 +289,48 @@ async function main() {
     await page.goto(URL)
     await page.getByRole('button', { name: 'Tiếp tục' }).click()
     await page.waitForTimeout(1500)
+    if (hideHud) {
+      await page.evaluate(() => {
+        document.querySelectorAll('.world-screen > *:not(.world-scene)').forEach((element) => {
+          element.style.display = 'none'
+        })
+      })
+    }
+    pageCount += 1
+    try {
+      await fn(page)
+    } finally {
+      await context.close()
+    }
+  }
+
+  async function withTitlePage(save, fn, { images = true, reducedMotion = 'reduce' } = {}) {
+    const context = await browser.newContext({
+      viewport: { width: 1280, height: 720 },
+      reducedMotion,
+    })
+    const page = await context.newPage()
+    page.on('console', (message) => {
+      if (!['warning', 'error'].includes(message.type())) return
+      const text = message.text()
+      if (text.includes('ReadPixels')) return
+      if (text.includes('THREE.Clock')) return
+      logs.push(`${message.type()}: ${text}`)
+    })
+    page.on('pageerror', (error) => logs.push(`pageerror: ${error.message}`))
+    await page.addInitScript(({ value, img }) => {
+      localStorage.setItem('ecocrayon-save', JSON.stringify({ state: value, version: 1 }))
+      if (img) {
+        localStorage.setItem(
+          'ecocrayon-paintings-v1',
+          JSON.stringify({ 'painting-1': img, 'painting-2': img }),
+        )
+      } else {
+        localStorage.removeItem('ecocrayon-paintings-v1')
+      }
+    }, { value: save, img: images ? paintingImage : null })
+    await page.goto(URL)
+    await page.waitForTimeout(350)
     pageCount += 1
     try {
       await fn(page)
@@ -434,6 +490,7 @@ async function main() {
         const heading = title ? await page.locator(`#${title}`).textContent() : null
         if (heading !== 'Xưởng vẽ') throw new Error(`Unexpected studio dialog: ${heading}`)
         await both(page, 'E11-studio-canvas')
+        await both(page, 'studio-ui', POSTRC)
         await page.setViewportSize({ width: 1280, height: 720 })
         await page.waitForTimeout(300)
         const canvas = page.locator('.studio-canvas')
@@ -535,6 +592,157 @@ async function main() {
         }
       }, { reducedMotion: 'no-preference' })
     }
+
+    // --- Post-RC human-acceptance fixes ---
+    const walkAndShot = async (page, keys, name, width, height, dir) => {
+      try {
+        for (const key of keys) await page.keyboard.down(key)
+        await shot(page, name, width, height, dir)
+      } finally {
+        for (const key of keys) await page.keyboard.up(key)
+      }
+      await page.waitForTimeout(300)
+    }
+
+    // Character turntable: front/side/rear-3/4 idle and walk at both sizes.
+    // HUD is hidden only for this turntable framing so the full body is visible.
+    for (const [width, height] of [[1280, 720], [1920, 1080]]) {
+      await withPage(base, async (page) => {
+        await page.setViewportSize({ width, height })
+        await dragYaw(page, Math.PI)
+        await page.waitForTimeout(350)
+        await shot(page, 'character-front-idle', width, height, POSTRC_CHARACTER)
+        await dragYaw(page, Math.PI / 2)
+        await shot(page, 'character-side-idle', width, height, POSTRC_CHARACTER)
+        await dragYaw(page, (3 * Math.PI) / 4)
+        await shot(page, 'character-rear34-idle', width, height, POSTRC_CHARACTER)
+        await dragYaw(page, (3 * Math.PI) / 4)
+        await walkAndShot(page, ['KeyS'], 'character-front-walk', width, height, POSTRC_CHARACTER)
+        await walkAndShot(page, ['KeyD'], 'character-side-walk', width, height, POSTRC_CHARACTER)
+        await walkAndShot(page, ['KeyW', 'KeyD'], 'character-rear34-walk', width, height, POSTRC_CHARACTER)
+      }, { hideHud: true, reducedMotion: 'no-preference' })
+    }
+
+    // School front/side/rear views after the roof/gable and oculus rebuild.
+    await withPage(withVillage(base, 0, -2.8), async (page) => {
+      await dragYaw(page, Math.PI)
+      await drag(page, 0, -75)
+      await both(page, 'school-front', POSTRC)
+    })
+    await withPage(withVillage(base, 11.5, -17), async (page) => {
+      await dragYaw(page, -Math.PI / 2)
+      await drag(page, 0, -65)
+      await both(page, 'school-side', POSTRC)
+    })
+    await withPage(withVillage(base, 10, -25), async (page) => {
+      await dragYaw(page, Math.atan2(-10, 8))
+      await drag(page, 0, -75)
+      await both(page, 'school-rear', POSTRC)
+    })
+
+    // Garden signpost and arch typography/glitch closeups.
+    await withPage(withVillage(base, 9.7, -6.2), async (page) => {
+      await dragYaw(page, Math.atan2(12.45 - 9.7, -6 + 6.2))
+      for (let step = 0; step < 2; step += 1) {
+        await page.keyboard.press('Equal')
+        await page.waitForTimeout(120)
+      }
+      await page.waitForTimeout(400)
+      await both(page, 'garden-signpost', POSTRC)
+    })
+    await withPage(withVillage(base, 8.2, -3), async (page) => {
+      await dragYaw(page, Math.atan2(16.5 - 8.2, 0))
+      await both(page, 'garden-arch', POSTRC)
+    })
+
+    // Factory and studio exterior/prop edge-glitch views.
+    await withPage(withVillage(base, 14, 8.6), async (page) => {
+      await dragYaw(page, Math.atan2(0, 12 - 8.6))
+      await both(page, 'factory-door-front', POSTRC)
+      await drag(page, 160, 0)
+      await both(page, 'factory-door-angle', POSTRC)
+    })
+    await withPage(withVillage(base, 17.0, 8.4), async (page) => {
+      await dragYaw(page, Math.atan2(-0.2, 11.55 - 8.4))
+      await page.keyboard.press('Equal')
+      await page.waitForTimeout(300)
+      await both(page, 'factory-barrel', POSTRC)
+    })
+    await withPage(withVillage(base, 9.8, 9.6), async (page) => {
+      await dragYaw(page, Math.atan2(4.2, 12 - 9.6))
+      await both(page, 'factory-corner', POSTRC)
+    })
+    await withPage(withVillage(base, -14, 9.4), async (page) => {
+      await dragYaw(page, Math.atan2(0, 12 - 9.4))
+      await both(page, 'studio-door-front', POSTRC)
+      await drag(page, 160, 0)
+      await both(page, 'studio-door-angle', POSTRC)
+    })
+    await withPage(
+      {
+        ...factoryStage3,
+        world: {
+          ...factoryStage3.world,
+          positions: { ...factoryStage3.world.positions, factory: { x: 0, y: 0, z: 3.2 } },
+        },
+      },
+      async (page) => {
+        await dragYaw(page, Math.PI)
+        await both(page, 'factory-interior-door', POSTRC)
+      },
+      { images: false },
+    )
+
+    // Short real-drag orbit sequences for edge-flicker review of factory trim
+    // (door, barrel, corners) and the studio door facade.
+    for (const [width, height] of [[1280, 720], [1920, 1080]]) {
+      const size = `${width}x${height}`
+      await withPage(withVillage(base, 14, 8.6), async (page) => {
+        await page.setViewportSize({ width, height })
+        await page.waitForTimeout(350)
+        for (let frame = 1; frame <= 6; frame += 1) {
+          await page.waitForTimeout(300)
+          await page.screenshot({
+            path: `${POSTRC_SEQUENCES}/factory-orbit-${size}/frame-${String(frame).padStart(2, '0')}.png`,
+          })
+          await drag(page, -110, 0, 250)
+        }
+      })
+      await withPage(withVillage(base, -14, 9.4), async (page) => {
+        await page.setViewportSize({ width, height })
+        await page.waitForTimeout(350)
+        for (let frame = 1; frame <= 6; frame += 1) {
+          await page.waitForTimeout(300)
+          await page.screenshot({
+            path: `${POSTRC_SEQUENCES}/studio-door-orbit-${size}/frame-${String(frame).padStart(2, '0')}.png`,
+          })
+          await drag(page, -110, 0, 250)
+        }
+      })
+    }
+
+    // Restart/continue flow: Continue preserves the completed save; New Game
+    // and Settings restart route through avatar reselection; Back preserves it.
+    await withTitlePage(completed, async (page) => {
+      await both(page, 'restart-title', POSTRC)
+      await page.getByRole('button', { name: 'Chơi ván mới' }).click()
+      await both(page, 'restart-avatar-newgame', POSTRC)
+      await page.getByRole('button', { name: 'Quay lại' }).click()
+      await page.waitForTimeout(250)
+      await page.getByRole('button', { name: 'Tiếp tục' }).click()
+      await page.waitForTimeout(1800)
+      await page.getByRole('button', { name: 'Cài đặt' }).click()
+      await page.getByRole('tab', { name: 'Trò chơi' }).click()
+      await page.getByRole('button', { name: 'Bắt đầu lại' }).click()
+      await both(page, 'restart-settings-confirm', POSTRC)
+      await page.getByRole('button', { name: 'Xác nhận' }).click()
+      await both(page, 'restart-avatar-from-settings', POSTRC)
+      await page.getByRole('button', { name: 'Quay lại' }).click()
+      await page.waitForTimeout(250)
+      await page.getByRole('button', { name: 'Tiếp tục' }).click()
+      await page.waitForTimeout(1800)
+      await both(page, 'restart-continue-world', POSTRC)
+    })
 
     if (logs.length > 0) {
       console.error('Browser console warnings/errors:')

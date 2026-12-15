@@ -89,7 +89,7 @@ function WorldScreen() {
   const activeScene = useActiveScene()
   const chapter = useGame((store) => store.state.quest.chapter)
   const [tutorialDoneForEpoch, setTutorialDoneForEpoch] = useState<number | null>(null)
-  const [mapVisible, setMapVisible] = useState(true)
+  const mapVisible = useSession((session) => session.mapVisible)
   const cameraMode = useGame((store) => store.state.settings.camera?.mode ?? 'drag')
   const [cameraStatus, setCameraStatus] = useState<CameraStatus>('idle')
   const cameraInput = useRef<CameraInput | null>(null)
@@ -127,7 +127,7 @@ function WorldScreen() {
           <StatsBar />
           <InventoryStrip className="hud-inventory inventory-strip" />
         </div>
-        <HudActions mapVisible={mapVisible} onToggleMap={() => setMapVisible(!mapVisible)} />
+        <HudActions mapVisible={mapVisible} onToggleMap={() => useSession.getState().toggleMap()} />
       </div>
       <WorldMiniMap key={`map-${worldEpoch}`} visible={mapVisible && activeScene === 'village'} />
       <FactoryProgress />
@@ -160,10 +160,29 @@ function WorldScreen() {
 export function Screens() {
   const [screen, setScreen] = useState<ScreenId>('title')
   const hasProfile = useGame((store) => Boolean(store.state.player.name.trim()))
+  const restartRequested = useSession((session) => session.restartRequested)
+
+  if (restartRequested) {
+    return (
+      <AvatarSetup
+        onBack={() => {
+          useSession.getState().clearRestartRequest()
+          setScreen('title')
+        }}
+        onReady={() => setScreen('world')}
+      />
+    )
+  }
 
   switch (screen) {
     case 'title':
-      return <Title hasProfile={hasProfile} onPlay={() => setScreen(hasProfile ? 'world' : 'avatar')} />
+      return (
+        <Title
+          hasProfile={hasProfile}
+          onPlay={() => setScreen(hasProfile ? 'world' : 'avatar')}
+          onNewGame={() => setScreen('avatar')}
+        />
+      )
     case 'avatar':
       return <AvatarSetup onBack={() => setScreen('title')} onReady={() => setScreen('world')} />
     case 'world':

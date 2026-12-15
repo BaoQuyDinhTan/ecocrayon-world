@@ -24,6 +24,12 @@ const SIGN_BACKGROUND = palette.cream
 const SIGN_BORDER = '#806548'
 const SIGN_INK = palette.ink
 const SIGN_SEAM = '#D1BD96'
+export const SIGN_CANVAS_HEIGHT = 256
+/** Canvas width proportional to the world plane aspect (square pixels). */
+export function signCanvasWidth(width: number, height: number): number {
+  return Math.max(256, Math.round(SIGN_CANVAS_HEIGHT * width / height))
+}
+const SIGN_FONT = '"Nunito", "Baloo 2", "Quicksand", "Trebuchet MS", "Adwaita Sans", "Noto Sans", sans-serif'
 
 function roundedRect(
   ctx: CanvasRenderingContext2D,
@@ -86,23 +92,34 @@ export function drawSignBoard(canvas: HTMLCanvasElement, text: string, accent: s
   }
   ctx.globalAlpha = 1
 
-  let fontSize = Math.round(height * 0.46)
-  ctx.font = `900 ${fontSize}px "Nunito", "Trebuchet MS", system-ui, sans-serif`
-  while (fontSize > 40 && ctx.measureText(text).width > width - 118) {
+  let fontSize = Math.round(height * 0.62)
+  const fontFor = (size: number) => `900 ${size}px ${SIGN_FONT}`
+  const spacing = 'letterSpacing' in ctx
+  const setFont = (size: number) => {
+    ctx.font = fontFor(size)
+    if (spacing) (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = `${Math.round(size * 0.055)}px`
+  }
+  setFont(fontSize)
+  while (fontSize > 32 && ctx.measureText(text).width > width - 112) {
     fontSize -= 4
-    ctx.font = `900 ${fontSize}px "Nunito", "Trebuchet MS", system-ui, sans-serif`
+    setFont(fontSize)
   }
   ctx.fillStyle = SIGN_INK
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  ctx.fillText(text, width / 2, height / 2 - 10)
+  // A soft warm offset keeps the heavy display lettering crisp on the grain.
+  ctx.fillStyle = SIGN_SEAM
+  ctx.fillText(text, width / 2, height / 2 - 14)
+  ctx.fillStyle = SIGN_INK
+  ctx.fillText(text, width / 2, height / 2 - 18)
+  if (spacing) (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = '0px'
 
   // Four wax dots are a quiet landmark accent rather than extra copy.
   const dots = [palette.leaf, palette.sun, palette.carrot, palette.sky]
   dots.forEach((colour, index) => {
     ctx.beginPath()
     ctx.fillStyle = colour
-    ctx.arc(width / 2 + (index - 1.5) * 30, height - 66, 9, 0, Math.PI * 2)
+    ctx.arc(width / 2 + (index - 1.5) * 30, height - 56, 9, 0, Math.PI * 2)
     ctx.fill()
   })
   return true
@@ -206,11 +223,15 @@ export function LandmarkSign({ zone, width, height, position, rotation = [0, 0, 
 }) {
   const text = COPY[LANDMARK_SIGN_KEYS[zone]]
   const accent = SIGN_ACCENTS[zone]
+  const canvasHeight = SIGN_CANVAS_HEIGHT
+  // Match the world plane aspect exactly so glyphs and wax dots keep uniform
+  // proportions on every signboard, including narrow signposts and the arch.
+  const canvasWidth = signCanvasWidth(width, height)
   const texture = useCanvasTexture(
     (canvas) => drawSignBoard(canvas, text, accent),
-    768,
-    256,
-    [text, accent],
+    canvasWidth,
+    canvasHeight,
+    [text, accent, canvasWidth],
   )
   return (
     <mesh position={position} rotation={rotation}>
