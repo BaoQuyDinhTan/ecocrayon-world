@@ -80,6 +80,38 @@ describe('sculpted avatar geometry', () => {
     }
   })
 
+  it('centres both shoes beneath their legs so footwear stays attached to the feet', () => {
+    for (const preset of [0, 1, 2] as const) {
+      const set = avatarGeometry(preset)
+      for (const key of ['kneeLeft', 'kneeRight'] as const) {
+        set[key].computeBoundingBox()
+        const box = set[key].boundingBox!
+        const centreX = (box.min.x + box.max.x) / 2
+        expect(Math.abs(centreX), `preset ${preset} ${key} centre x`).toBeLessThan(0.012)
+      }
+    }
+  })
+
+  it('bakes limbs and clothes as outward-facing solid volumes, never inverted shells', () => {
+    const signedVolume = (geometry: AvatarGeometrySet[keyof AvatarGeometrySet]) => {
+      const position = geometry.getAttribute('position')
+      let volume = 0
+      for (let index = 0; index < position.count; index += 3) {
+        const [ax, ay, az] = [position.getX(index), position.getY(index), position.getZ(index)]
+        const [bx, by, bz] = [position.getX(index + 1), position.getY(index + 1), position.getZ(index + 1)]
+        const [cx, cy, cz] = [position.getX(index + 2), position.getY(index + 2), position.getZ(index + 2)]
+        volume += ax * (by * cz - bz * cy) + ay * (bz * cx - bx * cz) + az * (bx * cy - by * cx)
+      }
+      return volume / 6
+    }
+    for (const preset of [0, 1, 2] as const) {
+      const set = avatarGeometry(preset)
+      for (const key of ['armLeft', 'armRight', 'elbowLeft', 'elbowRight', 'legLeft', 'legRight', 'kneeLeft', 'kneeRight'] as const) {
+        expect(signedVolume(set[key]), `${preset}:${key} outward volume`).toBeGreaterThan(0)
+      }
+    }
+  })
+
   it('returns the same cached geometry set for a preset', () => {
     expect(avatarGeometry(1)).toBe(avatarGeometry(1))
     expect(avatarGeometry(0)).toBe(avatarGeometry(0))

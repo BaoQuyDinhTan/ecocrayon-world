@@ -10,7 +10,7 @@ import { chromium } from 'playwright'
 
 const PORT = 4195
 const URL = `http://127.0.0.1:${PORT}`
-const OUT = 'docs/design/evidence/stage12/after/characters/sequences'
+const OUT = process.argv[2] ?? 'docs/design/evidence/stage12/after/characters/sequences'
 const YAW_PER_PIXEL = 0.0035
 
 function saveFor(preset) {
@@ -19,7 +19,7 @@ function saveFor(preset) {
     player: { name: 'An', preset },
     world: {
       sceneId: 'village',
-      positions: { village: { x: 0, y: 0, z: 0 }, factory: { x: 0, y: 0, z: 4.4 } },
+      positions: { village: { x: 2, y: 0, z: -3 }, factory: { x: 0, y: 0, z: 4.4 } },
       unlockedZones: ['plaza', 'school', 'garden', 'factory', 'studio', 'gallery'],
     },
     quest: { chapter: 'gallery' },

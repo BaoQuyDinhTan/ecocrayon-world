@@ -35,6 +35,28 @@ export function Studio() {
               <Box position={[side * (rect.hw - 0.1), 1.68, rect.hd - 0.02]} scale={[0.16, 2.5, 0.08]} color={artPalette.plasterWarm} />
             </group>
           ))}
+          {([-1, 1] as const).map((side) => (
+            <group key={`studio-shutter-${side}`}>
+              <Box
+                position={[-1.85 + side * 0.84, 1.85, -rect.hd - 0.045]}
+                scale={[0.22, 1.22, 0.09]}
+                color={artPalette.leafDark}
+              />
+              <Box
+                position={[-1.85 + side * 0.84, 1.85, -rect.hd - 0.098]}
+                scale={[0.15, 1.02, 0.022]}
+                color={artPalette.leaf}
+              />
+              {[-0.32, 0, 0.32].map((dy) => (
+                <Box
+                  key={dy}
+                  position={[-1.85 + side * 0.84, 1.85 + dy, -rect.hd - 0.114]}
+                  scale={[0.17, 0.038, 0.014]}
+                  color={artPalette.plasterCool}
+                />
+              ))}
+            </group>
+          ))}
           {/* painter's pennant line: four wax colours under the eave */}
           <Box position={[-0.35, 2.77, -rect.hd - 0.13]} scale={[4.6, 0.03, 0.03]} color={artPalette.ink} />
           {[-1.85, -1.25, -0.65, -0.05, 0.55, 1.15].map((x, index) => (

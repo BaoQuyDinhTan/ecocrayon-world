@@ -53,11 +53,11 @@ gates or real-GPU performance certification.
   evidence framing; browser-default free-look and pointer-lock behavior are
   verified separately by the real-browser tests and `after/controls/`.
 
-## Final-build evidence refresh (`after/final/`)
+## RC1 final-build evidence refresh (`after/final/`)
 
 After the independent review's triangle-budget pass (lower cloud/terrain/tree/avatar
 tessellation, fewer cloud clusters, torso-only avatar cast shadow), the
-high-value screens were recaptured from the final production build into
+high-value screens were recaptured from the RC1 final production build into
 `after/final/` using `scripts/stage12-final-evidence.mjs` (production port 4194,
 real input, HUD hidden only for clean framing):
 
@@ -70,16 +70,59 @@ real input, HUD hidden only for clean framing):
 - `after/final/factory/` — unobstructed reported blue-barrel corner wide at both
   sizes and an orbit step.
 - `after/final/studio/` — final clear-confirmation alertdialog at both sizes.
-- `after/characters/sequences/` — motion strips refreshed from the final build by
-  `scripts/stage12-motion-evidence.mjs`.
+- `after/characters/sequences/` — RC1 motion strips refreshed from the final
+  build by `scripts/stage12-motion-evidence.mjs` (RC2 strips are under
+  `after/rc2/characters/sequences/`).
 - `after/controls/` — real production pointer-lock/status evidence refreshed
-  from the final build by `scripts/stage12-controls-evidence.mjs`.
+  from the RC1 final build by `scripts/stage12-controls-evidence.mjs`.
 
 The broader `after/{world,characters,signs,factory,studio,ui}` stills and
 contact sheets remain preserved as **pre-LOD Stage 12 evidence** captured at
 commit `0aed4be`; they document the same geometry design and art direction but
-not exact final cloud/tree/avatar tessellation or torso-only shadow. Use
-`after/final/` and the live final build for final visual acceptance.
+not exact final cloud/tree/avatar tessellation or torso-only shadow. The
+`after/final/` set is RC1 final-build evidence (`c871110`); **RC2 supersedes it
+with `after/rc2/`** and the live RC2 build for final visual acceptance.
+
+## Post-RC human-acceptance pass evidence (RC2, 2026-12-15)
+
+Human playtesting after `stage-12-rc1` still rejected the avatar setup previews,
+limb/shoe seams, hair naturalness and body cohesion, and left vegetation,
+architecture and HUD cohesion unverified. That feedback and its screenshots are
+the primary acceptance evidence for the RC2 pass; the RC1 self-assessment is
+superseded for those areas.
+
+- **`before/rc2/human/`** — the four newly supplied human reference screenshots
+  (leaf, cloud and sun side views showing the reported sleeve/leg/boot faults,
+  plus the avatar setup screen).
+- **`before/rc2/build/`** — matched pre-RC2 captures from the preserved
+  `c871110` (`stage-12-rc1`) production build before any RC2 source edits:
+  setup at both sizes, all three avatars (full-body front/profile/back/
+  three-quarter, closer portrait, gameplay three-quarter/back), clean landmark
+  views and HUD. `scripts/stage12-rc2-evidence.mjs docs/design/evidence/stage12/before/rc2/build`
+  used production `dist/` on port 4196, real mouse drag/wheel input and seeded
+  drag camera framing; 32 images across 14 sessions, 0 console warnings/errors.
+- **`after/rc2/`** — the same script against the final RC2 production build:
+  32 images across 14 sessions, 0 console warnings/errors. Character
+  full-body views use one zoom step so the shoes stay in frame, plus a closer
+  portrait and normal-distance gameplay views; landmark views hide the HUD only
+  for clean environment comparison; HUD captures keep the live HUD.
+- **`after/rc2/characters/sequences/`** — 18 real-key walk (4) and run (2)
+  frames per avatar from the final RC2 build using
+  `scripts/stage12-motion-evidence.mjs docs/design/evidence/stage12/after/rc2/characters/sequences`
+  (normal motion, default camera distance, three-quarter front angle, 0 console
+  warnings/errors).
+- **`after/rc2/contact-*.png`** — composed before/after sheets for setup cards,
+  HUD, six world views and each avatar (front/profile/back/gameplay), plus a
+  final-build four-frame walk montage, using
+  `scripts/stage12-rc2-contact-sheets.py`.
+
+**Provenance:** `after/`, `after/final/` and `after/characters/sequences/` are
+preserved RC1 evidence (pre-RC2 geometry/clothing and pre-LOD sets as noted
+above); files under `after/rc2/` are the final RC2 production-build evidence.
+The RC2 pass changed only visual geometry/materials/CSS, added live 3D setup
+previews and new unit/regression tests; gameplay, save schema, collision,
+pointer-lock/camera behavior, signs, Factory corner and Studio dialog code were
+not altered.
 
 ## Reported issue matrix
 

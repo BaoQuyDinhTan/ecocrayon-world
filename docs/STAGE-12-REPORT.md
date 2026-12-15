@@ -1,10 +1,12 @@
 # ECOCRAYON WORLD — Stage 12 report
 
-**Status:** Stage 12 release candidate prepared locally on `ecocrayon-stage-11`.
-Automated gates are recorded below with their exact source revision. **Human
-aesthetic acceptance and real-GPU performance certification remain pending.**
-This report does not claim commercial indie-game quality; it records what was
-built, what the browser renders show, and what remains limited.
+**Status:** Stage 12 RC2 release candidate prepared locally on
+`ecocrayon-stage-11` after the post-RC human-acceptance fix pass (see §12).
+RC1 history in §§1–11 is preserved. Automated gates are recorded with their
+exact source revision. **Human aesthetic acceptance and real-GPU performance
+certification remain pending.** This report does not claim commercial
+indie-game quality; it records what was built, what the browser renders show,
+and what remains limited.
 
 **Baseline:** `b41e667` (preserved Stage 11 tag `stage-11` at `2785249`).
 **Approved design:** `docs/superpowers/specs/2026-12-15-ecocrayon-stage-12-design.md`.
@@ -101,7 +103,10 @@ rather than skin deformation.
 - **Known residual limits:** eye ellipsoids protrude in strict profile; shoulder
   sleeve creases remain intentionally garment-like but are still rigid; hands
   are stylized mittens; no skinned deformation/cloth simulation. These are
-  documented rather than claiming exceptional hand-sculpted fidelity.
+  documented rather than claiming exceptional hand-sculpted fidelity. RC2
+  (§12) subsequently fixed inverted limb winding, recentred/tapered boots,
+  rebuilt the sun hair as a continuous bob shell, fused/reduced cloud curls,
+  and added live 3D avatar setup previews.
 
 ## 4. Rendering, environment and HUD decisions
 
@@ -117,9 +122,10 @@ rather than skin deformation.
   blue-tinted color; hills/tree line use colored green/teal/blue-green layers.
 - Terrain is a vertex-painted 110×110 meadow plane (one draw call) replacing the
   flat plane plus circular patches; paths/plaza keep their geometry and warmer
-  palette. Trees/bushes retain collision spots and instancing but use smooth
-  multi-clump canopies, layered four-tier pines and three-clump poplars;
-  flowers/tufts are slightly fuller and brighter.
+  palette. Trees/bushes retain collision spots and instancing. RC2 replaced the
+  initial canopy/tree meshes with smooth vertex-coloured four-lobe broadleaf
+  crowns, soft three-tier lathe firs, single teardrop lathe poplars and
+  two-lobe bushes (see §12); flowers/tufts are slightly fuller and brighter.
 - Factory interior uses the revised palette and warm light rig; its station
   machines, floor runner, ceiling/skylights and 8-step rail remain clear.
 - HUD chrome was softened in `stage12.css`: translucent paper secondary cards,
@@ -189,7 +195,7 @@ rather than skin deformation.
   `font.nunito.*` record source URLs, author `The Nunito Project Authors`,
   license `OFL-1.1`, retrieved date and SHA-256. `scripts/audit-assets.ts` now
   accepts `OFL-1.1` as an imported license while retaining unknown-license and
-  project-owned-source checks. `npm run audit:assets` result is in §10.
+  project-owned-source checks. `npm run audit:assets` result is in §10 (RC1) and §12 (RC2).
 - Font bytes: Vietnamese 13.10 kB (12.8 gzip), latin-ext 35.59 kB (34.8 gzip),
   latin 39.13 kB (38.2 gzip); OFL text 4.39 kB (1.9 gzip). The license file is
   included in the build output alongside the subsets.
@@ -212,6 +218,11 @@ the reported corner, and the Studio confirmation dialog at both sizes) and the
 refreshed `after/characters/sequences/` motion strips were captured from the
 final production build. Production mouse-look state evidence in
 `after/controls/` was also refreshed from the final build.
+
+**RC2 evidence:** the post-RC human-acceptance pass captured a fresh matched
+set under `before/rc2/` (human references + preserved `c871110` build) and
+`after/rc2/` (final RC2 production build), including final motion sequences
+and contact sheets; see §12 and the evidence `README.md`.
 
 Self-review against the approved rubric (a subjective aid, **not** proof or
 human sign-off):
@@ -254,7 +265,7 @@ were addressed:
 | **Minor — avatar top exceeded 1.7 m collision envelope; stale rig-only assertions** | Trimmed the leaf sprout so `headY + head.max.y ≤ 1.7`; added baked-geometry assertions for the 1.7 m envelope, sole ground contact and per-avatar triangle budget. |
 | **Minor — sign horizontal centring used advance width when wider than ink** | `fitSignText` now centres on `actualBoundingBoxLeft + actualBoundingBoxRight`; added a normal-metrics asymmetric-bearing test asserting equal visible ink margins. |
 
-## 10. Final verification and performance
+## 10. RC1 final verification and performance (historical, `stage-12-rc1`)
 
 **Final source/test revision:** commit `0aed4be` plus the verified final working
 changes committed as the Stage 12 final commit (see §12); production application
@@ -321,7 +332,9 @@ runs (remaining edits were E2E harness/tests, scripts and documentation).
 | Production JS / CSS | 387.55 kB / 10.78 kB gzip (from Stage 11 report) | 398.76 kB / 11.97 kB gzip (raw build output) | `check:bundle` reports JS 389.4 + CSS 11.7 gzip |
 | Software-GL FPS sample | not meaningful (host load) | 7.2 village / 12.2 Factory | not real-GPU certification |
 
-## 11. Repository state, launch and human checklist
+## 11. RC1 repository state, launch and human checklist (historical)
+
+**RC2 current state:** see §12 for the post-RC commit, tag, verification, evidence and human checklist.
 
 - Worktree: `/home/asamai/.local/share/opencode/worktree/stage-11/ecocrayon-stage-11`
 - Branch: `ecocrayon-stage-11`; baseline `b41e667`; implementation checkpoint `0aed4be`; final verified source + tests + docs committed as the commit tagged **`stage-12-rc1`**. Original tag `stage-11` preserved at `2785249`.
@@ -340,3 +353,102 @@ runs (remaining edits were E2E harness/tests, scripts and documentation).
   + explicit drag + Escape/panels/focus loss, restart/continue/persistence, full
   journey, credits/license entries and real-GPU FPS sanity. Human aesthetic and
   real-hardware sign-off remain pending by design.
+
+## 12. Post-RC human-acceptance fix pass (RC2, 2026-12-15)
+
+Human playtesting of `stage-12-rc1` rejected the setup previews, visible
+limb/shoe seams, hair naturalness and block-assembled character read, and left
+trees/architecture and HUD harmony unverified. RC2 treated those as blocking
+visual issues and did not reopen gameplay, save schema, collision, step/camera
+or pointer-lock behavior, signboards, the Factory corner fix or the Studio
+delete-confirmation dialog. `stage-12-rc1` (`c871110`) and `stage-11`
+(`2785249`) remain preserved; RC2 is a successor candidate, not human aesthetic
+or real-GPU sign-off.
+
+### 12.1 Root causes and visual fixes
+
+| Reported blocker | What was wrong / what changed | Tests and evidence |
+|---|---|---|
+| Limb seams / see-through / disconnected-looking arms and legs | **Root cause:** every descending-ring `loftGeometry` call (sleeves, cuffs, elbows/hands, shorts legs, shins, socks) was generated inside-out, so front-side culling exposed hollow inner shells and false seam highlights. `loftGeometry` now orients closed lofts outward by signed volume; regression test asserts positive outward volume for every limb/elbow/leg/knee geometry. Arms use rounded sleeves with rolled cuffs and one continuous elbow-to-mitten limb; shorts legs have turned-in hems; socks have clean rolled cuffs; boot collars wrap the sock without jagged intersection. | `src/engine/player/character/geometry.ts`, `avatars.ts`; `tests/unit/engine/characterGeometry.test.ts` (outward-volume test); `before/rc2/` vs `after/rc2/characters/*` and `sequences/`. |
+| Shoes offset / detached | The boot/sole extrusion was shifted `+0.07 m` sideways after rotation. Boots and soles are now recentred under each leg, the ankle shaft is tapered relative to toe/sole, the collar is boot-shade, and the toe cap uses each avatar palette. | `avatars.ts`; new regression test checks both knees' bounding-box centre x < 0.012 m for all presets; `after/rc2/contact-{leaf,cloud,sun}-before-after-1280x720.png`. |
+| Hair unnatural / three characters not distinct/attractive | Leaf: kept side-swept chestnut fringe, shortened temple locks and layered nape tufts (removed behind-ear pods). Cloud: replaced the bead-ring with fewer, larger same-colour fused curls around fringe/temples/nape. Sun: replaced hanging banana locks with one continuous chin-length bob shell (rolled hairline edge) plus side-swept fringe and short temple strands. Hats/sprouts/beret/cloud badge/sun charm and colour identities remain. | `after/rc2/characters/{leaf,cloud,sun}-{front,profile,back,portrait}-1280x720.png`; `before/rc2/human/01–03-*`. |
+| Avatar setup previews not appealing | Flat mini-vector setup icons replaced with live studio-lit 3D portraits of the actual rigged avatars inside pastel sun/hill cards (app injects engine `CharacterPreview` via `renderPreview`; UI boundary preserved). Cards keep native radios, selected outline/check and reduced-motion handling; `AvatarBadge` stays the HUD portrait/fallback. | `src/engine/player/CharacterPreview.tsx`, `AvatarSetup.tsx`, `app/screens.tsx`, `stage12.css`; shell test asserts three distinct `.character-preview` canvases; `before/rc2/human/04-avatar-setup.png` vs `after/rc2/setup/` and `contact-setup-before-after.png`. |
+| Block-assembled body / clothing trim | Slimmer conforming bib/pocket panels, continuous torso shoulder slopes, puffed sleeves/rolled cuffs, rounded shorts hems and solid wrist/hand forms; cloud neckerchief uses fabric tails; sun satchel moved from arm-overlapping hip blob to a small front-left pouch attached to the diagonal strap. | `after/rc2/characters/*`; `contact-{leaf,cloud,sun}-before-after-1280x720.png`. |
+| Trees/architecture still rough | Smooth vertex-coloured canopies replace faceted primitives: 4-lobe broadleaf crowns, soft three-tier lathe firs, single teardrop lathe poplars, two-lobe bushes with baked top-light gradients and per-tree colour/rotation variation. Added sage louver shutters (School, Studio), blue shutters + sun/wax medallion (Factory), Garden arch plinths/cream collars/lintel. Colliders, footprints, signs and camera blockers untouched. | `canopyGeometry.ts`, `Tree.tsx`, `School.tsx`, `Studio.tsx`, `Factory.tsx`, `Garden.tsx`; `tests/unit/engine/canopyGeometry.test.ts`; `before/rc2/build/world/` vs `after/rc2/world/` and `contact-world-before-after-1280x720.png`. |
+| HUD harmony/compactness | Stats and four actions unified into one translucent paper panel; quieter location pill/player/minimap; lighter dominant objective ribbon; compact readable controls reminder; restyled Factory rail. Retains all labels/live regions, 56 px interactive HUD targets and unclipped focus outlines. | `src/styles/stage12.css`; `before/rc2/build/hud/` vs `after/rc2/hud/` and `contact-hud-before-after-1280x720.png`. |
+
+### 12.2 RC2 evidence
+
+- `before/rc2/human/` — the four newly supplied human reference screenshots.
+- `before/rc2/build/` — matched captures from preserved `c871110` production
+  `dist/` before RC2 source edits: **32 images / 14 sessions / 0 console
+  warnings/errors**.
+- `after/rc2/` — same capture against final RC2 production build: **32 images /
+  14 sessions / 0 console warnings/errors**; setup both sizes (all three live
+  previews), each avatar full-body front/profile/back/three-quarter + closer
+  portrait + gameplay three-quarter/back, six HUD-hidden landmark views, HUD
+  1280×720/1920×1080 and Factory HUD.
+- `after/rc2/characters/sequences/` — final RC2 real-key motion strips: **18
+  frames** (4 walk + 2 run per avatar), 0 console warnings/errors, spawn offset
+  inside the open plaza so all run frames remain unobstructed.
+- `after/rc2/contact-*.png` — composed before/after comparison sheets for setup,
+  HUD, world and each character, plus final walk montage.
+- Provenance: `after/`, `after/final/`, old sequences and `after/controls/` are
+  preserved RC1 evidence; final RC2 acceptance uses `after/rc2/` and the live
+  RC2 build. `docs/design/evidence/stage12/README.md` records the split.
+
+### 12.3 Final RC2 verification and performance
+
+- **`NODE_OPTIONS=--no-experimental-webstorage npm run verify` — exit 0:**
+  typecheck + lint + **83 test files / 894 tests passed**, coverage **99.1%
+  statements (890/898) / 96.85% branches (586/605) / 100% functions / 99.86%
+  lines (745/746)**, production build passed. Build output: JS
+  `index-yj6QR4Dm.js` **400.67 kB gzip** (1,424.97 kB raw), CSS
+  `index-uR7OPvBA.css` **13.41 kB gzip** (74.32 kB raw).
+- **`npm run check:bundle` — exit 0:** **492.4 kB gzip total** (max 6 MB):
+  JS 391.3 + Nunito latin 38.2 + latin-ext 34.8 + Vietnamese 12.8 + CSS 13.1 +
+  OFL 1.9 + HTML 0.3 kB gzip. JS+CSS = 404.4 kB gzip; fonts = 85.8 kB gzip.
+- **`npm run benchmark` — regenerated `docs/perf-report.md`:** **Village 97
+  draw calls / 58,680 visible triangles** (28 frames/4.0 s, 6.9 software-GL FPS
+  sample); **Factory 98 / 7,474** (48/4.1 s, 11.7 FPS sample). Approved village
+  ≤60k / Factory ≤15k targets met; draw calls remain above the 80 warning
+  (documented debt, not a CI failure); FPS samples are software rendering and
+  not real-GPU certification.
+- **Targeted Playwright (fresh servers, `ECOCRAYON_CHROMIUM_CHANNEL=chromium`):**
+  **10/10 passed in 2.1 min** — 5 persistence (including reset/New Game through avatar setup and preserved saves), 4 `look-controls` lifecycle tests, and 1 clean-start `full-journey` test through title → avatar setup → tutorial → all zones → certificate → credits — plus **2/2 production** smoke tests (`prod-hooks`, 6.2 s). Servers were fresh (no pre-existing preview server) and no gameplay shortcuts/sleeps were added. The historical RC1 full suite remains 53/53; RC2 touched only visual geometry/CSS, setup previews and tests, and these targeted specs exercise the changed setup/HUD surfaces end to end.
+- **`npm run audit:assets` — exit 0:** `ok: 0 errors`.
+- **`git diff --check`** — clean.
+- **Runtime/evidence console:** RC2 evidence and motion scripts recorded 0
+  warnings/errors after the documented upstream R3F/software-GL filters.
+
+| Metric | Stage 11 baseline | RC1 final (`c871110`) | RC2 final |
+|---|---:|---:|---:|
+| Village draw calls | 106 | 97 | 97 |
+| Village visible triangles | 47,326 | 58,772 | **58,680** |
+| Factory draw calls | 101 | 98 | 98 |
+| Factory visible triangles | 7,970 | 7,474 | **7,474** |
+| Production transfer | 389.3 kB gzip | 489.1 kB gzip | **492.4 kB gzip** |
+| Production JS / CSS raw build | 387.55 / 10.78 kB gzip | 398.76 / 11.97 kB gzip | **400.67 / 13.41 kB gzip** |
+
+### 12.4 Repository state and remaining limits
+
+- Worktree `/home/asamai/.local/share/opencode/worktree/stage-11/ecocrayon-stage-11`,
+  branch `ecocrayon-stage-11`. Final RC2 commit and tag `stage-12-rc2` are
+  recorded in the session handoff; `stage-12-rc1` (`c871110`), `stage-11`
+  (`2785249`) and `main` are preserved/untouched.
+- **Remote synchronization:** read-only authenticated API check returned
+  `enabled:false` for repository Actions before pushing, so the approved
+  CI-cost policy permits syncing without triggering workflows. The verified RC2
+  commit and `stage-12-rc2` tag are pushed to `origin/ecocrayon-stage-11`
+  (no force-push), and Draft PR #1 is updated with the RC2 handoff comment;
+  `main` is not modified or merged.
+- RC2 remains a release candidate. **Human aesthetic acceptance at 1280×720
+  and 1920×1080 and reference-machine real-GPU FPS/frame-time/heap certification
+  are still pending.**
+- Honest residual limits: characters remain stylized rigid-rig children with
+  overlapping garment volumes (no skin deformation, cloth simulation or foot
+  IK); eyes still protrude slightly in strict profile; the sun bob is a clean
+  smooth shell rather than individually sculpted strands and cloud curls remain
+  stylized fused lobes; vegetation/buildings are smooth-shaded code-generated
+  storybook forms rather than hand-sculpted/textured assets. No claim of
+  exceptional hand-sculpted or commercial indie quality is made.

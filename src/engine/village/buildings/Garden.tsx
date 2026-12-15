@@ -76,6 +76,15 @@ export function Garden() {
           <Box position={[GARDEN_ARCH_BOX.position[0] - gardenRect.x, 3.06, -0.76]} rotation={[-0.24, 0, 0]} scale={[0.5, 0.14, 1.7]} color={artPalette.leafDark} />
           <Box position={[GARDEN_ARCH_BOX.position[0] - gardenRect.x, 3.06, 0.76]} rotation={[0.24, 0, 0]} scale={[0.5, 0.14, 1.7]} color={artPalette.leafDark} />
           <Sphere position={[GARDEN_ARCH_BOX.position[0] - gardenRect.x, 3.44, 0]} scale={[0.2, 0.14, 0.3]} color={artPalette.leaf} />
+          {/* Cream lintel line beneath the leafy arch beam plus stone plinths
+              and cream collars ground the timber posts into the garden. */}
+          <Box position={[GARDEN_ARCH_BOX.position[0] - gardenRect.x - 0.27, 2.5, 0]} scale={[0.1, 0.09, 3.3]} color={artPalette.plasterCool} />
+          {[-1.35, 1.35].map((z) => (
+            <group key={`arch-post-trim-${z}`}>
+              <Box position={[GARDEN_ARCH_BOX.position[0] - gardenRect.x, 0.16, z]} scale={[0.86, 0.32, 0.86]} color={artPalette.stone} />
+              <Box position={[GARDEN_ARCH_BOX.position[0] - gardenRect.x, 2.32, z]} scale={[0.79, 0.1, 0.79]} color={artPalette.plasterCool} />
+            </group>
+          ))}
           {[-1.3, -0.55, 0.55, 1.3].map((z, index) => (
             <group key={z}>
               <Sphere

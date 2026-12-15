@@ -87,6 +87,26 @@ export function loftGeometry(rings: readonly LoftRing[], radial = 20): BufferGeo
     const topBase = (ringCount - 1) * segments
     indices.push(topCenter, topBase + next, topBase + segment)
   }
+  // Ring lists may run top-to-bottom (limbs) or bottom-to-top (torsos).
+  // Use the signed volume to guarantee outward-facing winding either way;
+  // inverted lofts were the root cause of hollow, see-through limbs.
+  let signedVolume = 0
+  for (let index = 0; index < indices.length; index += 3) {
+    const a = indices[index]! * 3
+    const b = indices[index + 1]! * 3
+    const c = indices[index + 2]! * 3
+    const ax = positions[a]!, ay = positions[a + 1]!, az = positions[a + 2]!
+    const bx = positions[b]!, by = positions[b + 1]!, bz = positions[b + 2]!
+    const cx = positions[c]!, cy = positions[c + 1]!, cz = positions[c + 2]!
+    signedVolume += ax * (by * cz - bz * cy) + ay * (bz * cx - bx * cz) + az * (bx * cy - by * cx)
+  }
+  if (signedVolume < 0) {
+    for (let index = 0; index < indices.length; index += 3) {
+      const second = indices[index + 1]!
+      indices[index + 1] = indices[index + 2]!
+      indices[index + 2] = second
+    }
+  }
   const geometry = new BufferGeometry()
   geometry.setAttribute('position', new Float32BufferAttribute(positions, 3))
   geometry.setIndex(indices)
@@ -249,11 +269,28 @@ export function brimGeometry(options: {
   const arc = options.arc ?? Math.PI * 2
   const full = arc >= Math.PI * 2 - 1e-6
   const shape = new Shape()
-  const steps = 28
+  const steps = 32
   if (full) {
-    shape.absellipse(0, 0, outerRx, outerRz, 0, Math.PI * 2, false, 0)
+    // Sample the ellipse explicitly. Shape.absellipse hands Three a single
+    // curve that ExtrudeGeometry samples with its low curveSegments default,
+    // which turned the round sun-hat brim into an octagon.
+    for (let index = 0; index < steps; index += 1) {
+      const angle = (index / steps) * Math.PI * 2
+      const x = Math.cos(angle) * outerRx
+      const y = Math.sin(angle) * outerRz
+      if (index === 0) shape.moveTo(x, y)
+      else shape.lineTo(x, y)
+    }
+    shape.closePath()
     const hole = new Path()
-    hole.absellipse(0, 0, innerRx, innerRz, 0, Math.PI * 2, true, 0)
+    for (let index = steps - 1; index >= 0; index -= 1) {
+      const angle = (index / steps) * Math.PI * 2
+      const x = Math.cos(angle) * innerRx
+      const y = Math.sin(angle) * innerRz
+      if (index === steps - 1) hole.moveTo(x, y)
+      else hole.lineTo(x, y)
+    }
+    hole.closePath()
     shape.holes.push(hole)
   } else {
     const half = arc / 2

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { World, type CameraInput, type CameraStatus } from '../engine/World'
+import { CharacterPreview } from '../engine/player/CharacterPreview'
 import { getPlayerPose, requestInteract, resetPlayerPose, SPAWN_PLAYER_POSE } from '../engine/player/pose'
 import { HERO_FOOTPRINTS, WORLD_BOUNDS, ZONE_ANCHORS } from '../engine/worldLayout'
 import { DEFAULT_CAMERA_SETTINGS } from '../game/cameraSettings'
@@ -222,6 +223,7 @@ export function Screens() {
   if (restartRequested) {
     return (
       <AvatarSetup
+        renderPreview={(preset) => <CharacterPreview preset={preset} />}
         onBack={() => {
           useSession.getState().clearRestartRequest()
           setScreen('title')
@@ -252,6 +254,7 @@ export function Screens() {
     case 'avatar':
       return (
         <AvatarSetup
+          renderPreview={(preset) => <CharacterPreview preset={preset} />}
           onBack={() => setScreen('title')}
           onReady={() => {
             armLookEntry()

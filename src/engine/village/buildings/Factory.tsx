@@ -56,6 +56,50 @@ export function Factory() {
           ))}
 
           <Cone position={[-2.2, 4.3, 1.8]} scale={[0.34, 0.45, 0.34]} color={artPalette.roof} />
+
+          {/* Blue-painted louver shutters and a round wax-seal medallion give
+              the bright workshop facade the same cared-for trim language as
+              the school and studio. */}
+          {[-2.6, 2.6].flatMap((wx) => ([-1, 1] as const).map((side) => (
+            <group key={`factory-shutter-${wx}-${side}`}>
+              <Box
+                position={[wx + side * 0.67, 2.05, -rect.hd - 0.045]}
+                scale={[0.21, 1.14, 0.09]}
+                color={artPalette.waxBlue}
+              />
+              <Box
+                position={[wx + side * 0.67, 2.05, -rect.hd - 0.098]}
+                scale={[0.145, 0.96, 0.022]}
+                color={artPalette.sky}
+              />
+              {[-0.28, 0, 0.28].map((dy) => (
+                <Box
+                  key={dy}
+                  position={[wx + side * 0.67, 2.05 + dy, -rect.hd - 0.114]}
+                  scale={[0.165, 0.038, 0.014]}
+                  color={artPalette.plasterCool}
+                />
+              ))}
+            </group>
+          )))}
+          <Cylinder
+            position={[0, 3.215, -rect.hd - 0.06]}
+            rotation={[Math.PI / 2, 0, 0]}
+            scale={[0.19, 0.12, 0.19]}
+            color={artPalette.plasterCool}
+          />
+          <Cylinder
+            position={[0, 3.215, -rect.hd - 0.135]}
+            rotation={[Math.PI / 2, 0, 0]}
+            scale={[0.13, 0.03, 0.13]}
+            color={artPalette.sun}
+          />
+          <Cylinder
+            position={[0, 3.215, -rect.hd - 0.154]}
+            rotation={[Math.PI / 2, 0, 0]}
+            scale={[0.068, 0.02, 0.068]}
+            color={artPalette.carrot}
+          />
         </>
       )}
     </Merged>

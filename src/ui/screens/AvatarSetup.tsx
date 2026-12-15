@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { COPY } from '../../game/data/copy.vi'
 import { useSession } from '../../game/session'
 import { useGame } from '../../game/store'
@@ -30,9 +30,11 @@ export function validateProfile(name: string, preset: number): ProfileResult {
 interface Props {
   onBack: () => void
   onReady: () => void
+  /** App-composed live 3D portrait slot; UI keeps the flat badge fallback. */
+  renderPreview?: (preset: (typeof presets)[number]) => ReactNode
 }
 
-export function AvatarSetup({ onBack, onReady }: Props) {
+export function AvatarSetup({ onBack, onReady, renderPreview }: Props) {
   const existing = useGame.getState().state.player
   const [name, setName] = useState(existing.name)
   const [preset, setPreset] = useState<(typeof presets)[number]>(existing.preset)
@@ -100,7 +102,7 @@ export function AvatarSetup({ onBack, onReady }: Props) {
                     checked={preset === choice}
                     onChange={() => setPreset(choice)}
                   />
-                  <AvatarBadge preset={choice} />
+                  {renderPreview ? renderPreview(choice) : <AvatarBadge preset={choice} />}
                   <span>{avatarLabels[choice]}</span>
                   {preset === choice && <NotebookIcon name="check" className="preset-check" />}
                 </label>

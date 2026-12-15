@@ -112,3 +112,72 @@ Update this file after every WP; narrative recovery notes go in
   entry capture, saved reduced-motion dialog animation, Studio intermediate/zoom
   coverage plus Escape/scrim focus fixes, truthful handoff/evidence, avatar
   1.7 m envelope/baked tests, sign ink centering).
+
+## Post-RC human-acceptance fix pass (RC2, 2026-12-15)
+
+Scope: resolve human-reported visual blockers after `stage-12-rc1` without
+reopening gameplay, save, camera/pointer-lock, signboard, Factory-corner or
+Studio-dialog systems; preserve `stage-12-rc1` and `stage-11`.
+
+- [x] Preserve all four newly supplied human reference screenshots under
+      `docs/design/evidence/stage12/before/rc2/human/`.
+- [x] Capture matched pre-RC2 build evidence under `before/rc2/build/` from the
+      preserved `c871110` production dist before RC2 source edits.
+- [x] Root-cause visible limb seams/see-through: descending-ring `loftGeometry`
+      calls produced inward-facing shells; add signed-volume outward winding
+      and regression test for every limb/joint volume.
+- [x] Character polish: rounded sleeve/cuff/elbow-to-mitten shapes, tucked shorts
+      hems, cleaner rolled sock cuffs, re-centred/tapered boots with palette toe
+      caps, shorter leaf temple locks/no behind-ear pods, fewer/larger fused
+      cloud curls, continuous sun bob shell; keep rig anchors, envelope,
+      collision, motion, outfit identities and triangle budget.
+- [x] Live 3D studio-lit avatar setup preview cards via app-composed engine
+      slot; keep native radios/focus/check and HUD flat badge; update shell test.
+- [x] Tree/architecture uplift: smooth vertex-coloured canopy geometry
+      (`canopyGeometry.ts`) for broadleaf/fir/poplar/bush with tests; school/
+      studio green shutters, factory blue shutters + sun medallion, garden arch
+      plinths/collars/lintel; keep colliders/footprints/signs unchanged.
+- [x] HUD cohesion: unified top-right paper panel, quiet chips, lighter
+      objective ribbon, compact readable controls, restyled Factory rail;
+      preserve all labels/live regions and 56 px interactive HUD targets plus
+      unclipped focus outlines.
+- [x] Re-capture final RC2 production evidence under `after/rc2/` (32 images/
+      14 sessions, 0 console warnings/errors), final motion strips (18 frames,
+      0 warnings) and composed before/after contact sheets.
+- [x] Budget check after canopy optimization: village 97 calls / 58,680
+      triangles, Factory 98 / 7,474; production transfer 492.4 kB gzip; asset
+      audit 0 errors; `docs/perf-report.md` regenerated.
+- [x] Final RC2 verification gate: `npm run verify` exit 0 — 83 files/894
+      tests, coverage 99.1/96.85/100/99.86, build JS 400.67 kB/CSS 13.41 kB
+      gzip; targeted Playwright 10/10 chromium-hooks (2.1 min) + 2/2
+      production; bundle 492.4 kB gzip; audit 0 errors; diff clean; evidence
+      and motion logs 0 warnings/errors.
+- [x] Commit RC2 changes, create successor tag `stage-12-rc2` preserving
+      `stage-12-rc1` and `stage-11`; read-only Actions check (`enabled:false`)
+      before push; branch/tag synced and Draft PR #1 updated without triggering
+      workflows.
+
+### RC2 rulings log
+
+- **Loft-winding ruling:** any closed loft must be outward-facing regardless of
+  whether authored rings run bottom-to-top (torsos/heads) or top-to-bottom
+  (limbs). `loftGeometry` now flips triangle winding from signed volume; the
+  prior inward-facing limb shells were the real "see-through/seam" defect, not
+  a transparency/material trick. Fix applies centrally so future lofts cannot
+  regress; test covers baked limb/elbow/leg/knee positive volume.
+- **Preview-composition ruling:** live 3D previews live in `engine/` and are
+  injected into `AvatarSetup` via a `renderPreview` slot from `app/screens.tsx`,
+  preserving the UI→engine boundary. Canvases are decorative, render only on
+  demand, and reuse the same avatar geometry/material; the flat `AvatarBadge`
+  stays the HUD portrait and standalone UI fallback.
+- **HUD accessibility ruling:** compactness must not reduce approved 56 px
+  interactive targets or clip focus rings; the unified top-right panel uses
+  56 px action/capture/guide targets and its container does not hide overflow.
+- **Budget ruling:** visual liquidity is not allowed to break village ≤60k
+  triangles; optimized canopy sphere/lathe profiles (broadleaf 244, pine 192,
+  poplar 160, bush 96 triangles) brought the benchmark down from 60,640 to
+  58,680 while preserving the final RC2 build evidence.
+- **Evidence provenance ruling:** RC1 `after/`, `after/final/` and old motion
+  strips remain historical; RC2 final visual acceptance uses `after/rc2/` and
+  the live RC2 build. `stage-12-rc2` remains a release candidate, not human
+  aesthetic or real-GPU sign-off.

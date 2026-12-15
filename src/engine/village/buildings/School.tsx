@@ -25,6 +25,31 @@ export function School() {
             </group>
           ))}
           <Box position={[0, 2.92, rect.hd + 0.04]} scale={[7.12, 0.12, 0.1]} color={artPalette.plasterCool} />
+          {/* Layered sage shutters flank both classroom windows; each panel
+              sits proud of the wall with a raised inner board and cream slats
+              so the facade reads as a designed storybook schoolhouse. */}
+          {[-2.2, 2.2].flatMap((wx) => ([-1, 1] as const).map((side) => (
+            <group key={`shutter-${wx}-${side}`}>
+              <Box
+                position={[wx + side * 0.73, 1.9, rect.hd + 0.045]}
+                scale={[0.22, 1.04, 0.09]}
+                color={artPalette.leafDark}
+              />
+              <Box
+                position={[wx + side * 0.73, 1.9, rect.hd + 0.098]}
+                scale={[0.15, 0.86, 0.022]}
+                color={artPalette.leaf}
+              />
+              {[-0.28, 0, 0.28].map((dy) => (
+                <Box
+                  key={dy}
+                  position={[wx + side * 0.73, 1.9 + dy, rect.hd + 0.114]}
+                  scale={[0.17, 0.035, 0.014]}
+                  color={artPalette.plasterCool}
+                />
+              ))}
+            </group>
+          )))}
           {/* circular attic window in the front gable: each layer overlaps the
               one behind it, with offset outer faces so nothing floats or z-fights */}
           <Cylinder position={[0, 3.52, OCULUS.frame.z]} rotation={[Math.PI / 2, 0, 0]} scale={[0.34, OCULUS.frame.depth, 0.34]} color={artPalette.timberDark} />
